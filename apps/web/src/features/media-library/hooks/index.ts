@@ -6,14 +6,22 @@ import { isInstructorMediaWorkspace, mediaLibraryService } from "../services";
 import { MEDIA_QUERY_KEY } from "../constants";
 import type { MediaAsset, MediaFilterParams } from "../types";
 
+const PROCESSING_POLL_INTERVAL_MS = 15_000;
+
+function shouldPollForProcessing(data: { data: MediaAsset[] } | undefined) {
+  return (data?.data ?? []).some((asset) => asset.isProcessing);
+}
+
 function mediaQueryKey(...key: unknown[]) {
   return [MEDIA_QUERY_KEY, isInstructorMediaWorkspace() ? "instructor" : "tenant", ...key];
-}
+}}
 
 export function useMediaAssets(params?: MediaFilterParams) {
   return useQuery({
     queryKey: mediaQueryKey("assets", "list", params),
     queryFn: () => mediaLibraryService.listAssets(params),
+    refetchInterval: (query) =>
+      shouldPollForProcessing(query.state.data) ? PROCESSING_POLL_INTERVAL_MS : false,
   });
 }
 
