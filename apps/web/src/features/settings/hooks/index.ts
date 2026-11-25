@@ -57,16 +57,14 @@ export function useUpdateSettingsGroup() {
     mutationFn: ({ group, values }: { group: string; values: Record<string, unknown> }) =>
       settingsService.updateGroup(group, values),
     onSuccess: (response, variables) => {
-      // Seed the group cache with the saved values before invalidation. Without
-      // this, clearing a local draft falls back to the pre-save cached data and
-      // switches visibly flip back on while the refetch is in flight.
+      // Seed the group cache before invalidation so forms do not briefly show stale values.
       if (response?.values && typeof response.values === "object") {
         qc.setQueryData(
           [SETTINGS_QUERY_KEY, "group", variables.group],
           response.values,
         );
       }
-      qc.invalidateQueries({ queryKey: [SETTINGS_QUERY_KEY] });
-    },
+      return qc.invalidateQueries({ queryKey: [SETTINGS_QUERY_KEY] });
+    },    },
   });
 }
