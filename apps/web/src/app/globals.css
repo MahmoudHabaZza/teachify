@@ -935,32 +935,33 @@ html[data-tenant-font="true"] .public-display-font {
     opacity: var(--orb-opacity, 0.12) !important;
   }
   .gis-scene {
-    width: 158vw;
-    height: clamp(500px, 82vh, 680px);
-    transform: translateX(8%);
+    width: 150vw;
+    height: clamp(520px, 88vh, 700px);
+    --gis-hole-r: clamp(148px, 44vw, 180px);
+    --gis-hole-y: 55%;
   }
   .gis-art {
-    transform-origin: 55% 52%;
+    transform-origin: 50% 55%;
   }
   .gis-title {
-    left: 4%;
-    top: 5%;
-    font-size: 16px;
+    left: 19%;
+    top: 2%;
+    font-size: 15px;
   }
   .gis-coord {
     font-size: 8px;
   }
   .gis-coord--top {
-    top: 3%;
-    right: 4%;
+    top: 2%;
+    right: 19%;
   }
   .gis-coord--bottom {
-    bottom: 3%;
-    left: 4%;
+    bottom: 2%;
+    left: 19%;
   }
   .gis-scale {
-    bottom: 3%;
-    right: 4%;
+    bottom: 2%;
+    right: 19%;
     width: 54px;
     height: 5px;
   }
@@ -974,16 +975,16 @@ html[data-tenant-font="true"] .public-display-font {
     height: 20px;
   }
   .gis-hud--pin {
-    left: 1%;
-    top: 20%;
+    left: 19%;
+    top: 17%;
   }
   .gis-hud--layers {
-    right: 1%;
-    top: 14%;
+    right: 19%;
+    top: 11%;
   }
   .gis-hud--compass {
-    right: 2%;
-    bottom: 18%;
+    right: 19%;
+    bottom: 15%;
   }
   .gis-scan-band {
     display: none;
@@ -1154,14 +1155,15 @@ body.page-is-scrolling .nav-touch-solid {
   75% { transform: translate(-15px, -10px) scale(1.03); opacity: calc(var(--orb-opacity, 0.15) - 0.03); }
 }
 
-/* — Hero GIS backdrop: hand-drawn isometric map with stacked terrain —
-   Geometry is crisp SVG; motion is transform/opacity only. No filters,
-   no glows, no particle noise, no per-frame repaint of large surfaces. */
+/* — Hero GIS backdrop: cartographic frame around the teacher photo —
+   The map is punched out under the circular portrait, so its 3D terrain,
+   pins and survey furniture stay visible on both sides of the circle.
+   Geometry is crisp SVG; motion is transform/opacity only. */
 .gis-backdrop {
   pointer-events: none;
   color: var(--brand-secondary);
   perspective: 1400px;
-  perspective-origin: 55% 42%;
+  perspective-origin: 50% 42%;
 }
 
 .gis-stage {
@@ -1173,10 +1175,23 @@ body.page-is-scrolling .nav-touch-solid {
 
 .gis-scene {
   position: relative;
-  width: min(1120px, 98vw);
-  height: clamp(470px, 82vh, 700px);
-  /* Keep the cartographic detail beside the profile card, not behind it. */
-  transform: translateX(18%);
+  width: min(1280px, 100vw);
+  height: clamp(500px, 84vh, 720px);
+  --gis-hole-r: clamp(150px, 18vw, 205px);
+  --gis-hole-y: 57%;
+  /* Transparent center = no map behind the portrait; opaque edges = map. */
+  -webkit-mask-image: radial-gradient(
+    circle var(--gis-hole-r) at 50% var(--gis-hole-y),
+    transparent 0 74%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--gis-hole-r) at 50% var(--gis-hole-y),
+    transparent 0 74%,
+    #000 100%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 .gis-art {
@@ -1368,6 +1383,11 @@ body.page-is-scrolling .nav-touch-solid {
   transform-box: fill-box;
   transform-origin: center;
   animation: gis-pin-float 4.6s ease-in-out infinite alternate;
+}
+
+.gis-pin--right,
+.gis-pin-shadow--right {
+  animation-delay: -2.3s;
 }
 
 .gis-pin-body {
