@@ -224,63 +224,98 @@ const MOBILE_DECOR = {
   geomatics: [] as { char: string; x: string; y: string; size: number; rotate: number }[],
 };
 
-/** Isometric cartographic scene: an extruded map tile with real map furniture. */
+/** Hand-drawn isometric GIS scene with stacked terrain and a raised location pin. */
 function GisBackdrop() {
   return (
     <div className="gis-backdrop absolute inset-0 overflow-hidden" aria-hidden="true">
       <div className="gis-stage">
         <div className="gis-scene">
-          <div className="gis-map-wrap">
-            <div className="gis-map">
-              <svg className="gis-map-art" viewBox="0 0 1000 620" preserveAspectRatio="none">
-                <defs>
-                  <pattern id="gis-map-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-                    <path
-                      d="M 48 0 L 0 0 0 48"
-                      fill="none"
-                      stroke="var(--brand-secondary)"
-                      strokeOpacity="0.16"
-                      strokeWidth="1"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </pattern>
-                  <pattern id="gis-map-blocks" width="140" height="100" patternUnits="userSpaceOnUse">
-                    <rect x="14" y="16" width="56" height="38" rx="4" fill="var(--brand-secondary)" opacity="0.1" />
-                    <rect x="84" y="22" width="38" height="26" rx="4" fill="var(--brand-primary)" opacity="0.09" />
-                    <rect x="26" y="70" width="42" height="18" rx="3" fill="var(--brand-secondary)" opacity="0.08" />
-                  </pattern>
-                </defs>
+          <svg className="gis-art" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <pattern id="gis-grid" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
+                <path d="M 44 0 L 0 0 0 44" fill="none" stroke="var(--brand-secondary)" strokeOpacity="0.22" strokeWidth="1" />
+              </pattern>
+              <clipPath id="gis-plate-clip">
+                <polygon points="250,380 700,170 1060,350 610,580" />
+              </clipPath>
+            </defs>
 
-                <rect width="1000" height="620" className="gis-map-base" />
-                <rect width="1000" height="620" fill="url(#gis-map-grid)" />
-                <rect width="1000" height="620" fill="url(#gis-map-blocks)" />
+            <ellipse className="gis-ground-shadow" cx="655" cy="616" rx="385" ry="66" />
 
-                <path className="gis-terrain" d="M 0 470 C 150 415 245 475 385 425 S 650 345 790 405 S 960 470 1000 430 L 1000 620 L 0 620 Z" />
-                <path className="gis-terrain gis-terrain--alt" d="M 0 0 L 1000 0 L 1000 205 C 860 165 760 245 620 205 S 360 125 220 180 S 75 220 0 190 Z" />
+            {/* Extruded base plate */}
+            <g className="gis-slab">
+              <polygon className="gis-face gis-face--left" points="250,380 610,580 610,626 250,426" />
+              <polygon className="gis-face gis-face--right" points="610,580 1060,350 1060,396 610,626" />
+              <polygon className="gis-top" points="250,380 700,170 1060,350 610,580" />
+              <polygon className="gis-top-edge" points="250,380 700,170 1060,350 610,580" />
+            </g>
 
-                <g className="gis-contour-lines" fill="none">
-                  <path d="M 60 540 C 180 470 270 530 390 480 S 620 400 760 455 S 920 500 980 470" />
-                  <path d="M 90 575 C 210 510 300 565 425 515 S 640 440 780 490 S 930 535 985 505" />
-                  <path d="M -20 125 C 130 80 230 160 360 115 S 600 40 750 95 S 940 150 1010 110" />
-                  <path d="M -20 165 C 130 120 230 200 360 155 S 600 80 750 135 S 940 190 1010 150" />
-                  <ellipse cx="750" cy="470" rx="115" ry="58" />
-                  <ellipse cx="750" cy="470" rx="170" ry="88" />
-                </g>
+            {/* Map surface, clipped to the isometric plate */}
+            <g clipPath="url(#gis-plate-clip)">
+              <rect x="230" y="150" width="850" height="450" fill="url(#gis-grid)" />
 
-                <path className="gis-water" d="M -30 290 C 140 250 235 340 400 300 S 700 220 850 285 S 980 330 1030 300" />
-                <path className="gis-road gis-road--major" d="M -30 555 C 170 495 300 545 455 470 S 720 355 870 400 S 990 465 1030 430" />
-                <path className="gis-road gis-road--minor" d="M 185 -20 C 235 140 170 250 280 360 S 475 520 445 640" />
-                <path className="gis-road gis-road--minor" d="M 900 -20 C 835 130 905 235 815 345 S 650 500 690 640" />
+              <g className="gis-blocks">
+                <polygon points="325,400 405,362 465,390 385,428" />
+                <polygon points="455,332 535,294 595,322 515,360" />
+                <polygon points="825,395 905,357 965,385 885,423" />
+                <polygon points="720,480 800,442 860,470 780,508" />
+                <polygon points="330,500 410,462 470,490 390,528" />
+              </g>
 
-                <g className="gis-map-marker" style={{ color: "var(--brand-primary)" }}>
-                  <circle cx="610" cy="272" r="17" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
-                  <circle cx="610" cy="272" r="5" fill="currentColor" />
-                  <path d="M 610 242 v -16 M 610 302 v 16 M 580 272 h -16 M 640 272 h 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </g>
-              </svg>
-              <span className="gis-scan" />
-            </div>
-          </div>
+              <path className="gis-river" d="M 270 430 C 390 365 470 420 590 350 S 830 280 1045 345" />
+              <path className="gis-road gis-road--minor" d="M 560 175 C 600 285 650 330 690 570" />
+              <path className="gis-road gis-road--minor" d="M 900 205 C 835 300 890 360 780 540" />
+              <path className="gis-road gis-road--major" d="M 255 500 C 410 440 500 475 650 385 S 875 310 1055 370" />
+
+              <g className="gis-contours">
+                <path d="M 300 350 C 420 300 500 355 610 300 S 820 245 990 305" />
+                <path d="M 290 470 C 430 415 520 470 650 415 S 860 355 1030 415" />
+                <path d="M 340 530 C 470 480 560 530 690 480 S 900 420 1040 470" />
+              </g>
+
+              <rect className="gis-scan-band" x="210" y="130" width="900" height="86" />
+            </g>
+
+            {/* Stacked elevation layers */}
+            <g className="gis-layer gis-layer--low">
+              <polygon className="gis-layer-side" points="385,405 620,520 620,542 385,427" />
+              <polygon className="gis-layer-side gis-layer-side--right" points="620,520 925,380 925,402 620,542" />
+              <polygon className="gis-layer-top gis-layer-top--low" points="385,405 690,265 925,380 620,520" />
+              <path className="gis-layer-contour" d="M 450 405 C 560 360 640 400 760 350 S 880 330 900 375" />
+            </g>
+
+            <g className="gis-layer gis-layer--mid">
+              <polygon className="gis-layer-side" points="500,365 655,445 655,463 500,383" />
+              <polygon className="gis-layer-side gis-layer-side--right" points="655,445 855,350 855,368 655,463" />
+              <polygon className="gis-layer-top gis-layer-top--mid" points="500,365 700,272 855,350 655,445" />
+              <path className="gis-layer-contour" d="M 545 365 C 625 330 690 360 770 325 S 830 320 845 350" />
+            </g>
+
+            <g className="gis-layer gis-layer--high">
+              <polygon className="gis-layer-side" points="590,340 680,390 680,404 590,354" />
+              <polygon className="gis-layer-side gis-layer-side--right" points="680,390 795,333 795,347 680,404" />
+              <polygon className="gis-layer-top gis-layer-top--high" points="590,340 705,288 795,333 680,390" />
+            </g>
+
+            {/* Survey point on the map surface */}
+            <g className="gis-survey" style={{ color: "var(--brand-secondary)" }}>
+              <circle cx="855" cy="470" r="15" fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+              <circle cx="855" cy="470" r="4" fill="currentColor" />
+              <path d="M 855 443 v -12 M 855 497 v 12 M 828 470 h -12 M 882 470 h 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </g>
+
+            {/* Raised location pin with its own shadow */}
+            <ellipse className="gis-pin-shadow" cx="790" cy="330" rx="26" ry="10" />
+            <g transform="translate(790 225)">
+              <g className="gis-pin">
+                <path
+                  className="gis-pin-body"
+                  d="M 0 -52 C -28 -52 -50 -30 -50 -2 C -50 30 0 70 0 70 C 0 70 50 30 50 -2 C 50 -30 28 -52 0 -52 Z"
+                />
+                <circle className="gis-pin-hole" cx="0" cy="-2" r="16" />
+              </g>
+            </g>
+          </svg>
 
           <span className="gis-title">GIS</span>
           <span className="gis-coord gis-coord--top">31°12′N · 29°55′E</span>
