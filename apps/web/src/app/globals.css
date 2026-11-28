@@ -1576,8 +1576,8 @@ body.page-is-scrolling .nav-touch-solid {
 }
 
 /* The compact circle keeps the same top offset on small phones, but the larger
-   phone/tablet typography lifts it slightly; follow that with the cutout. The
-   final rule restores the desktop alignment once the `sm` margin takes over. */
+   phone/tablet typography lifts it slightly; follow that with the cutout. Once
+   the `lg` portrait size takes over, restore the original desktop alignment. */
 @media (max-width: 700px) {
   .gis-stage {
     --gis-hole-y: 50%;
@@ -1590,7 +1590,7 @@ body.page-is-scrolling .nav-touch-solid {
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 640px) and (max-width: 1023px) {
   .gis-stage {
     --gis-hole-y: 47%;
   }
