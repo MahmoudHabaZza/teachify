@@ -937,6 +937,7 @@ html[data-tenant-font="true"] .public-display-font {
   .gis-scene {
     width: 158vw;
     height: clamp(500px, 82vh, 680px);
+    transform: translateX(8%);
   }
   .gis-art {
     transform-origin: 55% 52%;
@@ -1174,6 +1175,8 @@ body.page-is-scrolling .nav-touch-solid {
   position: relative;
   width: min(1120px, 98vw);
   height: clamp(470px, 82vh, 700px);
+  /* Keep the cartographic detail beside the profile card, not behind it. */
+  transform: translateX(18%);
 }
 
 .gis-art {
