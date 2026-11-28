@@ -224,7 +224,7 @@ const MOBILE_DECOR = {
   geomatics: [] as { char: string; x: string; y: string; size: number; rotate: number }[],
 };
 
-/** Cartographic frame around the teacher photo: map details live on the edges. */
+/** Geodetic globe framed by contour survey tiles around the teacher photo. */
 function GisBackdrop() {
   return (
     <div className="gis-backdrop absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -232,115 +232,115 @@ function GisBackdrop() {
         <div className="gis-scene">
           <svg className="gis-art" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
             <defs>
-              <pattern id="gis-grid" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
-                <path d="M 44 0 L 0 0 0 44" fill="none" stroke="var(--brand-secondary)" strokeOpacity="0.22" strokeWidth="1" />
-              </pattern>
-              <clipPath id="gis-plate-clip">
-                <polygon points="90,380 600,140 1110,380 600,640" />
+              <clipPath id="gis-sphere-clip">
+                <circle cx="600" cy="350" r="286" />
+              </clipPath>
+              <clipPath id="gis-tile-left-clip">
+                <polygon points="55,430 205,346 355,424 205,508" />
+              </clipPath>
+              <clipPath id="gis-tile-right-clip">
+                <polygon points="845,424 995,346 1145,430 995,508" />
               </clipPath>
             </defs>
 
-            <ellipse className="gis-ground-shadow" cx="600" cy="660" rx="455" ry="72" />
-
-            {/* Wide extruded map plate behind the circular photo */}
-            <g className="gis-slab">
-              <polygon className="gis-face gis-face--left" points="90,380 600,640 600,684 90,424" />
-              <polygon className="gis-face gis-face--right" points="600,640 1110,380 1110,424 600,684" />
-              <polygon className="gis-top" points="90,380 600,140 1110,380 600,640" />
-              <polygon className="gis-top-edge" points="90,380 600,140 1110,380 600,640" />
-            </g>
-
-            {/* Shared map surface: grid, parcels, roads, contours */}
-            <g clipPath="url(#gis-plate-clip)">
-              <rect x="80" y="130" width="1040" height="530" fill="url(#gis-grid)" />
-
-              <g className="gis-blocks">
-                <polygon points="155,390 230,354 288,382 213,418" />
-                <polygon points="250,490 325,454 383,482 308,518" />
-                <polygon points="895,385 970,349 1028,377 953,413" />
-                <polygon points="820,490 895,454 953,482 878,518" />
-                <polygon points="430,205 505,169 563,197 488,233" />
-                <polygon points="665,205 740,169 798,197 723,233" />
+            {/* Wireframe earth: latitude/longitude graticule + rim ticks. */}
+            <g className="gis-globe">
+              <circle className="gis-sphere-fill" cx="600" cy="350" r="286" />
+              <g className="gis-graticule" clipPath="url(#gis-sphere-clip)">
+                <ellipse className="gis-grid-line" cx="600" cy="350" rx="286" ry="95" />
+                <ellipse className="gis-grid-line" cx="600" cy="350" rx="286" ry="190" />
+                <ellipse className="gis-grid-line gis-grid-line--major" cx="600" cy="350" rx="95" ry="286" />
+                <ellipse className="gis-grid-line" cx="600" cy="350" rx="190" ry="286" />
+                <path className="gis-axis" d="M 600 64 V 636" />
+                <path className="gis-equator" d="M 314 350 H 886" />
               </g>
-
-              <path className="gis-river" d="M 90 440 C 280 360 390 430 600 330 S 920 250 1120 350" />
-              <path className="gis-road gis-road--minor" d="M 360 150 C 410 280 380 350 470 610" />
-              <path className="gis-road gis-road--minor" d="M 830 150 C 780 280 820 360 730 610" />
-              <path className="gis-road gis-road--major" d="M 100 520 C 300 450 420 490 600 400 S 900 310 1110 400" />
-
-              <g className="gis-contours">
-                <path d="M 110 330 C 250 280 350 340 500 290 S 780 230 1090 300" />
-                <path d="M 110 470 C 260 420 370 480 520 430 S 800 370 1090 430" />
-                <path d="M 160 560 C 300 510 410 565 560 515 S 840 455 1060 505" />
-              </g>
-
-              <rect className="gis-scan-band" x="70" y="120" width="1060" height="90" />
-            </g>
-
-            {/* Terrain stacks on both sides of the photo */}
-            <g className="gis-layer gis-layer--low">
-              <polygon className="gis-layer-side" points="220,400 360,475 360,497 220,422" />
-              <polygon className="gis-layer-side gis-layer-side--right" points="360,475 560,380 560,402 360,497" />
-              <polygon className="gis-layer-top gis-layer-top--low" points="220,400 420,310 560,380 360,475" />
-              <polygon className="gis-layer-side" points="640,380 850,480 850,502 640,402" />
-              <polygon className="gis-layer-side gis-layer-side--right" points="850,480 990,400 990,422 850,502" />
-              <polygon className="gis-layer-top gis-layer-top--low" points="640,380 780,310 990,400 850,480" />
-            </g>
-
-            <g className="gis-layer gis-layer--mid">
-              <polygon className="gis-layer-side" points="285,385 375,430 375,446 285,401" />
-              <polygon className="gis-layer-side gis-layer-side--right" points="375,430 505,368 505,384 375,446" />
-              <polygon className="gis-layer-top gis-layer-top--mid" points="285,385 415,325 505,368 375,430" />
-              <polygon className="gis-layer-side" points="700,365 825,430 825,446 700,381" />
-              <polygon className="gis-layer-side gis-layer-side--right" points="825,430 935,375 935,391 825,446" />
-              <polygon className="gis-layer-top gis-layer-top--mid" points="700,365 810,315 935,375 825,430" />
-            </g>
-
-            <g className="gis-layer gis-layer--high">
-              <polygon className="gis-layer-side" points="500,545 600,600 600,614 500,559" />
-              <polygon className="gis-layer-side gis-layer-side--right" points="600,600 700,545 700,559 600,614" />
-              <polygon className="gis-layer-top gis-layer-top--high" points="500,545 600,495 700,545 600,600" />
-            </g>
-
-            {/* Survey control points near both edges */}
-            <g className="gis-survey" style={{ color: "var(--brand-secondary)" }}>
-              <circle cx="240" cy="520" r="15" fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
-              <circle cx="240" cy="520" r="4" fill="currentColor" />
-              <path d="M 240 493 v -12 M 240 547 v 12 M 213 520 h -12 M 267 520 h 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="960" cy="520" r="15" fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
-              <circle cx="960" cy="520" r="4" fill="currentColor" />
-              <path d="M 960 493 v -12 M 960 547 v 12 M 933 520 h -12 M 987 520 h 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </g>
-
-            {/* Two raised location pins, one on each side. The wrappers let
-                mobile push them outward without replacing the SVG transforms. */}
-            <g className="gis-pin-shift gis-pin-shift--left">
-              <ellipse className="gis-pin-shadow" cx="300" cy="350" rx="22" ry="9" />
-              <g transform="translate(300 255) scale(0.9)">
-                <g className="gis-pin">
-                  <path
-                    className="gis-pin-body"
-                    d="M 0 -52 C -28 -52 -50 -30 -50 -2 C -50 30 0 70 0 70 C 0 70 50 30 50 -2 C 50 -30 28 -52 0 -52 Z"
-                  />
-                  <circle className="gis-pin-hole" cx="0" cy="-2" r="16" />
-                </g>
+              <circle className="gis-sphere-rim" cx="600" cy="350" r="286" />
+              <g className="gis-ticks">
+                {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((angle) => (
+                  <path key={angle} d="M 600 53 V 68" transform={`rotate(${angle} 600 350)`} />
+                ))}
               </g>
             </g>
-            <g className="gis-pin-shift gis-pin-shift--right">
-              <ellipse className="gis-pin-shadow gis-pin-shadow--right" cx="900" cy="350" rx="22" ry="9" />
-              <g transform="translate(900 255) scale(0.9)">
-                <g className="gis-pin gis-pin--right">
-                  <path
-                    className="gis-pin-body"
-                    d="M 0 -52 C -28 -52 -50 -30 -50 -2 C -50 30 0 70 0 70 C 0 70 50 30 50 -2 C 50 -30 28 -52 0 -52 Z"
-                  />
-                  <circle className="gis-pin-hole" cx="0" cy="-2" r="16" />
-                </g>
+
+            {/* Armillary rings give the globe real depth as they turn. */}
+            <g className="gis-ring gis-ring--meridian">
+              <ellipse cx="600" cy="350" rx="332" ry="208" transform="rotate(-24 600 350)" />
+            </g>
+            <g className="gis-ring gis-ring--equator">
+              <ellipse cx="600" cy="350" rx="324" ry="116" transform="rotate(16 600 350)" />
+            </g>
+            <g className="gis-ring gis-ring--tilt">
+              <ellipse cx="600" cy="350" rx="208" ry="324" transform="rotate(32 600 350)" />
+            </g>
+
+            {/* Survey control network tied to the globe edges. */}
+            <g className="gis-network">
+              <path d="M 130 372 L 262 278 L 368 428 L 130 372 M 262 278 L 410 330 M 368 428 L 410 330" />
+              <path d="M 1070 372 L 938 278 L 832 428 L 1070 372 M 938 278 L 790 330 M 832 428 L 790 330" />
+              <circle cx="130" cy="372" r="4" />
+              <circle cx="262" cy="278" r="4" />
+              <circle cx="368" cy="428" r="4" />
+              <circle cx="410" cy="330" r="3" />
+              <circle cx="1070" cy="372" r="4" />
+              <circle cx="938" cy="278" r="4" />
+              <circle cx="832" cy="428" r="4" />
+              <circle cx="790" cy="330" r="3" />
+              <text x="118" y="396">CP-01</text>
+              <text x="250" y="266">CP-02</text>
+              <text x="1010" y="396">CP-03</text>
+              <text x="922" y="266">CP-04</text>
+            </g>
+
+            {/* Extruded contour tile on the left. */}
+            <g className="gis-tile gis-tile--left">
+              <ellipse className="gis-tile-shadow" cx="205" cy="524" rx="148" ry="30" />
+              <polygon className="gis-tile-side" points="55,430 205,508 205,538 55,460" />
+              <polygon className="gis-tile-side gis-tile-side--right" points="205,508 355,424 355,454 205,538" />
+              <polygon className="gis-tile-top" points="55,430 205,346 355,424 205,508" />
+              <g clipPath="url(#gis-tile-left-clip)">
+                <path className="gis-tile-contour" d="M 40 430 C 120 372 190 408 250 372 S 350 372 380 398" />
+                <path className="gis-tile-contour" d="M 40 458 C 120 400 190 436 250 400 S 350 400 380 426" />
+                <path className="gis-tile-contour" d="M 40 486 C 120 428 190 464 250 428 S 350 428 380 454" />
+                <path className="gis-tile-road" d="M 70 448 C 145 414 200 450 340 402" />
               </g>
+              <g className="gis-benchmark" transform="translate(205 398)">
+                <ellipse className="gis-benchmark-shadow" cx="0" cy="18" rx="19" ry="7" />
+                <polygon className="gis-benchmark-side" points="-14,4 0,12 0,34 -14,26" />
+                <polygon className="gis-benchmark-side gis-benchmark-side--right" points="0,12 14,4 14,26 0,34" />
+                <polygon className="gis-benchmark-top" points="-14,4 0,-4 14,4 0,12" />
+                <circle className="gis-benchmark-mark" cx="0" cy="4" r="3" />
+              </g>
+            </g>
+
+            {/* Extruded contour tile on the right. */}
+            <g className="gis-tile gis-tile--right">
+              <ellipse className="gis-tile-shadow" cx="995" cy="524" rx="148" ry="30" />
+              <polygon className="gis-tile-side" points="845,424 995,508 995,538 845,454" />
+              <polygon className="gis-tile-side gis-tile-side--right" points="995,508 1145,430 1145,460 995,538" />
+              <polygon className="gis-tile-top" points="845,424 995,346 1145,430 995,508" />
+              <g clipPath="url(#gis-tile-right-clip)">
+                <path className="gis-tile-contour" d="M 820 398 C 850 372 950 372 1010 408 S 1120 430 1170 430" />
+                <path className="gis-tile-contour" d="M 820 426 C 850 400 950 400 1010 436 S 1120 458 1170 458" />
+                <path className="gis-tile-contour" d="M 820 454 C 850 428 950 428 1010 464 S 1120 486 1170 486" />
+                <path className="gis-tile-road" d="M 860 402 C 1000 450 1055 414 1130 448" />
+              </g>
+              <g className="gis-benchmark gis-benchmark--right" transform="translate(995 398)">
+                <ellipse className="gis-benchmark-shadow" cx="0" cy="18" rx="19" ry="7" />
+                <polygon className="gis-benchmark-side" points="-14,4 0,12 0,34 -14,26" />
+                <polygon className="gis-benchmark-side gis-benchmark-side--right" points="0,12 14,4 14,26 0,34" />
+                <polygon className="gis-benchmark-top" points="-14,4 0,-4 14,4 0,12" />
+                <circle className="gis-benchmark-mark" cx="0" cy="4" r="3" />
+              </g>
+            </g>
+
+            {/* True-north arrow on the globe axis. */}
+            <g className="gis-north" transform="translate(600 38)">
+              <path d="M 0 24 L -9 -4 L 0 4 L 9 -4 Z" />
+              <text x="0" y="38" textAnchor="middle">N</text>
             </g>
           </svg>
 
-          <span className="gis-title">GIS</span>
+          <span className="gis-title">GIS · GEOMATICS</span>
           <span className="gis-coord gis-coord--top">31°12′N · 29°55′E</span>
           <span className="gis-coord gis-coord--bottom">EPSG:3857 · 1:25K</span>
           <span className="gis-scale" />
@@ -606,8 +606,8 @@ export function HeroSection({
           </p>
         )}
 
-        {/* ── Profile circle: compact on phones/tablets, 340×340 on desktop ── */}
-          <div className="home-enter-pop-soft relative mx-auto mt-[84px] h-[240px] w-[240px] max-w-full sm:mt-6 lg:h-[340px] lg:w-[340px]" style={{ animationDelay: "0.25s" }}>
+        {/* ── Profile circle wrapper: 340×340 ── */}
+          <div className="home-enter-pop-soft relative mx-auto mt-4 h-[340px] w-[340px] max-w-full sm:mt-6" style={{ animationDelay: "0.25s" }}>
           {/* Profile image */}
           <div className="hero-avatar-ring absolute inset-0 overflow-hidden rounded-full border-4 border-[color:var(--brand-secondary)] shadow-2xl">
             <HeroTeacherPhoto
@@ -618,7 +618,7 @@ export function HeroSection({
           </div>
 
           {/* ── Desktop orbiting icons ── */}
-          <div className="hidden lg:block">
+          <div className="hidden md:block">
           {/* ── Icon 1: الهدايا — 15° ── */}
           {icons?.gifts?.visible !== false && (
           <div
