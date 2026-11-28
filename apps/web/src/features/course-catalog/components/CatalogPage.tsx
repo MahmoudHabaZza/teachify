@@ -4,13 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { useUiStore } from "@/stores/ui.store";
 import { formatNumber } from "@/lib/format";
-import { useCatalogCourses, useCatalogStages, useEnrolledCourses } from "../hooks";
+import { useCatalogCourses, useEnrolledCourses } from "../hooks";
 import type { CatalogFilters } from "../types";
 import { PRIMARY } from "../constants";
 import { CatalogHero } from "./CatalogHero";
 import { CatalogFiltersPanel } from "./CatalogFiltersPanel";
 import { CatalogFiltersSheet } from "./CatalogFiltersSheet";
-import { CatalogStageStrip } from "./CatalogStageStrip";
 import { CatalogCourseGrid } from "./CatalogCourseGrid";
 import type { CoursesPageDesignId } from "@/features/homepage/courses-page/types";
 
@@ -26,7 +25,6 @@ export function CatalogPage({
   const theme = useUiStore((s) => s.theme);
   const isDark = theme === "dark";
 
-  const { data: stagesData } = useCatalogStages();
   const { data: enrolledCourses } = useEnrolledCourses();
   const enrolledIds = useMemo(
     () => new Set((enrolledCourses ?? []).map((course) => course.id)),
@@ -74,24 +72,12 @@ export function CatalogPage({
     setPage(1);
   }, []);
 
-  const handleSelectStage = useCallback(
-    (stageId: string | undefined) => {
-      setFilters((prev) => ({ ...prev, stageId }));
-      setPage(1);
-    },
-    [],
-  );
-
   const activeCount =
     (appliedFilters.search ? 1 : 0) +
-    (appliedFilters.stageId ? 1 : 0) +
-    (appliedFilters.subjectId ? 1 : 0) +
     (appliedFilters.teacherId ? 1 : 0) +
     (appliedFilters.pricing && appliedFilters.pricing !== "all" ? 1 : 0);
 
-  const stages = stagesData ?? [];
   const aggregates = data?.aggregates;
-  const subjects = aggregates?.subjects ?? [];
   const teachers = aggregates?.teachers ?? [];
 
   const isTopFilters = design === "top-filters";
@@ -119,7 +105,7 @@ export function CatalogPage({
                 جميع الكورسات
               </h1>
               <p className="mt-1 text-sm" style={{ color: isDark ? "#8a8290" : "#7a7168" }}>
-                استعرض الدورات وصفِّ النتائج حسب المرحلة أو المادة أو المدرّس أو السعر.
+                استعرض الدورات وصفِّ النتائج حسب المدرّس أو السعر.
               </p>
             </div>
 
@@ -140,20 +126,12 @@ export function CatalogPage({
                 filters={filters}
                 onChange={handleChange}
                 onReset={handleReset}
-                stages={stages}
-                subjects={subjects}
                 teachers={teachers}
                 layout="horizontal"
               />
             </div>
           </div>
         )}
-
-        <CatalogStageStrip
-          stages={stages}
-          activeStageId={appliedFilters.stageId}
-          onSelect={handleSelectStage}
-        />
 
         <div className={isTopFilters ? "" : "grid gap-8 lg:grid-cols-[280px_1fr] lg:gap-10"}>
           {!isTopFilters && (
@@ -175,8 +153,6 @@ export function CatalogPage({
                   filters={filters}
                   onChange={handleChange}
                   onReset={handleReset}
-                  stages={stages}
-                  subjects={subjects}
                   teachers={teachers}
                 />
               </div>
@@ -239,8 +215,6 @@ export function CatalogPage({
         filters={filters}
         onChange={handleChange}
         onReset={handleReset}
-        stages={stages}
-        subjects={subjects}
         teachers={teachers}
       />
     </div>

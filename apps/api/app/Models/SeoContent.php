@@ -20,8 +20,6 @@ class SeoContent extends Model
         'faq_collection',
         'custom_page',
         'course',
-        'stage',
-        'subject',
         'category',
     ];
 

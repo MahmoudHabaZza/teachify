@@ -217,14 +217,6 @@ function CourseHeroInner({ course, isEnrolled, onEnroll, onLogin }: CourseHeroPr
                   {DIFFICULTY_LABELS[course.difficulty] ?? course.difficulty}
                 </span>
               )}
-              {course.educationalStage && (
-                <span
-                  className="hidden items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[11px] font-bold sm:inline-flex"
-                  style={{ borderColor: line, color: soft }}
-                >
-                  {course.educationalStage.name}
-                </span>
-              )}
             </motion.div>
 
             <motion.h1

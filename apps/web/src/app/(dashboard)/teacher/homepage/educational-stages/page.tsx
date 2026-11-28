@@ -116,19 +116,19 @@ function StageFormDialog({
       <AppDialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col overflow-hidden sm:max-h-[calc(100dvh-3rem)]">
         <AppDialogHeader className="shrink-0">
           <AppDialogTitle>
-            {initial ? "تعديل مرحلة دراسية" : "إضافة مرحلة دراسية"}
+            {initial ? "تعديل مستوى تعليمي" : "إضافة مستوى تعليمي"}
           </AppDialogTitle>
         </AppDialogHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
           <div>
             <label className="mb-2 block text-sm font-medium">
-              اسم المرحلة <span className="text-destructive">*</span>
+              اسم المستوى <span className="text-destructive">*</span>
             </label>
             <AppInput
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="مثال: المرحلة الابتدائية"
+              placeholder="مثال: المستوى الابتدائي"
             />
           </div>
 
@@ -137,14 +137,14 @@ function StageFormDialog({
             <AppTextarea
               value={form.description ?? ""}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="وصف مختصر عن هذه المرحلة الدراسية"
+              placeholder="وصف مختصر عن هذا المستوى التعليمي"
               rows={3}
             />
           </div>
 
           {/* Image */}
           <div>
-            <label className="mb-2 block text-sm font-medium">صورة المرحلة</label>
+            <label className="mb-2 block text-sm font-medium">صورة المستوى</label>
             {form.image ? (
               <div className="relative mb-3 overflow-hidden rounded-xl border border-border">
                 <div className="relative aspect-[16/9] w-full">
@@ -231,7 +231,7 @@ function StageFormDialog({
             إلغاء
           </AppButton>
           <AppButton onClick={handleSave} loading={saving} disabled={!form.name.trim()}>
-            {initial ? "حفظ التعديلات" : "إضافة المرحلة"}
+            {initial ? "حفظ التعديلات" : "إضافة المستوى"}
           </AppButton>
         </AppDialogFooter>
       </AppDialogContent>
@@ -283,16 +283,16 @@ export default function HomepageEducationalStagesPage() {
   return (
     <AppPage maxWidth="xl">
       <AppPageHeader
-        title="المراحل الدراسية"
-        description="إدارة المراحل الدراسية التي تظهر في الصفحة الرئيسية للأكاديمية"
+        title="المستويات التعليمية"
+        description="إدارة المستويات التعليمية التي تظهر في الصفحة الرئيسية للأكاديمية"
       />
       <AppDivider className="mb-6" />
 
       <AppCard className="mb-6">
         <AppCardHeader>
-          <AppCardTitle>عنوان قسم المراحل الدراسية</AppCardTitle>
+          <AppCardTitle>عنوان قسم المستويات التعليمية</AppCardTitle>
           <AppCardDescription>
-            هذا العنوان يظهر في قسم المراحل الدراسية بالصفحة الرئيسية.
+            هذا العنوان يظهر في قسم المستويات التعليمية بالصفحة الرئيسية.
           </AppCardDescription>
         </AppCardHeader>
         <div className="space-y-4 p-6 pt-0">
@@ -304,7 +304,7 @@ export default function HomepageEducationalStagesPage() {
                 onChange={(e) =>
                   setSectionForm((prev) => ({ ...prev, titleLead: e.target.value }))
                 }
-                placeholder="المراحل"
+                placeholder="المستويات"
               />
             </div>
             <div>
@@ -314,7 +314,7 @@ export default function HomepageEducationalStagesPage() {
                 onChange={(e) =>
                   setSectionForm((prev) => ({ ...prev, titleEmphasis: e.target.value }))
                 }
-                placeholder="الدراسية"
+                placeholder="التعليمية"
               />
             </div>
           </div>
@@ -335,11 +335,11 @@ export default function HomepageEducationalStagesPage() {
       ) : items.length === 0 ? (
         <AppEmptyState
           icon={GraduationCap}
-          title="لا توجد مراحل دراسية بعد"
-          description="أضف أول مرحلة دراسية لتظهر في قسم مخصص بالصفحة الرئيسية."
+          title="لا توجد مستويات تعليمية بعد"
+          description="أضف أول مستوى تعليمي ليظهر في قسم مخصص بالصفحة الرئيسية."
           action={
             <AppButton onClick={openCreate}>
-              <Plus className="h-4 w-4" /> إضافة مرحلة
+              <Plus className="h-4 w-4" /> إضافة مستوى
             </AppButton>
           }
         />
@@ -347,19 +347,19 @@ export default function HomepageEducationalStagesPage() {
         <AppCard className="overflow-hidden">
           <AppCardHeader className="flex-row items-center justify-between gap-3 space-y-0 border-b">
             <div className="space-y-1">
-              <AppCardTitle>المراحل الدراسية</AppCardTitle>
+              <AppCardTitle>المستويات التعليمية</AppCardTitle>
               <AppCardDescription>
-                {items.length} {items.length === 1 ? "مرحلة معروضة" : "مراحل معروضة"}
+                {items.length} {items.length === 1 ? "مستوى معروض" : "مستويات معروضة"}
               </AppCardDescription>
             </div>
             <AppButton onClick={openCreate}>
-              <Plus className="h-4 w-4" /> إضافة مرحلة
+              <Plus className="h-4 w-4" /> إضافة مستوى
             </AppButton>
           </AppCardHeader>
 
           <div className="hidden grid-cols-[2.5rem_1fr_auto_auto_auto] gap-4 border-b bg-muted/30 px-5 py-3 text-xs font-semibold text-muted-foreground sm:grid">
             <span className="text-center">#</span>
-            <span>المرحلة</span>
+            <span>المستوى</span>
             <span className="whitespace-nowrap">الحالة</span>
             <span className="whitespace-nowrap">الرابط</span>
             <span className="whitespace-nowrap text-end">الإجراءات</span>

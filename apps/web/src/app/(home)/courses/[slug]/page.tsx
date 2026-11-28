@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title =
     course.seo?.title ||
-    [course.title, course.subject?.name].filter(Boolean).join(" | ");
+    course.title;
   const description =
     course.seo?.description || course.shortDescription || course.subtitle || course.description;
 
@@ -89,19 +89,12 @@ export default async function CourseSlugPage({ params }: PageProps) {
   ]);
 
   // Single source of truth for the visible breadcrumbs and the matching
-  // BreadcrumbList JSON-LD — the stage crumb is added only when the course has
-  // a real educational stage, keeping both signals identical.
+  // BreadcrumbList JSON-LD, keeping both signals identical.
   const breadcrumbNodes: Array<{ name: string; href: string }> = [
     { name: "الرئيسية", href: routes.home },
     { name: "جميع الكورسات", href: routes.publicCourse },
+    { name: course.title, href: `/courses/${course.slug}` },
   ];
-  if (course.educationalStage) {
-    breadcrumbNodes.push({
-      name: course.educationalStage.name,
-      href: `/stages/${course.educationalStage.id}`,
-    });
-  }
-  breadcrumbNodes.push({ name: course.title, href: `/courses/${course.slug}` });
 
   const breadcrumbJsonLdItems = breadcrumbNodes.map((node) => ({
     name: node.name,

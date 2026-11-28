@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CourseModuleResource;
 use App\Http\Resources\PublicCourseResource;
 use App\Models\Course;
-use App\Models\Subject;
 use App\Models\TenantUser;
 use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,8 +16,8 @@ class PublicCourseController extends Controller
 {
     /**
      * Public catalog: published, public courses for the current tenant.
-     * Optional filters: educational_stage_id, subject_id, instructor_id,
-     * pricing_type (free|paid), search, sort, page, per_page.
+     * Optional filters: instructor_id, pricing_type (free|paid), search,
+     * sort, page, per_page.
      */
     public function index(Request $request): JsonResponse
     {
@@ -28,16 +27,8 @@ class PublicCourseController extends Controller
             ->where('tenant_id', $tenantId)
             ->where('status', 'published')
             ->where('visibility', 'public')
-            ->with(['primaryInstructor.user', 'instructors.membership.user', 'tags', 'categories', 'educationalStage', 'subject'])
+            ->with(['primaryInstructor.user', 'instructors.membership.user', 'tags', 'categories'])
             ->withCount(['enrollments', 'sections', 'lessons']);
-
-        if ($stageId = $request->integer('educational_stage_id')) {
-            $query->where('educational_stage_id', $stageId);
-        }
-
-        if ($subjectId = $request->integer('subject_id')) {
-            $query->where('subject_id', $subjectId);
-        }
 
         if ($instructorId = $request->integer('instructor_id')) {
             $query->where(function (Builder $q) use ($instructorId): void {
@@ -85,9 +76,9 @@ class PublicCourseController extends Controller
     }
 
     /**
-     * Stage-scoped aggregates (independent of the active filters): total courses,
-     * distinct teachers and distinct subjects. Used to render the hero stats and
-     * the filter options without extra round trips.
+     * Catalog aggregates (independent of the active filters): total courses
+     * and distinct teachers. Used to render the hero stats without extra round
+     * trips.
      */
     private function aggregates(Request $request, int $tenantId): array
     {
@@ -95,10 +86,6 @@ class PublicCourseController extends Controller
             ->where('tenant_id', $tenantId)
             ->where('status', 'published')
             ->where('visibility', 'public');
-
-        if ($stageId = $request->integer('educational_stage_id')) {
-            $query->where('educational_stage_id', $stageId);
-        }
 
         $coursesCount = (clone $query)->count();
 
@@ -132,35 +119,9 @@ class PublicCourseController extends Controller
             })
             ->values();
 
-        $subjectCounts = (clone $query)
-            ->whereNotNull('subject_id')
-            ->select('subject_id')
-            ->selectRaw('COUNT(*) as courses_count')
-            ->groupBy('subject_id')
-            ->get();
-
-        $subjectsById = Subject::query()
-            ->where('tenant_id', $tenantId)
-            ->whereIn('id', $subjectCounts->pluck('subject_id'))
-            ->get()
-            ->keyBy('id');
-
-        $subjects = $subjectCounts
-            ->map(function ($row) use ($subjectsById) {
-                $subject = $subjectsById->get($row->subject_id);
-
-                return [
-                    'id' => (string) $row->subject_id,
-                    'name' => $subject?->name ?? 'مادة',
-                    'coursesCount' => (int) $row->courses_count,
-                ];
-            })
-            ->values();
-
         return [
             'coursesCount' => $coursesCount,
             'teachersCount' => $teachers->count(),
-            'subjects' => $subjects,
             'teachers' => $teachers,
         ];
     }

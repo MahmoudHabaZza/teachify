@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
     {
       title: "جميع الكورسات",
       description:
-        "استعرض جميع الدورات التعليمية المتاحة، وصفِّ النتائج حسب المرحلة الدراسية أو المادة أو المدرّس أو السعر، وابدأ رحلة تعلّم جديدة.",
+        "استعرض جميع الدورات التعليمية المتاحة، وصفِّ النتائج حسب المدرّس أو السعر، وابدأ رحلة تعلّم جديدة.",
       canonical: canonicalUrl(origin, routes.publicCourse),
     },
     tenant,
@@ -45,8 +45,6 @@ export default async function CoursesPage({
 
   const initialFilters: CatalogFilters = {
     search: firstParam(sp.search) || undefined,
-    stageId: firstParam(sp.educational_stage_id) || undefined,
-    subjectId: firstParam(sp.subject_id) || undefined,
     teacherId: firstParam(sp.instructor_id) || undefined,
     pricing: (firstParam(sp.pricing_type) as CatalogPricingFilter) || undefined,
     sort: (firstParam(sp.sort) as CatalogSort) || undefined,
@@ -55,15 +53,11 @@ export default async function CoursesPage({
 
   const queryClient = getQueryClient();
 
-  const [stages, courses, coursesPageSettings] = await Promise.all([
-    catalogServerService.getStages(),
+  const [courses, coursesPageSettings] = await Promise.all([
     catalogServerService.getCourses(initialFilters, initialPage),
     coursesPageServerService.getPublicCoursesPage(),
   ]);
 
-  if (stages) {
-    queryClient.setQueryData(catalogKeys.stages, stages);
-  }
   if (courses) {
     queryClient.setQueryData(catalogKeys.courses(initialFilters, initialPage), courses);
   }
@@ -77,8 +71,6 @@ export default async function CoursesPage({
 
   const hasFilters = Boolean(
     initialFilters.search ||
-      initialFilters.stageId ||
-      initialFilters.subjectId ||
       initialFilters.teacherId ||
       initialFilters.pricing ||
       initialFilters.sort ||

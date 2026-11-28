@@ -25,7 +25,6 @@ import {
 } from "@/features/student-fields";
 import { useTenantStore } from "@/stores/tenant.store";
 import { useCreateStudent, useInviteStudent } from "../hooks";
-import { useEducationalStagesList } from "@/features/homepage/educational-stages/hooks";
 
 interface StudentCreateDrawerProps {
   open: boolean;
@@ -51,7 +50,6 @@ function StudentCreateDrawer({ open, onOpenChange }: StudentCreateDrawerProps) {
     gender: "",
     nationality: "",
     study_type: "",
-    study_level: "",
     governorate: "",
     city: "",
   });
@@ -61,8 +59,6 @@ function StudentCreateDrawer({ open, onOpenChange }: StudentCreateDrawerProps) {
   const createStudent = useCreateStudent();
   const inviteStudent = useInviteStudent();
   const studentFields = normalizeStudentFieldConfig(useTenantStore((s) => s.studentFields));
-  const { data: stagesData } = useEducationalStagesList();
-  const stages = stagesData?.data ?? [];
   const availableCities = useMemo(
     () => (directForm.governorate ? CITIES_BY_GOVERNORATE[directForm.governorate] ?? [] : []),
     [directForm.governorate],
@@ -79,7 +75,6 @@ function StudentCreateDrawer({ open, onOpenChange }: StudentCreateDrawerProps) {
       gender: "",
       nationality: "",
       study_type: "",
-      study_level: "",
       governorate: "",
       city: "",
     });
@@ -130,7 +125,6 @@ function StudentCreateDrawer({ open, onOpenChange }: StudentCreateDrawerProps) {
           gender: studentFields.gender ? directForm.gender || undefined : undefined,
           nationality: studentFields.nationality ? directForm.nationality.trim() || undefined : undefined,
           study_type: studentFields.study_type ? directForm.study_type || undefined : undefined,
-          study_level: studentFields.study_level ? directForm.study_level.trim() || undefined : undefined,
           governorate: studentFields.governorate ? directForm.governorate.trim() || undefined : undefined,
           city: studentFields.city ? directForm.city.trim() || undefined : undefined,
         },
@@ -383,27 +377,6 @@ function StudentCreateDrawer({ open, onOpenChange }: StudentCreateDrawerProps) {
                     placeholder="مصرية / سعودية / ..."
                   />
                 </div>
-              )}
-
-              {studentFields.study_level && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">المرحلة الدراسية</label>
-                <AppSelect
-                  value={directForm.study_level}
-                  onValueChange={(v) => setDirectForm((p) => ({ ...p, study_level: v }))}
-                >
-                  <AppSelectTrigger>
-                    <AppSelectValue placeholder="اختر المرحلة الدراسية..." />
-                  </AppSelectTrigger>
-                  <AppSelectContent>
-                    {stages.map((stage) => (
-                      <AppSelectItem key={stage.id} value={stage.name}>
-                        {stage.name}
-                      </AppSelectItem>
-                    ))}
-                  </AppSelectContent>
-                </AppSelect>
-              </div>
               )}
 
               {(studentFields.governorate || studentFields.city) && (

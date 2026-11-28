@@ -637,7 +637,7 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
                 className="group inline-flex items-center gap-2.5 rounded-full py-1.5 pe-1.5 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
                 style={{ color: PRIMARY }}
               >
-                استكشف المراحل
+                استكشف المستويات التعليمية
                 <span
                   className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--brand-primary-contrast)] transition-transform duration-300 group-hover:scale-110"
                   style={{ background: PRIMARY, boxShadow: "0 6px 16px rgba(0,0,0,0.16)" }}

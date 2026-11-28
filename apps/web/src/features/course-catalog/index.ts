@@ -6,7 +6,6 @@ export type {
   CatalogCoursesResponse,
   CatalogPricingFilter,
   CatalogSort,
-  CatalogSubject,
   CatalogTeacher,
 } from "./types";
 export { catalogKeys } from "./keys";

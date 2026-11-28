@@ -20,7 +20,6 @@ import {
 import { toast } from "sonner";
 import { AppButton, AppInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { usePublicStages } from "@/features/homepage/educational-stages/hooks";
 import {
   CITIES_BY_GOVERNORATE,
   GENDER_OPTIONS,
@@ -42,36 +41,35 @@ interface StudentProfileDrawerProps {
   onClose: () => void;
 }
 
-const EMPTY_FORM: StudentEditableProfileFields = {
+type EditableProfileForm = Omit<StudentEditableProfileFields, "studyLevel">;
+
+const EMPTY_FORM: EditableProfileForm = {
   name: "",
   parentPhone: "",
   gender: "",
   studyType: "",
   nationality: "",
-  studyLevel: "",
   governorate: "",
   city: "",
 };
 
 /** Maps an editable profile field to the admin-controlled config key. */
-const CONFIG_KEY: Record<keyof StudentEditableProfileFields, StudentFieldKey | null> = {
+const CONFIG_KEY: Record<keyof EditableProfileForm, StudentFieldKey | null> = {
   name: null,
   parentPhone: "parent_phone",
   gender: "gender",
   studyType: "study_type",
   nationality: "nationality",
-  studyLevel: "study_level",
   governorate: "governorate",
   city: "city",
 };
 
-const MAX_LENGTH: Partial<Record<keyof StudentEditableProfileFields, number>> = {
+const MAX_LENGTH: Partial<Record<keyof EditableProfileForm, number>> = {
   name: 255,
   parentPhone: 50,
   gender: 20,
   studyType: 100,
   nationality: 100,
-  studyLevel: 100,
   governorate: 100,
   city: 100,
 };
@@ -182,12 +180,11 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [formValues, setFormValues] = useState<StudentEditableProfileFields>(EMPTY_FORM);
+  const [formValues, setFormValues] = useState<EditableProfileForm>(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
   const { data: profile, isLoading } = useStudentProfile({ enabled: open });
-  const { data: stagesData } = usePublicStages();
   const uploadMutation = useUploadAvatar();
   const updateProfile = useUpdateStudentProfile();
 
@@ -279,7 +276,6 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
       gender: normalizeGender(profile.gender ?? ""),
       studyType: profile.studyType ?? "",
       nationality: profile.nationality ?? "",
-      studyLevel: profile.studyLevel ?? "",
       governorate: profile.governorate ?? "",
       city: profile.city ?? "",
     });
@@ -295,7 +291,7 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
   }, []);
 
   const setField = useCallback(
-    (field: keyof StudentEditableProfileFields, value: string) => {
+    (field: keyof EditableProfileForm, value: string) => {
       setFormValues((prev) => ({ ...prev, [field]: value }));
       setFieldErrors((prev) => {
         if (!prev[field]) return prev;
@@ -306,14 +302,6 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
     },
     [],
   );
-
-  const studyLevelOptions = useMemo(() => {
-    const names = (stagesData?.items ?? []).map((stage) => stage.name).filter(Boolean);
-    if (formValues.studyLevel && !names.includes(formValues.studyLevel)) {
-      names.unshift(formValues.studyLevel);
-    }
-    return names;
-  }, [stagesData?.items, formValues.studyLevel]);
 
   const governorateOptions = useMemo(() => {
     const names = [...GOVERNORATES];
@@ -346,7 +334,7 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
       else if (name.length > (MAX_LENGTH.name ?? 255)) errors.name = "الاسم طويل جداً";
 
       const payload: StudentProfileUpdateValues = { name };
-      (Object.keys(formValues) as Array<keyof StudentEditableProfileFields>).forEach((field) => {
+      (Object.keys(formValues) as Array<keyof EditableProfileForm>).forEach((field) => {
         const configKey = CONFIG_KEY[field];
         if (configKey && !studentFields[configKey]) return;
         if (field === "parentPhone" && guardianPhoneLocked) return;
@@ -412,7 +400,6 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
 
   const showStudyInfo =
     studentFields.study_type ||
-    studentFields.study_level ||
     studentFields.governorate ||
     studentFields.city;
 
@@ -570,18 +557,6 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
                         />
                       )}
 
-                      {studentFields.study_level && (
-                        <EditSelect
-                          id="profile-study-level"
-                          label="المرحلة الدراسية"
-                          value={formValues.studyLevel}
-                          options={studyLevelOptions}
-                          onChange={(value) => setField("studyLevel", value)}
-                          error={fieldErrors.studyLevel}
-                          placeholder="اختر المرحلة الدراسية"
-                        />
-                      )}
-
                       {(studentFields.governorate || studentFields.city) && (
                         <div className="grid grid-cols-2 gap-3">
                           {studentFields.governorate && (
@@ -667,9 +642,6 @@ export function StudentProfileDrawer({ open, onClose }: StudentProfileDrawerProp
                           <div className="grid grid-cols-2 gap-2">
                             {studentFields.study_type && (
                               <FieldItem label="نوع الدراسة" value={profile.studyType || "غير محدد"} icon={BookOpen} />
-                            )}
-                            {studentFields.study_level && (
-                              <FieldItem label="المستوى الدراسي" value={profile.studyLevel || "غير محدد"} icon={BookOpen} />
                             )}
                             {studentFields.governorate && (
                               <FieldItem label="المحافظة" value={profile.governorate || "غير محدد"} icon={MapPin} />

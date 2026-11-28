@@ -541,12 +541,6 @@ export function OverviewView({ data, onNavigate }: OverviewViewProps) {
             </h1>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold" style={{ color: t.muted }}>
-              {student.studyLevel && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5" style={{ color: BRAND_SECONDARY }} aria-hidden="true" />
-                  {student.studyLevel}
-                </span>
-              )}
               {student.governorate && (
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5" style={{ color: BRAND_PRIMARY }} aria-hidden="true" />

@@ -6,14 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\SeoContentResource;
 use App\Models\Category;
 use App\Models\Course;
-use App\Models\EducationalStage;
 use App\Models\MediaAsset;
 use App\Models\SeoContent;
 use App\Models\SeoFaq;
 use App\Models\SeoKeyword;
 use App\Models\SeoContentLink;
 use App\Models\SeoRevision;
-use App\Models\Subject;
 use App\Services\Audit\AuditLogService;
 use App\Services\Seo\SeoCanonicalGuard;
 use App\Services\Seo\SeoHtmlSanitizer;
@@ -30,8 +28,6 @@ class SeoContentController extends Controller
     /** @var array<class-string, list<string>> */
     private const SEoABLE_TYPES = [
         Course::class => ['course'],
-        EducationalStage::class => ['stage'],
-        Subject::class => ['subject'],
         Category::class => ['category'],
     ];
 

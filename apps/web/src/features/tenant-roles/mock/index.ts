@@ -111,7 +111,7 @@ export const mockTenantRoles: TenantRole[] = [
     tenantId: "tenant_01",
     name: "Reviewer",
     nameAr: "مراجع",
-    description: "مراجعة المحتوى التعليمي وضمان الجودة والموافقة على المواد المنشورة",
+    description: "مراجعة المحتوى التعليمي وضمان الجودة والموافقة على المحتوى المنشور",
     slug: "reviewer",
     icon: "BookOpen",
     color: "#8b5cf6",

@@ -77,14 +77,6 @@ class CourseResource extends JsonResource
             'targetAudience' => $this->target_audience ?? [],
             'instructor' => $primaryInstructorData,
             'instructors' => $instructors,
-            'educationalStage' => $this->educationalStage ? [
-                'id' => (string) $this->educationalStage->id,
-                'name' => $this->educationalStage->name,
-            ] : null,
-            'subject' => $this->subject ? [
-                'id' => (string) $this->subject->id,
-                'name' => $this->subject->name,
-            ] : null,
             'category' => $this->categories->first() ? [
                 'id' => (string) $this->categories->first()->id,
                 'name' => $this->categories->first()->name,

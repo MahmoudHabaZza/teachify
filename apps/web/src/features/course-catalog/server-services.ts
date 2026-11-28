@@ -2,7 +2,6 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { resolveApiBaseUrl } from "@/config/env";
 import { CATALOG_PAGE_SIZE } from "./constants";
-import type { StageItem } from "@/features/homepage/educational-stages/types";
 import { formatCatalogCoursesResponse } from "./format";
 import { buildCatalogParams } from "./params";
 import type { CatalogCoursesResponse, CatalogFilters } from "./types";
@@ -59,25 +58,6 @@ function toQuery(filters: CatalogFilters, page: number, perPage: number): string
 
 /** Server-only public course catalog API (reads tenant headers from next/headers). */
 export const catalogServerService = {
-  getStages: cache(async (): Promise<StageItem[] | null> => {
-    try {
-      const json = await serverFetch<{ items: Raw[] }>("/public/educational-stages");
-      if (!Array.isArray(json?.items)) {
-        return null;
-      }
-
-      return json.items.map((item) => ({
-        id: Number(item.id),
-        name: item.name,
-        description: item.description ?? null,
-        image: item.image ?? null,
-        link: item.link ?? null,
-      }));
-    } catch {
-      return null;
-    }
-  }),
-
   getCourses: cache(
     async (
       filters: CatalogFilters = {},

@@ -13,8 +13,6 @@ export function buildCatalogParams(
 ): Record<string, string | number | undefined> {
   return {
     search: filters.search || undefined,
-    educational_stage_id: filters.stageId || undefined,
-    subject_id: filters.subjectId || undefined,
     instructor_id: filters.teacherId || undefined,
     pricing_type:
       filters.pricing && filters.pricing !== "all" ? filters.pricing : undefined,

@@ -165,7 +165,7 @@ export const DEFAULT_COMMUNITY_SECTION: CommunitySectionSettings = {
   features: [
     { id: "f1", icon: "zap", title: "إجابات سريعة", desc: "ردود فورية من الزملاء والمعلمين" },
     { id: "f2", icon: "book", title: "مساعدة دراسية", desc: "دعم في الواجبات والمراجعة" },
-    { id: "f3", icon: "chat", title: "قنوات متخصصة", desc: "نقاشات منظمة لكل مادة" },
+    { id: "f3", icon: "chat", title: "قنوات متخصصة", desc: "نقاشات منظمة لكل موضوع" },
     { id: "f4", icon: "file", title: "ملفات وملخصات", desc: "مصادر دراسية بين يديك" },
   ],
   gradient: {

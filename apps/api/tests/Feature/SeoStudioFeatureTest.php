@@ -463,25 +463,24 @@ class SeoStudioFeatureTest extends TestCase
             ->assertJsonPath('data.0.type', 'seo_content');
     }
 
-    public function test_link_search_returns_stages_routed_by_id_without_slug_column(): void
+    public function test_link_search_no_longer_returns_stage_entities(): void
     {
         $tenant = Tenant::factory()->create();
         $admin = $this->memberWithRole($tenant, 'admin');
         Sanctum::actingAs($admin->user);
 
-        $stage = EducationalStage::create([
+        EducationalStage::create([
             'tenant_id' => $tenant->id,
             'created_by_tenant_user_id' => $admin->id,
             'name' => 'مرحلة اختبار المسارات التجريبية',
             'is_active' => true,
         ]);
 
-        $response = $this->getJson('/api/v1/seo/link-search?search=المسارات', $this->tenantHeader($tenant));
-        $response->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.type', 'stage')
-            ->assertJsonPath('data.0.title', 'مرحلة اختبار المسارات التجريبية')
-            ->assertJsonPath('data.0.url', "/stages/{$stage->id}");
+        // Stages have no public route anymore; the homepage levels section is
+        // an anchor on the homepage, not an internal-link target.
+        $this->getJson('/api/v1/seo/link-search?search=المسارات', $this->tenantHeader($tenant))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 
     public function test_deleted_slug_is_reused_with_suffix_instead_of_duplicate_error(): void

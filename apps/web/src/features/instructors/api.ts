@@ -94,8 +94,6 @@ function serializeCoursePayload(
     seoTitle: "seo_title",
     seoDescription: "seo_description",
     seoKeywords: "seo_keywords",
-    educationalStageId: "educational_stage_id",
-    subjectId: "subject_id",
     categoryIds: "category_ids",
     tagIds: "tag_ids",
     requirements: "requirements",
@@ -294,8 +292,6 @@ export const instructorApi = {
       data: {
         categories: Array<{ id: string; tenantId: string; parentId: string | null; name: string; slug: string; active: boolean }>;
         tags: Array<{ id: number; name: string; slug: string }>;
-        stages: Array<{ id: number; name: string; is_active: boolean }>;
-        subjects: Array<{ id: number; name: string; is_active: boolean }>;
       };
     }>("instructor/course-lookups", "GET", { token });
   },
@@ -543,6 +539,7 @@ export interface InstructorStudentAdminView {
   parentPhone: string;
   gender: string;
   nationality: string;
+  // Still part of the student API payload; kept for the shared Student shape.
   studyLevel: string;
   governorate: string;
   city: string;

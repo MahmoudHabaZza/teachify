@@ -53,7 +53,7 @@ class CourseRepository
 
     protected function defaultEagerLoads(): array
     {
-        return ['primaryInstructor.user', 'categories', 'educationalStage', 'subject'];
+        return ['primaryInstructor.user', 'categories'];
     }
 
     public function withEnrollmentsCount(Builder $query): Builder

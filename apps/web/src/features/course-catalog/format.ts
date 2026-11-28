@@ -2,7 +2,6 @@ import type {
   CatalogAggregates,
   CatalogCourse,
   CatalogCoursesResponse,
-  CatalogSubject,
   CatalogTeacher,
 } from "./types";
 
@@ -44,12 +43,6 @@ export function formatCatalogCourse(raw: Raw): CatalogCourse {
           role: instructor.role ?? "co_instructor",
         }))
       : [],
-    educationalStage: raw.educationalStage
-      ? { id: String(raw.educationalStage.id), name: raw.educationalStage.name }
-      : null,
-    subject: raw.subject
-      ? { id: String(raw.subject.id), name: raw.subject.name }
-      : null,
     category: raw.category
       ? {
           id: String(raw.category.id),
@@ -76,20 +69,11 @@ function formatTeacher(raw: Raw): CatalogTeacher {
   };
 }
 
-function formatSubject(raw: Raw): CatalogSubject {
-  return {
-    id: String(raw.id),
-    name: raw.name ?? "مادة",
-    coursesCount: raw.coursesCount ?? 0,
-  };
-}
-
 function formatAggregates(raw: Raw | undefined): CatalogAggregates {
   const aggregates = raw ?? {};
   return {
     coursesCount: aggregates.coursesCount ?? 0,
     teachersCount: aggregates.teachersCount ?? 0,
-    subjects: (aggregates.subjects ?? []).map(formatSubject),
     teachers: (aggregates.teachers ?? []).map(formatTeacher),
   };
 }

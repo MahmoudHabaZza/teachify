@@ -5,14 +5,12 @@ namespace App\Http\Controllers\Api\v1\Instructor;
 use App\Http\Controllers\Controller;
 use App\Models\AssignmentSubmission;
 use App\Models\Category;
-use App\Models\EducationalStage;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\ExamAttemptAnswer;
 use App\Models\MediaAsset;
 use App\Models\Quiz;
 use App\Models\TenantUser;
-use App\Models\Subject;
 use App\Models\Tag;
 use App\Http\Requests\ExamBank\StoreManualGradeRequest;
 use App\Services\ExamBank\ExamManualGradingService;
@@ -83,18 +81,6 @@ class InstructorWorkspaceController extends Controller
                     ->where('tenant_id', $tenantId)
                     ->orderBy('name')
                     ->get(['id', 'name', 'slug']),
-                'stages' => EducationalStage::query()
-                    ->where('tenant_id', $tenantId)
-                    ->where('is_active', true)
-                    ->orderBy('sort_order')
-                    ->orderBy('name')
-                    ->get(['id', 'name', 'is_active']),
-                'subjects' => Subject::query()
-                    ->where('tenant_id', $tenantId)
-                    ->where('is_active', true)
-                    ->orderBy('sort_order')
-                    ->orderBy('name')
-                    ->get(['id', 'name', 'is_active']),
             ],
         ]);
     }

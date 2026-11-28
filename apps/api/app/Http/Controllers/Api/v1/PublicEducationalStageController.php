@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\EducationalStage;
 use App\Models\TenantSetting;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -86,30 +85,6 @@ class PublicEducationalStageController extends Controller
 
         return response()->json([
             'items' => $items,
-        ]);
-    }
-
-    public function show(int $id): JsonResponse
-    {
-        $tenantId = currentTenant()->id;
-
-        $stage = EducationalStage::query()
-            ->where('tenant_id', $tenantId)
-            ->active()
-            ->find($id);
-
-        if (! $stage) {
-            throw new ModelNotFoundException('Educational stage not found.');
-        }
-
-        return response()->json([
-            'data' => [
-                'id' => $stage->id,
-                'name' => $stage->name,
-                'description' => $stage->description,
-                'image' => $stage->image,
-                'link' => $stage->link,
-            ],
         ]);
     }
 }

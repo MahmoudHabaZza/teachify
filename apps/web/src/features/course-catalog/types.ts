@@ -1,5 +1,3 @@
-import type { StageItem } from "@/features/homepage/educational-stages/types";
-
 export interface CatalogCourse {
   id: string;
   title: string;
@@ -30,8 +28,6 @@ export interface CatalogCourse {
     gender?: string | null;
     role: string;
   }>;
-  educationalStage: { id: string; name: string } | null;
-  subject: { id: string; name: string } | null;
   category: { id: string; name: string; slug: string } | null;
   studentsCount: number;
   sectionsCount: number;
@@ -49,16 +45,9 @@ export interface CatalogTeacher {
   coursesCount: number;
 }
 
-export interface CatalogSubject {
-  id: string;
-  name: string;
-  coursesCount: number;
-}
-
 export interface CatalogAggregates {
   coursesCount: number;
   teachersCount: number;
-  subjects: CatalogSubject[];
   teachers: CatalogTeacher[];
 }
 
@@ -81,8 +70,6 @@ export type CatalogSort =
 
 export interface CatalogFilters {
   search?: string;
-  stageId?: string;
-  subjectId?: string;
   teacherId?: string;
   pricing?: CatalogPricingFilter;
   sort?: CatalogSort;
@@ -92,5 +79,3 @@ export interface StudentEnrolledCourse {
   id: string;
   slug: string;
 }
-
-export type { StageItem };

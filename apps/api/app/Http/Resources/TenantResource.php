@@ -33,6 +33,8 @@ class TenantResource extends JsonResource
                 'hasServices' => (bool) ($this->feature_flags['has_services'] ?? false),
                 'hasWallet' => (bool) ($this->feature_flags['has_wallet'] ?? true),
                 'hasRegionalPricing' => (bool) ($this->feature_flags['has_regional_pricing'] ?? false),
+                'hasEducationalStages' => (bool) ($this->feature_flags['has_educational_stages'] ?? true),
+                'hasEducationalSubjects' => (bool) ($this->feature_flags['has_educational_subjects'] ?? true),
             ],
             'domain' => $primaryDomain ? [
                 'platformSubdomain' => $primaryDomain->subdomain ?? '',

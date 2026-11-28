@@ -21,7 +21,6 @@ import {
   User,
   Award,
   GraduationCap,
-  BookOpen,
   TicketCheck,
   CreditCard,
   ImageIcon,
@@ -36,6 +35,7 @@ import {
   Info,
   Mail,
   LogIn,
+  SlidersHorizontal,
 } from "lucide-react";
 import { StudioButton } from "@/components/studio/primitives/StudioButton";
 import { StudioSidebarSection } from "@/components/studio/navigation/StudioSidebarSection";
@@ -43,6 +43,7 @@ import { StudioSidebarItem } from "@/components/studio/navigation/StudioSidebarI
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { routes } from "@/constants/routes";
 import { cn } from "@/lib/cn";
+import { useCan } from "@/hooks/useCan";
 import { useTenantContext } from "@/providers/TenantProvider";
 
 const COLLAPSED_WIDTH = 68;
@@ -88,6 +89,7 @@ export function WorkspaceLeftSidebar() {
   const instructorsEnabled = activeTenant?.feature_flags?.has_instructors === true;
   const blogEnabled = activeTenant?.feature_flags?.has_blog === true;
   const servicesEnabled = activeTenant?.feature_flags?.has_services === true;
+  const canManageEducationFeatures = useCan("education_features.manage");
   const {
     leftSidebarOpen,
     leftSidebarWidth,
@@ -283,13 +285,6 @@ export function WorkspaceLeftSidebar() {
                 onClick={() => handleNavigate(routes.dashboardGrading)}
               />
               <StudioSidebarItem
-                icon={<BookOpen className="h-4 w-4" />}
-                label="المواد"
-                active={pathname.startsWith("/teacher/subjects")}
-                collapsed={leftSidebarCollapsed}
-                onClick={() => handleNavigate(routes.dashboardSubjects)}
-              />
-              <StudioSidebarItem
                 icon={<GraduationCap className="h-4 w-4" />}
                 label="الطلاب"
                 active={pathname.startsWith("/teacher/students")}
@@ -332,6 +327,15 @@ export function WorkspaceLeftSidebar() {
 
             {/* Settings */}
             <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "الإعدادات"} collapsed={leftSidebarCollapsed}>
+              {canManageEducationFeatures && (
+                <StudioSidebarItem
+                  icon={<SlidersHorizontal className="h-4 w-4" />}
+                  label="ميزات المنصة"
+                  active={pathname.startsWith(routes.dashboardEducationFeatures)}
+                  collapsed={leftSidebarCollapsed}
+                  onClick={() => handleNavigate(routes.dashboardEducationFeatures)}
+                />
+              )}
               <StudioSidebarItem
                 icon={<Search className="h-4 w-4" />}
                 label="إعدادات SEO"
@@ -433,7 +437,7 @@ export function WorkspaceLeftSidebar() {
               />
               <StudioSidebarItem
                 icon={<GraduationCap className="h-4 w-4" />}
-                label="المراحل الدراسية"
+                label="المستويات التعليمية"
                 active={pathname === routes.homepageEducationalStages}
                 collapsed={leftSidebarCollapsed}
                 className="ps-7"

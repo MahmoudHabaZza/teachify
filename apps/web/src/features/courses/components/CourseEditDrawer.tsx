@@ -43,8 +43,6 @@ function CourseEditDrawer({
       regionalPrices: course.regionalPrices ?? {},
       defaultRegionalPrice: course.defaultRegionalPrice ?? null,
       tagIds: course.tags.map((t) => Number(t.id)),
-      educationalStageId: course.educationalStage ? Number(course.educationalStage.id) : null,
-      subjectId: course.subject ? Number(course.subject.id) : null,
       requirements: course.requirements,
       learningOutcomes: course.learningOutcomes,
       targetAudience: course.targetAudience,

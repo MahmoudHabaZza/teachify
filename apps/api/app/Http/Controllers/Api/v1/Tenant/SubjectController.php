@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\v1\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Subject;
+use App\Services\Education\EducationFeatures;
 use App\Support\Pagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,15 @@ use Illuminate\Support\Facades\Gate;
 
 class SubjectController extends Controller
 {
+    public function __construct(EducationFeatures $features)
+    {
+        $this->middleware(function ($request, $next) use ($features) {
+            $features->ensureSubjectsEnabled();
+
+            return $next($request);
+        });
+    }
+
     public function index(Request $request): JsonResponse
     {
         Gate::authorize('subjects.manage');

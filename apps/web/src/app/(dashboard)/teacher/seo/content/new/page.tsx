@@ -18,8 +18,6 @@ const ALLOWED_TYPES: SeoContentType[] = [
   "faq_collection",
   "custom_page",
   "course",
-  "stage",
-  "subject",
   "category",
 ];
 

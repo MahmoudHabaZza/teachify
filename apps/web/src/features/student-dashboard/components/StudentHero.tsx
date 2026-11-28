@@ -48,12 +48,6 @@ export function StudentHero({ data }: StudentHeroProps) {
               <h1 className="text-xl font-bold tracking-tight md:text-2xl">{student.name}</h1>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              {student.studyLevel && (
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  {student.studyLevel}
-                </span>
-              )}
               {student.governorate && (
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />

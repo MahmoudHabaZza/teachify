@@ -118,8 +118,6 @@ export function courseJsonLd(
       name: providerName,
       url: origin,
     },
-    ...(course.educationalStage ? { educationalLevel: course.educationalStage.name } : {}),
-    ...(course.subject ? { teaches: course.subject.name } : {}),
     ...(course.requirements.length ? { coursePrerequisites: course.requirements.join("، ") } : {}),
     ...(audience ? { audience } : {}),
     ...(timeRequired ? { timeRequired } : {}),
