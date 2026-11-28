@@ -28,14 +28,14 @@ export interface EducationalStage {
   image?: string | null;
   /** Explicit icon override. Falls back to a name-based heuristic. */
   icon?: StageIconKey;
-  /** Explicit navigation target. Falls back to `/stages/{id}`. */
+  /** Explicit navigation target. Defaults to the homepage section anchor. */
   href?: string;
   /** Optional per-stage brand accent (hex) that overrides the gradient. */
   accentColor?: string;
   /** Short age-range / key-benefit line shown under the name. */
   meta?: string;
-  /** Editorial hero flag — a flagged stage (or the first by default) opens
-   *  as the front card in `StagesCardFileSection`. */
+  /** Editorial hero flag — a flagged level (or the first by default) is
+   *  rendered as the featured homepage card. */
   featured?: boolean;
 }
 
@@ -135,7 +135,7 @@ export function toEducationalStage(item: StageItem): EducationalStage {
     description: item.description,
     image: item.image,
     icon: icon === "auto" ? resolveStageIcon(item.name) : icon,
-    href: item.link ?? `/stages/${item.id}`,
+    href: item.link ?? undefined,
     accentColor: (item as Partial<EducationalStage>).accentColor,
     meta: (item as Partial<EducationalStage>).meta,
     featured: (item as Partial<EducationalStage>).featured,

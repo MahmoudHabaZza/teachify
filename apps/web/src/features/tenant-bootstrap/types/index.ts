@@ -51,7 +51,7 @@ export interface TenantSeoConfig {
   socialProfiles?: string[] | null;
   /** Default robots policy applied to public pages that have none of their own. */
   robotsPolicy?: TenantSeoRobotsPolicy | null;
-  /** Whether the default/static routes (home, catalog, stages) enter the sitemap. */
+  /** Whether the default/static routes (home, about, catalog) enter the sitemap. */
   sitemapIncludeDefault?: boolean | null;
   /** Default Twitter card image. */
   twitterImage?: string | null;

@@ -27,7 +27,6 @@ const FIELD_DESCRIPTIONS: Record<StudentFieldKey, string> = {
   parent_phone: "يظهر في التسجيل ويمكن إضافته مرة واحدة فقط، وبعدها يصبح للقراءة فقط.",
   gender: "خيار الجنس في تسجيل الطالب وملفه الشخصي.",
   study_type: "نوع الدراسة (أونلاين / اوفلاين).",
-  study_level: "المرحلة الدراسية للطالب.",
   nationality: "جنسية الطالب.",
   governorate: "محافظة الطالب.",
   city: "مدينة الطالب، وتظهر بعد اختيار المحافظة.",

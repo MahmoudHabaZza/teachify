@@ -4,8 +4,8 @@ const ABSOLUTE_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
 /**
  * Query params that add no SEO value and should never appear in canonicals.
- * Filtering UI state (page, stage, subject, teacher, ...) is also intentionally
- * left off public page canonicals — list pages canonicalize to their clean URL.
+ * Filtering UI state (paging, filters, ...) is also intentionally left off
+ * public page canonicals — list pages canonicalize to their clean URL.
  */
 const TRACKING_PARAMS = new Set([
   "utm_source",

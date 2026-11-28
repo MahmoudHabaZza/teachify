@@ -10,8 +10,7 @@ import {
   AppSelectTrigger,
   AppSelectValue,
 } from "@/components/ui/AppSelect";
-import type { StageItem } from "@/features/homepage/educational-stages/types";
-import type { CatalogFilters, CatalogPricingFilter, CatalogSort, CatalogSubject, CatalogTeacher } from "../types";
+import type { CatalogFilters, CatalogPricingFilter, CatalogSort, CatalogTeacher } from "../types";
 import { PRICING_OPTIONS, PRIMARY, SORT_OPTIONS } from "../constants";
 
 interface CatalogFiltersPanelProps {
@@ -21,8 +20,6 @@ interface CatalogFiltersPanelProps {
   filters: CatalogFilters;
   onChange: (patch: Partial<CatalogFilters>) => void;
   onReset: () => void;
-  stages: StageItem[];
-  subjects: CatalogSubject[];
   teachers: CatalogTeacher[];
   showSubmit?: boolean;
 }
@@ -34,8 +31,6 @@ export function CatalogFiltersPanel({
   filters,
   onChange,
   onReset,
-  stages,
-  subjects,
   teachers,
   showSubmit = false,
 }: CatalogFiltersPanelProps) {
@@ -44,8 +39,6 @@ export function CatalogFiltersPanel({
 
   const activeCount =
     (filters.search ? 1 : 0) +
-    (filters.stageId ? 1 : 0) +
-    (filters.subjectId ? 1 : 0) +
     (filters.teacherId ? 1 : 0) +
     (filters.pricing && filters.pricing !== "all" ? 1 : 0);
 
@@ -92,52 +85,6 @@ export function CatalogFiltersPanel({
             )}
           </div>
         </form>
-      </div>
-
-      {/* stage */}
-      <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
-          المرحلة الدراسية
-        </p>
-        <AppSelect
-          value={filters.stageId ?? "all"}
-          onValueChange={(value) => onChange({ stageId: value === "all" ? undefined : value })}
-        >
-          <AppSelectTrigger style={{ background: selectBg }}>
-            <AppSelectValue placeholder="كل المراحل" />
-          </AppSelectTrigger>
-          <AppSelectContent>
-            <AppSelectItem value="all">كل المراحل</AppSelectItem>
-            {stages.map((stage) => (
-              <AppSelectItem key={stage.id} value={String(stage.id)}>
-                {stage.name}
-              </AppSelectItem>
-            ))}
-          </AppSelectContent>
-        </AppSelect>
-      </div>
-
-      {/* subject */}
-      <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
-          المادة الدراسية
-        </p>
-        <AppSelect
-          value={filters.subjectId ?? "all"}
-          onValueChange={(value) => onChange({ subjectId: value === "all" ? undefined : value })}
-        >
-          <AppSelectTrigger style={{ background: selectBg }}>
-            <AppSelectValue placeholder="كل المواد" />
-          </AppSelectTrigger>
-          <AppSelectContent>
-            <AppSelectItem value="all">كل المواد</AppSelectItem>
-            {subjects.map((subject) => (
-              <AppSelectItem key={subject.id} value={subject.id}>
-                {subject.name}
-              </AppSelectItem>
-            ))}
-          </AppSelectContent>
-        </AppSelect>
       </div>
 
       {/* teacher */}

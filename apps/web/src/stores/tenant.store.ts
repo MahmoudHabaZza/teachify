@@ -136,6 +136,8 @@ interface TenantState {
       has_instructors?: boolean;
       has_wallet?: boolean;
       has_regional_pricing?: boolean;
+      has_educational_stages?: boolean;
+      has_educational_subjects?: boolean;
     } | null;
     branding: TenantBranding;
     platformBranding?: TenantBranding | null;

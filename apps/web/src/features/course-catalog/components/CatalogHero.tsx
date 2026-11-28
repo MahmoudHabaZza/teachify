@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { BookOpen, Users, Layers, ChevronLeft, Sparkles, GraduationCap } from "lucide-react";
+import { BookOpen, Users, ChevronLeft, Sparkles, GraduationCap } from "lucide-react";
 import { useUiStore } from "@/stores/ui.store";
 import { formatNumber } from "@/lib/format";
 import type { CatalogAggregates } from "../types";
@@ -31,13 +31,6 @@ export function CatalogHero({ aggregates, isLoading }: CatalogHeroProps) {
       value: isLoading ? "…" : formatNumber(aggregates?.teachersCount ?? 0),
       label: "مدرّس",
       color: ACCENT,
-    },
-    {
-      key: "subjects",
-      icon: Layers,
-      value: isLoading ? "…" : formatNumber(aggregates?.subjects.length ?? 0),
-      label: "مادة",
-      color: "#22C55E",
     },
   ];
 
@@ -130,8 +123,8 @@ export function CatalogHero({ aggregates, isLoading }: CatalogHeroProps) {
               className="mt-4 max-w-2xl text-sm leading-relaxed sm:text-base"
               style={{ color: isDark ? "#8a8290" : "#7a7168" }}
             >
-              استعرض جميع الدورات المتاحة على منصتنا، وصفِّ النتائج حسب المرحلة الدراسية
-              أو المادة أو المدرّس أو السعر، وابدأ رحلة تعلّم جديدة بكل سهولة.
+              استعرض جميع الدورات المتاحة على منصتنا، وصفِّ النتائج حسب المدرّس أو السعر،
+              وابدأ رحلة تعلّم جديدة بكل سهولة.
             </motion.p>
 
             {/* stats */}

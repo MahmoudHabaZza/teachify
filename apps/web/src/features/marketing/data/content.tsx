@@ -218,7 +218,7 @@ export const STUDENT_EXPERIENCE: {
   {
     icon: Search,
     title: "اكتشاف الكورسات",
-    description: "تصفح حسب المرحلة أو المادة واختر ما يناسبك.",
+    description: "تصفح الكورسات واختر ما يناسبك.",
     tone: "coral",
   },
   {

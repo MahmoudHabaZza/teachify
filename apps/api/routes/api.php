@@ -129,7 +129,6 @@ use App\Http\Controllers\Api\v1\PublicSeoContentController;
 use App\Http\Controllers\Api\v1\PublicGoogleAuthController;
 use App\Http\Controllers\Api\v1\PublicEmailVerificationController;
 use App\Http\Controllers\Api\v1\PublicStudentRegisterController;
-use App\Http\Controllers\Api\v1\PublicSubjectController;
 use App\Http\Controllers\Api\v1\PublicTenantController;
 use App\Http\Controllers\Api\v1\PublicWhyChooseUsController;
 use App\Http\Controllers\Api\v1\Quizzes\LessonQuizController;
@@ -146,6 +145,7 @@ use App\Http\Controllers\Api\v1\StudentCourseController;
 use App\Http\Controllers\Api\v1\StudentDashboardController;
 use App\Http\Controllers\Api\v1\StudentProfileController;
 use App\Http\Controllers\Api\v1\TeacherDashboardController;
+use App\Http\Controllers\Api\v1\Tenant\EducationFeaturesController;
 use App\Http\Controllers\Api\v1\Tenant\EducationalStageController;
 use App\Http\Controllers\Api\v1\Tenant\NewsController;
 use App\Http\Controllers\Api\v1\Tenant\RechargeCodeController;
@@ -461,8 +461,6 @@ Route::prefix('v1')->group(function () {
     Route::get('/public/about', [PublicAboutController::class, 'index']);
     Route::get('/public/educational-stages', [PublicEducationalStageController::class, 'index']);
     Route::get('/public/educational-stages/stats', [PublicEducationalStageController::class, 'stats']);
-    Route::get('/public/educational-stages/{id}', [PublicEducationalStageController::class, 'show']);
-    Route::get('/public/subjects', [PublicSubjectController::class, 'index']);
     Route::get('/certificates/verify/{code}', [CertificateVerificationController::class, 'show']);
     Route::post('/integrations/bunny/webhooks', BunnyWebhookController::class);
     Route::get('/webhooks/whatsapp/{tenant}', [WhatsAppWebhookController::class, 'verify']);
@@ -960,6 +958,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/students/{student}/enrollments', [StudentController::class, 'enrollments']);
         Route::get('/students/{student}/analytics', [StudentController::class, 'analytics']);
         Route::delete('/students/{student}', [StudentController::class, 'destroy']);
+
+        Route::get('/education-features', [EducationFeaturesController::class, 'index']);
+        Route::put('/education-features', [EducationFeaturesController::class, 'update']);
 
         Route::get('/settings', [TenantSettingController::class, 'index']);
         Route::get('/settings/site', [TenantSettingController::class, 'site']);

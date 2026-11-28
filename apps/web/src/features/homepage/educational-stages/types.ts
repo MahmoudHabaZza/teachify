@@ -12,8 +12,8 @@ export interface EducationalStagesSectionSettings {
 }
 
 export const DEFAULT_EDUCATIONAL_STAGES_SECTION: EducationalStagesSectionSettings = {
-  titleLead: "المراحل",
-  titleEmphasis: "الدراسية",
+  titleLead: "المستويات",
+  titleEmphasis: "التعليمية",
 };
 
 export function mergeEducationalStagesSection(

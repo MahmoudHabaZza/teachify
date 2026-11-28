@@ -136,6 +136,8 @@ export interface FeatureFlags {
   has_services?: boolean;
   has_wallet?: boolean;
   has_regional_pricing?: boolean;
+  has_educational_stages?: boolean;
+  has_educational_subjects?: boolean;
 }
 
 export interface LoginResponse {

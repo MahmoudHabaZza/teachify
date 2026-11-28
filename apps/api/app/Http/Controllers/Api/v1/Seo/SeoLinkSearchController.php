@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\v1\Seo;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
-use App\Models\EducationalStage;
 use App\Models\SeoContent;
 use App\Services\Seo\SeoCanonicalGuard;
 use Illuminate\Http\JsonResponse;
@@ -81,33 +80,27 @@ class SeoLinkSearchController extends Controller
             $index = count($results);
 
             // Only entities with a real public route can be internal-link targets.
-            // Courses use their slug; stages have no slug column and are routed by id.
-            // Subjects have no public page and are therefore not linkable targets.
-            foreach (['course' => Course::class, 'stage' => EducationalStage::class] as $key => $model) {
-                $titleColumn = $key === 'course' ? 'title' : 'name';
-                $pathColumn = $key === 'course' ? 'slug' : 'id';
+            // Courses are the only such entity now that stage pages are gone.
+            $entityResults = Course::query()
+                ->where('tenant_id', $tenantId)
+                ->where('title', 'like', $like)
+                ->select('id', 'title', 'slug')
+                ->limit($limit)
+                ->get();
 
-                $entityResults = $model::query()
-                    ->where('tenant_id', $tenantId)
-                    ->where($titleColumn, 'like', $like)
-                    ->select('id', $titleColumn, $pathColumn)
-                    ->limit($limit)
-                    ->get();
-
-                foreach ($entityResults as $entity) {
-                    $title = (string) $entity->{$titleColumn};
-                    $pathKey = (string) $entity->{$pathColumn};
-                    $results[] = [
-                        'type' => $key,
-                        'id' => (string) $entity->id,
-                        'title' => $title,
-                        'url' => $this->entityPublicPath($key, $pathKey),
-                        'score' => $this->matchScore($needle, [$title, $pathKey]),
-                        'matchedOn' => 'entity',
-                    ];
-                    if (++$index >= $limit) {
-                        break 2;
-                    }
+            foreach ($entityResults as $entity) {
+                $title = (string) $entity->title;
+                $pathKey = (string) $entity->slug;
+                $results[] = [
+                    'type' => 'course',
+                    'id' => (string) $entity->id,
+                    'title' => $title,
+                    'url' => "/courses/{$pathKey}",
+                    'score' => $this->matchScore($needle, [$title, $pathKey]),
+                    'matchedOn' => 'entity',
+                ];
+                if (++$index >= $limit) {
+                    break;
                 }
             }
         }
@@ -118,15 +111,6 @@ class SeoLinkSearchController extends Controller
         return response()->json([
             'data' => array_slice($results, 0, $limit),
         ]);
-    }
-
-    private function entityPublicPath(string $type, string $pathKey): string
-    {
-        return match ($type) {
-            'course' => "/courses/{$pathKey}",
-            'stage' => "/stages/{$pathKey}",
-            default => "#",
-        };
     }
 
     /**

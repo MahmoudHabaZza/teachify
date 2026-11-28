@@ -4,8 +4,6 @@ export type SeoContentType =
   | "faq_collection"
   | "custom_page"
   | "course"
-  | "stage"
-  | "subject"
   | "category";
 
 export type SeoContentStatus = "draft" | "review" | "published" | "archived";
@@ -339,7 +337,7 @@ export interface SeoOverviewData {
 }
 
 export interface SeoLinkSearchResult {
-  type: "seo_content" | "course" | "stage" | "subject";
+  type: "seo_content" | "course";
   contentType?: string;
   id: string;
   title: string;

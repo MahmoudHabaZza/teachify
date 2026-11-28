@@ -35,8 +35,6 @@ function baseCourse(): PublicCourse {
     learningOutcomes: [],
     targetAudience: [],
     instructor: null,
-    educationalStage: { id: "3", name: "الثانوية" },
-    subject: { id: "5", name: "الرياضيات" },
     category: null,
     studentsCount: 0,
     sectionsCount: 0,
@@ -84,14 +82,14 @@ describe("courseJsonLd", () => {
     expect(ld.offers).toBeUndefined();
   });
 
-  it("includes provider origin, educationalLevel, teaches and inLanguage", () => {
+  it("includes provider origin and inLanguage", () => {
     const ld = courseJsonLd(baseCourse(), origin, "أكاديمية أ");
     const provider = ld.provider as Record<string, unknown>;
     expect(provider.url).toBe(origin);
     expect(provider.name).toBe("أكاديمية أ");
-    expect(ld.educationalLevel).toBe("الثانوية");
-    expect(ld.teaches).toBe("الرياضيات");
     expect(ld.inLanguage).toBe("ar");
+    expect(ld.educationalLevel).toBeUndefined();
+    expect(ld.teaches).toBeUndefined();
   });
 
   it("adds audience and timeRequired only from real data", () => {
@@ -169,7 +167,7 @@ describe("breadcrumbJsonLd", () => {
   it("numbers items from 1 with exact URLs", () => {
     const ld = breadcrumbJsonLd([
       { name: "الرئيسية", url: "https://a.academy.test/" },
-      { name: "الثانوية", url: "https://a.academy.test/stages/3" },
+      { name: "الجبر", url: "https://a.academy.test/courses/algebra" },
     ]);
     const items = ld.itemListElement as Array<Record<string, unknown>>;
     expect(items).toHaveLength(2);
@@ -177,6 +175,6 @@ describe("breadcrumbJsonLd", () => {
     const second = items[1] as Record<string, unknown>;
     expect(first.position).toBe(1);
     expect(first.name).toBe("الرئيسية");
-    expect(second.item).toBe("https://a.academy.test/stages/3");
+    expect(second.item).toBe("https://a.academy.test/courses/algebra");
   });
 });

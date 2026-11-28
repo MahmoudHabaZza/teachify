@@ -57,7 +57,7 @@ export function StageWorld({
   className,
 }: StageWorldProps) {
   const accent = stageAccentTokens(stage, index, total);
-  const href = stage.href ?? `/stages/${stage.id}`;
+  const href = stage.href ?? "#educational-stages";
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const src = resolveImageSrc(stage.image);

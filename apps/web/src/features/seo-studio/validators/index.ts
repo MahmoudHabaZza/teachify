@@ -3,7 +3,7 @@ import { z } from "zod";
 const SLUG_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/;
 
 export const seoContentSchema = z.object({
-  contentType: z.enum(["article", "guide", "faq_collection", "custom_page", "course", "stage", "subject", "category"]),
+  contentType: z.enum(["article", "guide", "faq_collection", "custom_page", "course", "category"]),
   title: z.string().min(1, "العنوان مطلوب").max(255, "العنوان طويل جداً"),
   slug: z
     .string()

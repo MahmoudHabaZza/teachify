@@ -105,7 +105,7 @@ function PhoneMock() {
         {/* Search */}
         <div className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-[hsl(var(--mk-line))] bg-[hsl(var(--mk-surface))] px-3 py-2.5 text-[0.6rem] font-bold text-[hsl(var(--mk-muted))]">
           <Search size={12} />
-          ابحث عن كورس أو مادة…
+          ابحث عن كورس…
         </div>
 
         {/* Bottom dock */}

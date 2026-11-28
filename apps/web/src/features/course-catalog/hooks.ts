@@ -19,14 +19,6 @@ function enrollmentSessionTag(): string {
   return id ? `user:${id}` : "anon";
 }
 
-export function useCatalogStages() {
-  return useQuery({
-    queryKey: catalogKeys.stages,
-    queryFn: catalogService.getStages,
-    staleTime: 30_000,
-  });
-}
-
 export function useCatalogCourses(filters: CatalogFilters, page: number) {
   return useQuery({
     queryKey: catalogKeys.courses(filters, page),

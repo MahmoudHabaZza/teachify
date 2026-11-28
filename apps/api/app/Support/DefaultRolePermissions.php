@@ -22,6 +22,7 @@ class DefaultRolePermissions
         return [
             'tenant_owner' => [
                 'tenant.manage',
+                'education_features.manage',
                 'news.manage',
                 'stages.manage',
                 'subjects.manage',
@@ -116,6 +117,7 @@ class DefaultRolePermissions
                 'seo.manage_settings',
             ],
             'admin' => [
+                'education_features.manage',
                 'users.view',
                 'users.invite',
                 'users.manage',

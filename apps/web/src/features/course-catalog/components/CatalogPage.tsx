@@ -4,13 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { useUiStore } from "@/stores/ui.store";
 import { formatNumber } from "@/lib/format";
-import { useCatalogCourses, useCatalogStages, useEnrolledCourses } from "../hooks";
+import { useCatalogCourses, useEnrolledCourses } from "../hooks";
 import type { CatalogFilters } from "../types";
 import { PRIMARY } from "../constants";
 import { CatalogHero } from "./CatalogHero";
 import { CatalogFiltersPanel } from "./CatalogFiltersPanel";
 import { CatalogFiltersSheet } from "./CatalogFiltersSheet";
-import { CatalogStageStrip } from "./CatalogStageStrip";
 import { CatalogCourseGrid } from "./CatalogCourseGrid";
 
 export function CatalogPage({
@@ -23,7 +22,6 @@ export function CatalogPage({
   const theme = useUiStore((s) => s.theme);
   const isDark = theme === "dark";
 
-  const { data: stagesData } = useCatalogStages();
   const { data: enrolledCourses } = useEnrolledCourses();
   const enrolledIds = useMemo(
     () => new Set((enrolledCourses ?? []).map((course) => course.id)),
@@ -71,24 +69,12 @@ export function CatalogPage({
     setPage(1);
   }, []);
 
-  const handleSelectStage = useCallback(
-    (stageId: string | undefined) => {
-      setFilters((prev) => ({ ...prev, stageId }));
-      setPage(1);
-    },
-    [],
-  );
-
   const activeCount =
     (appliedFilters.search ? 1 : 0) +
-    (appliedFilters.stageId ? 1 : 0) +
-    (appliedFilters.subjectId ? 1 : 0) +
     (appliedFilters.teacherId ? 1 : 0) +
     (appliedFilters.pricing && appliedFilters.pricing !== "all" ? 1 : 0);
 
-  const stages = stagesData ?? [];
   const aggregates = data?.aggregates;
-  const subjects = aggregates?.subjects ?? [];
   const teachers = aggregates?.teachers ?? [];
 
   return (
@@ -96,13 +82,6 @@ export function CatalogPage({
       <CatalogHero aggregates={aggregates} isLoading={isLoading} />
 
       <div className="mx-auto max-w-7xl px-5 pb-16 sm:px-6 lg:px-8">
-        {/* stages quick filter */}
-        <CatalogStageStrip
-          stages={stages}
-          activeStageId={appliedFilters.stageId}
-          onSelect={handleSelectStage}
-        />
-
         <div className="grid gap-8 lg:grid-cols-[280px_1fr] lg:gap-10">
           {/* ── Desktop sidebar ── */}
           <aside className="hidden lg:block">
@@ -132,8 +111,6 @@ export function CatalogPage({
                 filters={filters}
                 onChange={handleChange}
                 onReset={handleReset}
-                stages={stages}
-                subjects={subjects}
                 teachers={teachers}
               />
             </div>
@@ -198,8 +175,6 @@ export function CatalogPage({
         filters={filters}
         onChange={handleChange}
         onReset={handleReset}
-        stages={stages}
-        subjects={subjects}
         teachers={teachers}
       />
     </div>

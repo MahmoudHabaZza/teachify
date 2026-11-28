@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { BookOpen, Clock, Users, Award, Tag, Sparkles, CheckCircle2 } from "lucide-react";
+import { BookOpen, Clock, Users, Award, Sparkles, CheckCircle2 } from "lucide-react";
 import { useUiStore } from "@/stores/ui.store";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
@@ -86,34 +86,6 @@ export function CatalogCourseCard({ course, index, enrolled = false }: CatalogCo
           >
             <Sparkles className="h-3 w-3" />
             مميز
-          </span>
-        )}
-
-        {/* subject badge */}
-        {course.subject && (
-          <span
-            className="absolute start-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white shadow-lg"
-            style={{
-              background: "var(--brand-primary)",
-              boxShadow: "0 4px 16px rgba(0,0,0,0.251)",
-            }}
-          >
-            <Tag className="h-3 w-3" />
-            {course.subject.name}
-          </span>
-        )}
-
-        {/* stage badge */}
-        {course.educationalStage && (
-          <span
-            className="absolute bottom-3 start-3 z-10 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold shadow-lg backdrop-blur-md"
-            style={{
-              background: isDark ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.85)",
-              color: isDark ? "#F0ECE6" : "#1a1510",
-              border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)"}`,
-            }}
-          >
-            {course.educationalStage.name}
           </span>
         )}
 

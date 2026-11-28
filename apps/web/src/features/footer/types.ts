@@ -52,7 +52,6 @@ export const DEFAULT_FOOTER: FooterSettings = {
     {
       heading: "المراحل الدراسية",
       links: [
-        { label: "المراحل الدراسية", href: "/stages" },
         { label: "الكورسات", href: "/courses" },
         { label: "لوحة الطالب", href: "/student/dashboard" },
         { label: "تفاعل الطلاب", href: "/community" },

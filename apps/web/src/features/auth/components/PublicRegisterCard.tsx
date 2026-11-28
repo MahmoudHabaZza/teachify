@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, CheckCircle, Loader2, Mail, ShieldCheck, ChevronDown } from "lucide-react";
 import { usePublicRegister, type PublicRegisterPayload, type PublicRegisterResponse } from "../hooks/use-public-register";
 import { publicRegisterService, isVerificationRequired, type GoogleAuthResponse } from "../services/public-register.service";
-import { usePublicStages } from "@/features/homepage/educational-stages/hooks";
 import { useTenantStore } from "@/stores/tenant.store";
 import {
   CITIES_BY_GOVERNORATE,
@@ -40,7 +39,6 @@ interface FormData {
   gender: string;
   nationality: string;
   study_type: string;
-  study_level: string;
   governorate: string;
   city: string;
 }
@@ -108,14 +106,11 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
     gender: "",
     nationality: "",
     study_type: "",
-    study_level: "",
     governorate: "",
     city: "",
   });
 
   const registerMutation = usePublicRegister();
-  const { data: stagesData } = usePublicStages();
-  const stages = stagesData?.items ?? [];
   const googleClientId = useTenantStore((s) => s.googleClientId);
   const googleEnabled = Boolean(googleClientId?.trim());
   const storedFields = useTenantStore((s) => s.studentFields);
@@ -300,7 +295,6 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
       if (studentFields.parent_phone && form.parent_phone.trim()) payload.parent_phone = form.parent_phone.trim();
       if (studentFields.gender && form.gender) payload.gender = form.gender;
       if (studentFields.study_type && form.study_type) payload.study_type = form.study_type;
-      if (studentFields.study_level && form.study_level) payload.study_level = form.study_level;
       if (studentFields.nationality && form.nationality.trim()) payload.nationality = form.nationality.trim();
       if (studentFields.governorate && form.governorate) payload.governorate = form.governorate;
       if (studentFields.city && form.city) payload.city = form.city;
@@ -347,7 +341,6 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
       gender: "",
       nationality: "",
       study_type: "",
-      study_level: "",
       governorate: "",
       city: "",
     });
@@ -740,26 +733,6 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
                         placeholder="مصرية / سعودية / ..."
                         className={inputClasses("nationality")}
                       />
-                    </div>
-                  )}
-
-                  {studentFields.study_level && (
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-foreground/80">المرحلة الدراسية</label>
-                      <div className="relative">
-                        <select
-                          value={form.study_level}
-                          onChange={(e) => handleChange("study_level", e.target.value)}
-                          onBlur={() => handleBlur("study_level")}
-                          className={selectClasses("study_level")}
-                        >
-                          <option value="">اختر المرحلة الدراسية</option>
-                          {stages.map((stage) => (
-                            <option key={stage.id} value={stage.name}>{stage.name}</option>
-                          ))}
-                        </select>
-                        <ChevronDown className="absolute start-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/50 pointer-events-none" />
-                      </div>
                     </div>
                   )}
 

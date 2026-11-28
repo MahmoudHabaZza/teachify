@@ -2,8 +2,7 @@
 
 import { AppDialog, AppDialogContent } from "@/components/ui/AppDialog";
 import { useUiStore } from "@/stores/ui.store";
-import type { StageItem } from "@/features/homepage/educational-stages/types";
-import type { CatalogFilters, CatalogSubject, CatalogTeacher } from "../types";
+import type { CatalogFilters, CatalogTeacher } from "../types";
 import { CatalogFiltersPanel } from "./CatalogFiltersPanel";
 
 interface CatalogFiltersSheetProps {
@@ -15,8 +14,6 @@ interface CatalogFiltersSheetProps {
   filters: CatalogFilters;
   onChange: (patch: Partial<CatalogFilters>) => void;
   onReset: () => void;
-  stages: StageItem[];
-  subjects: CatalogSubject[];
   teachers: CatalogTeacher[];
 }
 
@@ -29,8 +26,6 @@ export function CatalogFiltersSheet({
   filters,
   onChange,
   onReset,
-  stages,
-  subjects,
   teachers,
 }: CatalogFiltersSheetProps) {
   const theme = useUiStore((s) => s.theme);
@@ -72,8 +67,6 @@ export function CatalogFiltersSheet({
               filters={filters}
               onChange={onChange}
               onReset={onReset}
-              stages={stages}
-              subjects={subjects}
               teachers={teachers}
               showSubmit
             />

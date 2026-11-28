@@ -325,6 +325,8 @@ class TenantAuthController extends Controller
                     'has_blog' => (bool) ($tenant->feature_flags['has_blog'] ?? false),
                     'has_wallet' => (bool) ($tenant->feature_flags['has_wallet'] ?? true),
                     'has_regional_pricing' => (bool) ($tenant->feature_flags['has_regional_pricing'] ?? false),
+                    'has_educational_stages' => (bool) ($tenant->feature_flags['has_educational_stages'] ?? true),
+                    'has_educational_subjects' => (bool) ($tenant->feature_flags['has_educational_subjects'] ?? true),
                 ],
                 // Teacher appearance (control-panel colors) — read from the
                 // `branding` settings group so the saved colors survive a reload.

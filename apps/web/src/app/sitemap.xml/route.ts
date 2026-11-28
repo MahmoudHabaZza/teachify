@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 /**
  * Tenant-aware sitemap index (`/sitemap.xml`).
  *
- * Points to `/sitemap-core.xml` (home, catalog, stages) plus paginated
+ * Points to `/sitemap-core.xml` (home, about, catalog) plus paginated
  * `/sitemap-courses/{n}` and `/sitemap-blog/{n}` chunks. The chunk counts come
  * from the real `last_page` of the public catalog API, so the index stays in
  * sync automatically when courses are added, unpublished, or removed — no

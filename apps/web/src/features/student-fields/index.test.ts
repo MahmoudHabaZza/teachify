@@ -9,7 +9,6 @@ const SAVED = {
   parent_phone: true,
   gender: true,
   study_type: true,
-  study_level: false,
   nationality: true,
   governorate: false,
   city: true,
@@ -19,7 +18,6 @@ describe("resolveStudentFieldConfig", () => {
   it("keeps disabled fields off when given the unwrapped values object", () => {
     const form = resolveStudentFieldConfig(SAVED);
 
-    expect(form.study_level).toBe(false);
     expect(form.governorate).toBe(false);
     expect(form.gender).toBe(true);
   });
@@ -30,23 +28,22 @@ describe("resolveStudentFieldConfig", () => {
       values: SAVED,
     });
 
-    expect(form.study_level).toBe(false);
     expect(form.governorate).toBe(false);
   });
 
   it("prefers the local draft over fetched data", () => {
     const draft = {
       ...DEFAULT_STUDENT_FIELDS,
-      study_level: false,
+      governorate: false,
     };
 
     expect(resolveStudentFieldConfig(SAVED, draft)).toEqual(draft);
   });
 
   it("falls back to defaults only for missing or non-boolean keys", () => {
-    const form = resolveStudentFieldConfig({ study_level: false, gender: "yes" });
+    const form = resolveStudentFieldConfig({ governorate: false, gender: "yes" });
 
-    expect(form.study_level).toBe(false);
+    expect(form.governorate).toBe(false);
     expect(form.gender).toBe(DEFAULT_STUDENT_FIELDS.gender);
     expect(Object.keys(form).sort()).toEqual([...STUDENT_FIELD_KEYS].sort());
   });

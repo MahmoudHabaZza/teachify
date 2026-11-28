@@ -41,8 +41,8 @@ export { AuthContext };
 
 /**
  * Public, user-independent query keys that must survive session invalidation
- * so public pages (hero, news, stages, ...) don't flash a fallback/refetch
- * when a guest session 401s or an expired token is cleared.
+ * so public pages (hero, news, homepage stages, ...) don't flash a
+ * fallback/refetch when a guest session 401s or an expired token is cleared.
  */
 const PUBLIC_QUERY_KEYS: readonly (readonly string[])[] = [
   ["hero", "public"],
@@ -83,7 +83,6 @@ function isPublicRoute(pathname: string): boolean {
   return (
     publicPaths.some((p) => pathname === p) ||
     pathname.startsWith(`${routes.publicCourse}/`) ||
-    pathname.startsWith("/stages") ||
     pathname.startsWith("/blog") ||
     pathname.startsWith("/help")
   );

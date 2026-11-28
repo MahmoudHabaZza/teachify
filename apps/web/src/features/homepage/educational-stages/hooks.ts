@@ -48,9 +48,9 @@ export function useUpdateEducationalStagesSectionSettings() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: stagesKeys.settings });
       qc.invalidateQueries({ queryKey: stagesKeys.public });
-      toast.success("تم حفظ إعدادات قسم المراحل الدراسية");
+      toast.success("تم حفظ إعدادات قسم المستويات التعليمية");
     },
-    onError: () => toast.error("تعذّر حفظ إعدادات قسم المراحل الدراسية"),
+    onError: () => toast.error("تعذّر حفظ إعدادات قسم المستويات التعليمية"),
   });
 }
 
@@ -125,8 +125,9 @@ export function useEducationalStagesList(
     queryKey: [...stagesKeys.list, params ?? {}, instructorToken ? "instructor" : "tenant"],
     queryFn: async () => {
       if (!instructorToken) return educationalStagesService.list(params);
-      const { data } = await instructorApi.courseLookups(instructorToken);
-      return { data: data.stages, total: data.stages.length };
+      // Instructor workspaces no longer expose stage lookups; the homepage
+      // levels CMS is managed from the tenant dashboard instead.
+      return { data: [], total: 0 };
     },
   });
 }
@@ -147,9 +148,9 @@ export function useCreateEducationalStage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: stagesKeys.list });
       qc.invalidateQueries({ queryKey: stagesKeys.public });
-      toast.success("تمت إضافة المرحلة الدراسية بنجاح");
+      toast.success("تمت إضافة المستوى التعليمي بنجاح");
     },
-    onError: () => toast.error("تعذّر إضافة المرحلة الدراسية"),
+    onError: () => toast.error("تعذّر إضافة المستوى التعليمي"),
   });
 }
 
@@ -162,9 +163,9 @@ export function useUpdateEducationalStage() {
       qc.invalidateQueries({ queryKey: stagesKeys.list });
       qc.invalidateQueries({ queryKey: stagesKeys.detail(vars.id) });
       qc.invalidateQueries({ queryKey: stagesKeys.public });
-      toast.success("تم تحديث المرحلة الدراسية بنجاح");
+      toast.success("تم تحديث المستوى التعليمي بنجاح");
     },
-    onError: () => toast.error("تعذّر تحديث المرحلة الدراسية"),
+    onError: () => toast.error("تعذّر تحديث المستوى التعليمي"),
   });
 }
 
@@ -175,9 +176,9 @@ export function useDeleteEducationalStage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: stagesKeys.list });
       qc.invalidateQueries({ queryKey: stagesKeys.public });
-      toast.success("تم حذف المرحلة الدراسية");
+      toast.success("تم حذف المستوى التعليمي");
     },
-    onError: () => toast.error("تعذّر حذف المرحلة الدراسية"),
+    onError: () => toast.error("تعذّر حذف المستوى التعليمي"),
   });
 }
 
@@ -190,6 +191,6 @@ export function useReorderEducationalStages() {
       qc.invalidateQueries({ queryKey: stagesKeys.list });
       qc.invalidateQueries({ queryKey: stagesKeys.public });
     },
-    onError: () => toast.error("تعذّر إعادة ترتيب المراحل الدراسية"),
+    onError: () => toast.error("تعذّر إعادة ترتيب المستويات التعليمية"),
   });
 }

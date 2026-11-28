@@ -1,17 +1,10 @@
 import api from "@/services/api/axios";
 import { tenantStudentFetch } from "@/services/api/tenant-student-fetch";
-import type { StageItem } from "@/features/homepage/educational-stages/types";
 import { formatCatalogCourse, formatCatalogCoursesResponse } from "./format";
 import { buildCatalogParams } from "./params";
 import type { CatalogCoursesResponse, CatalogFilters, StudentEnrolledCourse } from "./types";
 
 export const catalogService = {
-  /** Public, unauthenticated: active educational stages for the current tenant. */
-  async getStages(): Promise<StageItem[]> {
-    const { data } = await api.get<{ items: StageItem[] }>("/public/educational-stages");
-    return Array.isArray(data?.items) ? data.items : [];
-  },
-
   /** Public catalog of published courses with filters + pagination. */
   async getCourses(
     filters: CatalogFilters = {},

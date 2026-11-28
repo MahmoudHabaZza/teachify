@@ -195,7 +195,7 @@ export function CourseSearchDialog({ open, onOpenChange }: CourseSearchDialogPro
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="ابحث عن كورس أو مادة أو مدرّس…"
+            placeholder="ابحث عن كورس أو مدرّس…"
             aria-label="البحث في الكورسات"
             className="h-14 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
           />
@@ -284,13 +284,7 @@ export function CourseSearchDialog({ open, onOpenChange }: CourseSearchDialogPro
             <div className="space-y-1">
               {results.map((course, index) => {
                 const selected = index === selectedIndex;
-                const meta = [
-                  course.instructor?.name,
-                  course.subject?.name,
-                  course.educationalStage?.name,
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
+                const meta = [course.instructor?.name].filter(Boolean).join(" · ");
                 const coverSrc = course.thumbnail || course.coverImage;
 
                 return (

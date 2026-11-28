@@ -25,7 +25,7 @@ export type PublicNavLink = {
 
 const baseNavLinks: PublicNavLink[] = [
   { label: "الرئيسية", href: "/", icon: Home },
-  { label: "المراحل", href: "/#educational-stages", icon: Layers, scrollTarget: "educational-stages" },
+  { label: "المستويات التعليمية", href: "/#educational-stages", icon: Layers, scrollTarget: "educational-stages" },
   { label: "الكورسات", href: "/courses", icon: BookOpen },
 ];
 

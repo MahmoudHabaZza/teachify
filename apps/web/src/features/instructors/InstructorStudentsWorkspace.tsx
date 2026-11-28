@@ -201,7 +201,6 @@ export function InstructorStudentsWorkspace() {
               <div><dt className="text-studio-fg-muted">هاتف ولي الأمر</dt><dd className="mt-1" dir="ltr">{selectedStudent.parentPhone || "—"}</dd></div>
               <div><dt className="text-studio-fg-muted">حالة الحساب</dt><dd className="mt-1">{STUDENT_STATUS_CONFIG[selectedStudent.status].label}</dd></div>
               <div><dt className="text-studio-fg-muted">النوع</dt><dd className="mt-1">{selectedStudent.gender || "—"}</dd></div>
-              <div><dt className="text-studio-fg-muted">المرحلة الدراسية</dt><dd className="mt-1">{selectedStudent.studyLevel || "—"}</dd></div>
               <div><dt className="text-studio-fg-muted">المحافظة / المدينة</dt><dd className="mt-1">{[selectedStudent.governorate, selectedStudent.city].filter(Boolean).join("، ") || "—"}</dd></div>
               <div><dt className="text-studio-fg-muted">دوراتك المسجل بها</dt><dd className="mt-1">{selectedStudent.enrolledCoursesCount}</dd></div>
               <div><dt className="text-studio-fg-muted">دورات مكتملة</dt><dd className="mt-1">{selectedStudent.completedCoursesCount}</dd></div>

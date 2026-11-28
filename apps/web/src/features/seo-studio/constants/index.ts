@@ -18,8 +18,6 @@ export const SEO_CONTENT_TYPE_OPTIONS: SelectOption[] = [
   { value: "faq_collection", label: "faq_collection" },
   { value: "custom_page", label: "custom_page" },
   { value: "course", label: "course" },
-  { value: "stage", label: "stage" },
-  { value: "subject", label: "subject" },
   { value: "category", label: "category" },
 ];
 
@@ -105,8 +103,6 @@ export const SEO_CONTENT_TYPE_LABEL: Record<SeoContentType, string> = {
   faq_collection: "faq_collection",
   custom_page: "custom_page",
   course: "course",
-  stage: "stage",
-  subject: "subject",
   category: "category",
 };
 
