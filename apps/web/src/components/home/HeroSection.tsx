@@ -168,9 +168,6 @@ const DESKTOP_ENGLISH = [
   { char: "T", x: "48%", y: "55%", size: 24, rotate: 5 },
 ];
 
-// The geomatics style renders its own cartographic scene in GisBackdrop.
-const DESKTOP_GEOMATICS: { char: string; x: string; y: string; size: number; rotate: number }[] = [];
-
 const DESKTOP_DOTS = [
   { x: "14%", y: "22%", size: 5, color: neutralDeco },
   { x: "86%", y: "20%", size: 6, color: neutralDeco },
@@ -218,7 +215,6 @@ const MOBILE_DECOR = {
     { char: "C", x: "50%", y: "90%", size: 16, rotate: 15 },
     { char: "D", x: "75%", y: "15%", size: 14, rotate: -8 },
   ],
-  geomatics: [] as { char: string; x: string; y: string; size: number; rotate: number }[],
 };
 
 /** Calm 3D survey grid: one control traverse on an orthographic plane. */
@@ -289,9 +285,7 @@ function HeroBackground({ bgStyle }: { bgStyle: "math" | "arabic" | "english" | 
       ? DESKTOP_ARABIC
       : bgStyle === "english"
         ? DESKTOP_ENGLISH
-        : bgStyle === "geomatics"
-          ? DESKTOP_GEOMATICS
-          : DESKTOP_MATH;
+        : DESKTOP_MATH;
   const mobileSymbols = MOBILE_DECOR[bgStyle] || MOBILE_DECOR.math;
 
   return (
@@ -315,7 +309,7 @@ function HeroBackground({ bgStyle }: { bgStyle: "math" | "arabic" | "english" | 
               top: m.y,
               fontSize: m.size,
               transform: `rotate(${m.rotate}deg)`,
-              fontFamily: bgStyle === "arabic" ? "'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif" : bgStyle === "english" ? "'Inter', 'Segoe UI', sans-serif" : bgStyle === "geomatics" ? "ui-monospace, 'SFMono-Regular', Menlo, monospace" : "'Georgia', serif",
+              fontFamily: bgStyle === "arabic" ? "'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif" : bgStyle === "english" ? "'Inter', 'Segoe UI', sans-serif" : "'Georgia', serif",
             }}
           >
             {m.char}
@@ -404,7 +398,7 @@ function HeroBackground({ bgStyle }: { bgStyle: "math" | "arabic" | "english" | 
               top: m.y,
               fontSize: m.size,
               transform: `rotate(${m.rotate}deg)`,
-              fontFamily: bgStyle === "arabic" ? "'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif" : bgStyle === "english" ? "'Inter', 'Segoe UI', sans-serif" : bgStyle === "geomatics" ? "ui-monospace, 'SFMono-Regular', Menlo, monospace" : "'Georgia', serif",
+              fontFamily: bgStyle === "arabic" ? "'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif" : bgStyle === "english" ? "'Inter', 'Segoe UI', sans-serif" : "'Georgia', serif",
             }}
           >
             {m.char}
