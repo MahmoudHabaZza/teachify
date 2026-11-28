@@ -24,6 +24,7 @@ import { cn } from "@/lib/cn";
 import { NavbarLogo } from "@/components/home/NavbarLogo";
 import { usePublicNavLinks, type PublicNavLink } from "@/components/home/usePublicNavLinks";
 import { resolveNavbarLogo } from "@/features/settings/utils/navbar-logo";
+import { routes } from "@/constants/routes";
 
 const PublicRegisterCard = dynamic(
   () => import("@/features/auth/components/PublicRegisterCard").then((m) => m.PublicRegisterCard),
@@ -696,7 +697,10 @@ export function PublicNavbar() {
 
                             <button
                               type="button"
-                              onClick={() => setProfileDropdownOpen(false)}
+                              onClick={() => {
+                                setProfileDropdownOpen(false);
+                                router.push(routes.studentSettings);
+                              }}
                               className="group relative flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-sm text-foreground/80 hover:text-foreground transition-colors"
                             >
                               <span
