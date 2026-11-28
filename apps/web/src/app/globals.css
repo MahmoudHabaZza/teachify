@@ -935,7 +935,7 @@ html[data-tenant-font="true"] .public-display-font {
     opacity: var(--orb-opacity, 0.12) !important;
   }
   .gis-scene {
-    width: 150vw;
+    width: 150%;
     height: clamp(520px, 88vh, 700px);
     --gis-hole-r: clamp(148px, 44vw, 180px);
     --gis-hole-y: 55%;
@@ -1175,7 +1175,7 @@ body.page-is-scrolling .nav-touch-solid {
 
 .gis-scene {
   position: relative;
-  width: min(1280px, 100vw);
+  width: min(1280px, 100%);
   height: clamp(500px, 84vh, 720px);
   --gis-hole-r: clamp(150px, 18vw, 205px);
   --gis-hole-y: 57%;
