@@ -64,6 +64,7 @@ export const routes = {
   homepageWhyChooseUs: "/teacher/homepage/why-choose-us",
   homepageEducationalStages: "/teacher/homepage/educational-stages",
   homepageCommunity: "/teacher/homepage/community",
+  homepageCoursesPage: "/teacher/homepage/courses-page",
   dashboardRolePermissionMatrix: "/teacher/role-permission-matrix",
   dashboardRoles: "/teacher/roles",
   dashboardUsers: "/teacher/users",

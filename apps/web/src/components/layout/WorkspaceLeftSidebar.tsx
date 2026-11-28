@@ -447,6 +447,14 @@ export function WorkspaceLeftSidebar() {
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageCommunity)}
               />
+              <StudioSidebarItem
+                icon={<Layout className="h-4 w-4" />}
+                label="تصميم صفحة الكورسات"
+                active={pathname === routes.homepageCoursesPage}
+                collapsed={leftSidebarCollapsed}
+                className="ps-7"
+                onClick={() => handleNavigate(routes.homepageCoursesPage)}
+              />
             </StudioSidebarSection>
 
             {/* Site pages (legal + footer) */}

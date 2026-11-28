@@ -13,6 +13,9 @@ import type {
   CatalogSort,
 } from "@/features/course-catalog/types";
 import { CatalogPage } from "@/features/course-catalog/components/CatalogPage";
+import { coursesPageKeys } from "@/features/homepage/courses-page/keys";
+import { coursesPageServerService } from "@/features/homepage/courses-page/server-services";
+import { mergeCoursesPageSettings } from "@/features/homepage/courses-page/types";
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value ?? undefined;
@@ -52,9 +55,10 @@ export default async function CoursesPage({
 
   const queryClient = getQueryClient();
 
-  const [stages, courses] = await Promise.all([
+  const [stages, courses, coursesPageSettings] = await Promise.all([
     catalogServerService.getStages(),
     catalogServerService.getCourses(initialFilters, initialPage),
+    coursesPageServerService.getPublicCoursesPage(),
   ]);
 
   if (stages) {
@@ -63,6 +67,11 @@ export default async function CoursesPage({
   if (courses) {
     queryClient.setQueryData(catalogKeys.courses(initialFilters, initialPage), courses);
   }
+  if (coursesPageSettings) {
+    queryClient.setQueryData(coursesPageKeys.public, coursesPageSettings);
+  }
+
+  const mergedCoursesPageSettings = mergeCoursesPageSettings(coursesPageSettings);
 
   const origin = await getRequestOrigin();
 
@@ -106,7 +115,12 @@ export default async function CoursesPage({
         />
       )}
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <CatalogPage key={stateKey} initialFilters={initialFilters} initialPage={initialPage} />
+        <CatalogPage
+          key={stateKey}
+          initialFilters={initialFilters}
+          initialPage={initialPage}
+          design={mergedCoursesPageSettings.design}
+        />
       </HydrationBoundary>
     </>
   );

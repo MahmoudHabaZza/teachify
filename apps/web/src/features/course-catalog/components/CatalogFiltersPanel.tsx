@@ -25,6 +25,7 @@ interface CatalogFiltersPanelProps {
   subjects: CatalogSubject[];
   teachers: CatalogTeacher[];
   showSubmit?: boolean;
+  layout?: "vertical" | "horizontal";
 }
 
 export function CatalogFiltersPanel({
@@ -38,6 +39,7 @@ export function CatalogFiltersPanel({
   subjects,
   teachers,
   showSubmit = false,
+  layout = "vertical",
 }: CatalogFiltersPanelProps) {
   const theme = useUiStore((s) => s.theme);
   const isDark = theme === "dark";
@@ -51,12 +53,21 @@ export function CatalogFiltersPanel({
 
   const panelLabel = isDark ? "#8a8290" : "#7a7168";
   const selectBg = isDark ? "rgba(255,255,255,0.04)" : "#fff";
+  const horizontal = layout === "horizontal";
+  const labelClass = horizontal ? "mb-1.5 text-xs font-bold" : "mb-2 text-sm font-bold";
 
   return (
-    <div dir="rtl" className="flex flex-col gap-5 p-5">
+    <div
+      dir="rtl"
+      className={
+        horizontal
+          ? "grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))_auto] xl:items-end"
+          : "flex flex-col gap-5 p-5"
+      }
+    >
       {/* search */}
       <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
+        <p className={labelClass} style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
           البحث في الدورات
         </p>
         <form
@@ -96,7 +107,7 @@ export function CatalogFiltersPanel({
 
       {/* stage */}
       <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
+        <p className={labelClass} style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
           المرحلة الدراسية
         </p>
         <AppSelect
@@ -119,7 +130,7 @@ export function CatalogFiltersPanel({
 
       {/* subject */}
       <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
+        <p className={labelClass} style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
           المادة الدراسية
         </p>
         <AppSelect
@@ -142,7 +153,7 @@ export function CatalogFiltersPanel({
 
       {/* teacher */}
       <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
+        <p className={labelClass} style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
           المدرّس
         </p>
         <AppSelect
@@ -165,7 +176,7 @@ export function CatalogFiltersPanel({
 
       {/* pricing */}
       <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
+        <p className={labelClass} style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
           السعر
         </p>
         <div className="grid grid-cols-3 gap-1 rounded-xl p-1" style={{ background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)" }}>
@@ -191,7 +202,7 @@ export function CatalogFiltersPanel({
 
       {/* sort */}
       <div>
-        <p className="mb-2 text-sm font-bold" style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
+        <p className={labelClass} style={{ color: isDark ? "#F0ECE6" : "#1a1510" }}>
           الترتيب
         </p>
         <AppSelect
@@ -212,11 +223,11 @@ export function CatalogFiltersPanel({
       </div>
 
       {/* reset */}
-      <div className="flex items-center gap-3">
+      <div className={horizontal ? "flex items-end gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1" : "flex items-center gap-3"}>
         <AppButton
           type="button"
           variant="outline"
-          className="flex-1"
+          className={horizontal ? "w-full xl:w-auto" : "flex-1"}
           disabled={activeCount === 0}
           onClick={onReset}
         >
