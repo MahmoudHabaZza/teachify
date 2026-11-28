@@ -934,64 +934,6 @@ html[data-tenant-font="true"] .public-display-font {
   .hero-bg-orb {
     opacity: var(--orb-opacity, 0.12) !important;
   }
-  .gis-scene {
-    width: 150%;
-    height: clamp(520px, 88vh, 700px);
-    --gis-hole-r: clamp(148px, 44vw, 180px);
-    --gis-hole-y: 55%;
-  }
-  .gis-art {
-    transform-origin: 50% 55%;
-  }
-  .gis-title {
-    left: 19%;
-    top: 2%;
-    font-size: 15px;
-  }
-  .gis-coord {
-    font-size: 8px;
-  }
-  .gis-coord--top {
-    top: 2%;
-    right: 19%;
-  }
-  .gis-coord--bottom {
-    bottom: 2%;
-    left: 19%;
-  }
-  .gis-scale {
-    bottom: 2%;
-    right: 19%;
-    width: 54px;
-    height: 5px;
-  }
-  .gis-hud {
-    gap: 4px;
-    padding: 4px 7px 4px 4px;
-    font-size: 9px;
-  }
-  .gis-hud__icon {
-    width: 20px;
-    height: 20px;
-  }
-  .gis-hud--pin {
-    left: 19%;
-    top: 17%;
-  }
-  .gis-hud--layers {
-    right: 19%;
-    top: 11%;
-  }
-  .gis-hud--compass {
-    right: 19%;
-    bottom: 15%;
-  }
-  .gis-scan-band {
-    display: none;
-  }
-  .gis-layer {
-    animation-duration: 8s;
-  }
 }
 
 /* ───────── Touch devices (phones + tablets) ─────────
@@ -1171,15 +1113,10 @@ body.page-is-scrolling .nav-touch-solid {
   inset: 0;
   display: grid;
   place-items: center;
-}
-
-.gis-scene {
-  position: relative;
-  width: min(1280px, 100%);
-  height: clamp(500px, 84vh, 720px);
   --gis-hole-r: clamp(150px, 18vw, 205px);
-  --gis-hole-y: 57%;
-  /* Transparent center = no map behind the portrait; opaque edges = map. */
+  --gis-hole-y: 56.3%;
+  /* Mask the stage, not the animated scene: the hole stays locked to the
+     portrait at every viewport size while the map sways underneath it. */
   -webkit-mask-image: radial-gradient(
     circle var(--gis-hole-r) at 50% var(--gis-hole-y),
     transparent 0 74%,
@@ -1192,6 +1129,12 @@ body.page-is-scrolling .nav-touch-solid {
   );
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
+}
+
+.gis-scene {
+  position: relative;
+  width: min(1280px, 100%);
+  height: clamp(500px, 84vh, 720px);
 }
 
 .gis-art {
@@ -1556,6 +1499,71 @@ body.page-is-scrolling .nav-touch-solid {
 @keyframes gis-compass-sway {
   from { transform: rotate(-12deg); }
   to { transform: rotate(12deg); }
+}
+
+/* Mobile keeps the map wider than the hero so both edges frame the portrait.
+   This block must stay after the base GIS rules so the cascade applies. */
+@media (max-width: 768px) {
+  .gis-stage {
+    --gis-hole-r: clamp(148px, 44vw, 180px);
+    --gis-hole-y: 47%;
+  }
+  .gis-scene {
+    width: 150%;
+    height: clamp(520px, 88vh, 700px);
+  }
+  .gis-art {
+    transform-origin: 50% 55%;
+  }
+  .gis-title {
+    left: 17%;
+    top: 2%;
+    font-size: 15px;
+  }
+  .gis-coord {
+    font-size: 8px;
+  }
+  .gis-coord--top {
+    top: 2%;
+    right: 17%;
+  }
+  .gis-coord--bottom {
+    bottom: 2%;
+    left: 17%;
+  }
+  .gis-scale {
+    bottom: 2%;
+    right: 17%;
+    width: 54px;
+    height: 5px;
+  }
+  .gis-hud {
+    gap: 4px;
+    padding: 4px 7px 4px 4px;
+    font-size: 9px;
+  }
+  .gis-hud__icon {
+    width: 20px;
+    height: 20px;
+  }
+  .gis-hud--pin {
+    left: 17%;
+    top: 17%;
+  }
+  .gis-hud--layers {
+    right: 17%;
+    top: 11%;
+  }
+  .gis-hud--compass {
+    right: 17%;
+    bottom: 15%;
+  }
+  .gis-scan-band {
+    display: none;
+  }
+  .gis-layer {
+    animation-duration: 8s;
+  }
 }
 
 /* Render the hero in its final state on the first paint. */
