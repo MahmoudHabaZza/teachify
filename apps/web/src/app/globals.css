@@ -1511,7 +1511,7 @@ body.page-is-scrolling .nav-touch-solid {
   }
   .gis-scene {
     width: 100%;
-    height: clamp(220px, 68vw, 420px);
+    height: clamp(210px, 66vw, 420px);
   }
   .gis-art {
     transform-origin: 50% 55%;
@@ -1576,16 +1576,23 @@ body.page-is-scrolling .nav-touch-solid {
 }
 
 /* The compact circle keeps the same top offset on small phones, but the larger
-   phone/tablet typography lifts it slightly; follow that with the cutout. */
-@media (max-width: 639px) {
+   phone/tablet typography lifts it slightly; follow that with the cutout. The
+   final rule restores the desktop alignment once the `sm` margin takes over. */
+@media (max-width: 700px) {
   .gis-stage {
     --gis-hole-y: 50%;
   }
 }
 
-@media (min-width: 480px) and (max-width: 639px) {
+@media (min-width: 480px) and (max-width: 700px) {
   .gis-stage {
     --gis-hole-y: 53%;
+  }
+}
+
+@media (min-width: 640px) {
+  .gis-stage {
+    --gis-hole-y: 47%;
   }
 }
 
