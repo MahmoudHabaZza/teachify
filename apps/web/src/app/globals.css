@@ -955,12 +955,7 @@ html[data-tenant-font="true"] .public-display-font {
     will-change: auto !important;
   }
 
-  .gis-globe,
-  .gis-graticule,
-  .gis-ring,
-  .gis-tile,
-  .gis-benchmark,
-  .gis-hud {
+  .gis-plane {
     will-change: auto;
   }
 
@@ -979,22 +974,10 @@ html[data-tenant-font="true"] .public-display-font {
 /* ───────── Pause animations while scrolling or when off-screen ───────── */
 .hero-anim-paused .hero-bg-orb,
 body.page-is-scrolling .hero-bg-orb,
-.hero-anim-paused .gis-globe,
-.hero-anim-paused .gis-graticule,
-.hero-anim-paused .gis-ring,
-.hero-anim-paused .gis-tile,
-.hero-anim-paused .gis-benchmark,
-.hero-anim-paused .gis-hud,
-.hero-anim-paused .gis-hud--layers .gis-hud__icon svg,
-.hero-anim-paused .gis-hud--compass .gis-hud__icon svg,
-body.page-is-scrolling .gis-globe,
-body.page-is-scrolling .gis-graticule,
-body.page-is-scrolling .gis-ring,
-body.page-is-scrolling .gis-tile,
-body.page-is-scrolling .gis-benchmark,
-body.page-is-scrolling .gis-hud,
-body.page-is-scrolling .gis-hud--layers .gis-hud__icon svg,
-body.page-is-scrolling .gis-hud--compass .gis-hud__icon svg {
+.hero-anim-paused .gis-plane,
+.hero-anim-paused .gis-traverse,
+body.page-is-scrolling .gis-plane,
+body.page-is-scrolling .gis-traverse {
   animation-play-state: paused !important;
 }
 
@@ -1098,16 +1081,16 @@ body.page-is-scrolling .nav-touch-solid {
   75% { transform: translate(-15px, -10px) scale(1.03); opacity: calc(var(--orb-opacity, 0.15) - 0.03); }
 }
 
-/* — Hero GIS backdrop: geodetic globe framed by contour survey tiles —
-   A wireframe earth, turning armillary rings and two extruded map tiles
-   frame the portrait. The central cutout is fixed to the hero, so the
-   teacher photo can never hide the cartography. Motion is transform/opacity
-   only: no gradients sweeping, no pulsing markers, no per-frame repaint. */
+/* — Hero GIS backdrop: minimal orthographic survey grid —
+   One wireframe coordinate plane turns slowly in real 3D space. A single
+   control traverse and three stations carry the geomatics meaning; no
+   HUD cards, glows, rings or decorative noise. Motion is transform/opacity
+   only, and the fixed center cutout keeps the portrait unobstructed. */
 .gis-backdrop {
   pointer-events: none;
   color: var(--brand-secondary);
   perspective: 1400px;
-  perspective-origin: 50% 42%;
+  perspective-origin: 50% 46%;
 }
 
 .gis-stage {
@@ -1117,7 +1100,7 @@ body.page-is-scrolling .nav-touch-solid {
   place-items: center;
   --gis-hole-r: clamp(180px, 20vw, 220px);
   --gis-hole-y: 56.3%;
-  /* Transparent center = no map behind the portrait; opaque edges = map. */
+  /* Transparent center = no grid behind the portrait; opaque edges = grid. */
   -webkit-mask-image: radial-gradient(
     circle var(--gis-hole-r) at 50% var(--gis-hole-y),
     transparent 0 74%,
@@ -1134,8 +1117,20 @@ body.page-is-scrolling .nav-touch-solid {
 
 .gis-scene {
   position: relative;
-  width: min(1280px, 100%);
-  height: clamp(500px, 84vh, 720px);
+  width: min(1180px, 100%);
+  height: clamp(480px, 72vh, 640px);
+}
+
+.gis-plane {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(1120px, 96%);
+  height: 100%;
+  transform-origin: 50% 50%;
+  transform-style: preserve-3d;
+  animation: gis-plane-turn 24s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 .gis-art {
@@ -1143,220 +1138,47 @@ body.page-is-scrolling .nav-touch-solid {
   width: 100%;
   height: 100%;
   overflow: visible;
-  transform-origin: 50% 52%;
-  transform-style: preserve-3d;
 }
 
-/* Wireframe earth */
-.gis-globe {
-  transform-box: view-box;
-  transform-origin: 600px 350px;
-  animation: gis-globe-turn 18s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-.gis-sphere-fill {
-  fill: color-mix(in srgb, var(--brand-secondary) 8%, transparent);
-}
-
-.dark .gis-sphere-fill {
-  fill: color-mix(in srgb, var(--brand-secondary) 12%, transparent);
-}
-
-.gis-graticule {
-  transform-box: view-box;
-  transform-origin: 600px 350px;
-  animation: gis-graticule-drift 26s ease-in-out infinite alternate;
-}
-
-.gis-grid-line,
-.gis-equator,
-.gis-axis {
+.gis-neatline {
   fill: none;
+  stroke: color-mix(in srgb, var(--brand-secondary) 34%, transparent);
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
 
-.gis-grid-line {
-  stroke: color-mix(in srgb, var(--brand-secondary) 38%, transparent);
-  stroke-width: 1.1;
-}
-
-.gis-grid-line--major {
-  stroke: color-mix(in srgb, var(--brand-secondary) 55%, transparent);
-  stroke-width: 1.4;
-}
-
-.gis-equator {
-  stroke: color-mix(in srgb, var(--brand-primary) 60%, transparent);
-  stroke-width: 1.8;
-}
-
-.gis-axis {
-  stroke: color-mix(in srgb, var(--brand-secondary) 30%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 4 8;
-}
-
-.gis-sphere-rim {
+.gis-traverse {
   fill: none;
-  stroke: color-mix(in srgb, var(--brand-secondary) 58%, transparent);
-  stroke-width: 1.6;
+  stroke: var(--brand-primary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  animation: gis-traverse-breathe 9s ease-in-out infinite alternate;
+}
+
+.gis-staff path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--brand-primary) 55%, transparent);
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
 
-.gis-ticks path {
-  fill: none;
-  stroke: color-mix(in srgb, var(--brand-secondary) 45%, transparent);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
+.gis-staff circle {
+  fill: var(--brand-primary);
 }
 
-/* Turning armillary rings */
-.gis-ring {
-  fill: none;
-  stroke: color-mix(in srgb, var(--brand-primary) 52%, var(--brand-secondary));
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  transform-box: view-box;
-  transform-origin: 600px 350px;
-}
-
-.gis-ring--meridian {
-  animation: gis-ring-turn 16s ease-in-out infinite alternate;
-}
-
-.gis-ring--equator {
-  stroke: color-mix(in srgb, var(--brand-secondary) 62%, transparent);
-  animation: gis-ring-tilt 13s ease-in-out infinite alternate-reverse;
-}
-
-.gis-ring--tilt {
-  stroke: color-mix(in srgb, var(--brand-primary) 38%, var(--brand-secondary));
-  animation: gis-ring-turn 20s ease-in-out infinite alternate-reverse;
-  animation-delay: -4s;
-}
-
-/* Survey control network */
-.gis-network {
-  direction: ltr;
-}
-
-.gis-network path {
-  fill: none;
-  stroke: color-mix(in srgb, var(--brand-primary) 42%, transparent);
-  stroke-width: 1.1;
-  stroke-dasharray: 5 6;
-  vector-effect: non-scaling-stroke;
-}
-
-.gis-network circle {
+.gis-points circle {
   fill: var(--brand-primary);
   stroke: var(--brand-primary-contrast);
-  stroke-width: 1;
-}
-
-.gis-network text {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  fill: var(--brand-secondary);
-}
-
-/* Extruded contour tiles */
-.gis-tile {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: gis-tile-float 7s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-.gis-tile--right {
-  animation-delay: -3.5s;
-}
-
-.gis-tile-shadow {
-  fill: rgb(18 24 32 / 18%);
-}
-
-.gis-tile-side {
-  fill: color-mix(in srgb, var(--brand-secondary) 32%, #cfc8bd);
-  stroke: color-mix(in srgb, var(--brand-secondary) 28%, transparent);
-  stroke-width: 1;
-}
-
-.gis-tile-side--right {
-  fill: color-mix(in srgb, var(--brand-secondary) 46%, #b8afa3);
-}
-
-.dark .gis-tile-side {
-  fill: color-mix(in srgb, var(--brand-secondary) 28%, #1d2128);
-}
-
-.dark .gis-tile-side--right {
-  fill: color-mix(in srgb, var(--brand-secondary) 38%, #13161b);
-}
-
-.gis-tile-top {
-  fill: color-mix(in srgb, var(--brand-secondary) 16%, #fbfaf7);
-  stroke: color-mix(in srgb, var(--brand-secondary) 42%, transparent);
   stroke-width: 1.2;
 }
 
-.dark .gis-tile-top {
-  fill: color-mix(in srgb, var(--brand-secondary) 20%, #20242b);
-}
-
-.gis-tile-contour,
-.gis-tile-road {
-  fill: none;
-  vector-effect: non-scaling-stroke;
-}
-
-.gis-tile-contour {
-  stroke: color-mix(in srgb, var(--brand-secondary) 46%, transparent);
-  stroke-width: 1.1;
-}
-
-.gis-tile-road {
-  stroke: color-mix(in srgb, var(--brand-primary) 70%, transparent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-/* Raised survey benchmark with its own shadow */
-.gis-benchmark {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: gis-benchmark-rise 5s ease-in-out infinite alternate;
-}
-
-.gis-benchmark--right {
-  animation-delay: -2.5s;
-}
-
-.gis-benchmark-shadow {
-  fill: rgb(18 24 32 / 28%);
-}
-
-.gis-benchmark-side {
-  fill: color-mix(in srgb, var(--brand-secondary) 52%, #a89e92);
-  stroke: color-mix(in srgb, var(--brand-secondary) 30%, transparent);
-  stroke-width: 1;
-}
-
-.gis-benchmark-side--right {
-  fill: color-mix(in srgb, var(--brand-secondary) 64%, #8f857a);
-}
-
-.gis-benchmark-top {
-  fill: var(--brand-primary);
-  stroke: color-mix(in srgb, var(--brand-primary-contrast) 70%, transparent);
-  stroke-width: 1;
-}
-
-.gis-benchmark-mark {
-  fill: var(--brand-primary-contrast);
+.gis-points text {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--brand-secondary);
 }
 
 .gis-north path {
@@ -1366,237 +1188,88 @@ body.page-is-scrolling .nav-touch-solid {
   vector-effect: non-scaling-stroke;
 }
 
-.gis-north text {
+.gis-north text,
+.gis-scale text {
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 13px;
-  font-weight: 800;
-  fill: var(--brand-primary);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--brand-secondary);
 }
 
-/* Cartographic annotations */
-.gis-title {
-  position: absolute;
-  left: 3%;
-  top: 6%;
-  font-size: clamp(14px, 1.8vw, 22px);
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  color: var(--brand-primary);
-  opacity: 0.85;
+.gis-scale path {
+  fill: none;
+  stroke: var(--brand-secondary);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
 }
 
-.gis-coord {
+.gis-caption {
   position: absolute;
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: clamp(8px, 0.9vw, 11px);
-  letter-spacing: 0.08em;
-  opacity: 0.65;
+  font-size: clamp(10px, 1vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
   white-space: nowrap;
 }
 
-.gis-coord--top {
+.gis-caption--title {
+  left: 4%;
   top: 5%;
-  right: 3%;
-}
-
-.gis-coord--bottom {
-  bottom: 5%;
-  left: 3%;
-}
-
-.gis-scale {
-  position: absolute;
-  bottom: 5%;
-  right: 3%;
-  width: 72px;
-  height: 6px;
-  border: 1px solid currentColor;
-  opacity: 0.5;
-}
-
-.gis-scale::after {
-  content: "";
-  position: absolute;
-  inset: 0 50% 0 0;
-  background: currentColor;
-  opacity: 0.55;
-}
-
-.gis-hud {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px 5px 5px;
-  border: 1px solid color-mix(in srgb, var(--brand-secondary) 30%, transparent);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 88%);
-  box-shadow: 0 12px 28px -14px rgb(15 23 32 / 60%);
-  color: var(--brand-secondary);
-  font-size: 10px;
-  font-weight: 700;
-  animation: gis-hud-float 6s ease-in-out infinite alternate;
-}
-
-.dark .gis-hud {
-  border-color: rgb(255 255 255 / 14%);
-  background: rgb(22 25 30 / 86%);
-}
-
-.gis-hud__icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--brand-primary);
-  color: var(--brand-primary-contrast);
-}
-
-.gis-hud--layers .gis-hud__icon {
-  background: var(--brand-secondary);
-  color: var(--brand-secondary-contrast);
-}
-
-.gis-hud--layers .gis-hud__icon svg {
-  animation: gis-layers-lift 4s ease-in-out infinite alternate;
-}
-
-.gis-hud--compass .gis-hud__icon {
-  background: color-mix(in srgb, var(--brand-primary) 16%, transparent);
   color: var(--brand-primary);
+  opacity: 0.88;
 }
 
-.gis-hud--compass .gis-hud__icon svg {
-  animation: gis-compass-sway 5s ease-in-out infinite alternate;
+.gis-caption--meta {
+  right: 4%;
+  bottom: 5%;
+  color: var(--brand-secondary);
+  opacity: 0.72;
 }
 
-.gis-hud__label {
-  line-height: 1;
+@keyframes gis-plane-turn {
+  from { transform: translate(-50%, -50%) rotateX(58deg) rotateZ(-16deg) rotateY(-10deg); }
+  to   { transform: translate(-50%, -50%) rotateX(53deg) rotateZ(-11deg) rotateY(10deg); }
 }
 
-.gis-hud--pin {
-  left: 3%;
-  top: 22%;
+@keyframes gis-plane-turn-mobile {
+  from { transform: translate(-50%, -50%) rotateX(62deg) rotateZ(-12deg) rotateY(-5deg); }
+  to   { transform: translate(-50%, -50%) rotateX(58deg) rotateZ(-8deg) rotateY(5deg); }
 }
 
-.gis-hud--layers {
-  right: 3%;
-  top: 16%;
-  animation-delay: -1.4s;
+@keyframes gis-traverse-breathe {
+  from { transform: translateY(2px); opacity: 0.72; }
+  to   { transform: translateY(-2px); opacity: 1; }
 }
 
-.gis-hud--compass {
-  right: 5%;
-  bottom: 18%;
-  animation-delay: -2.8s;
-}
-
-@keyframes gis-globe-turn {
-  from { transform: rotateY(-16deg) rotateX(3deg); }
-  to { transform: rotateY(16deg) rotateX(-3deg); }
-}
-
-@keyframes gis-graticule-drift {
-  from { transform: rotateZ(-4deg); }
-  to { transform: rotateZ(4deg); }
-}
-
-@keyframes gis-ring-turn {
-  from { transform: rotateZ(-8deg) rotateY(-10deg); }
-  to { transform: rotateZ(8deg) rotateY(10deg); }
-}
-
-@keyframes gis-ring-tilt {
-  from { transform: rotateX(-8deg); }
-  to { transform: rotateX(8deg); }
-}
-
-@keyframes gis-tile-float {
-  from { transform: translate3d(0, 4px, 0) rotateY(-5deg); }
-  to { transform: translate3d(0, -6px, 0) rotateY(5deg); }
-}
-
-@keyframes gis-benchmark-rise {
-  from { transform: translateY(2px); }
-  to { transform: translateY(-5px); }
-}
-
-@keyframes gis-hud-float {
-  from { transform: translate3d(0, -3px, 0); }
-  to { transform: translate3d(0, 4px, 0); }
-}
-
-@keyframes gis-layers-lift {
-  from { transform: translateY(1px); }
-  to { transform: translateY(-2px); }
-}
-
-@keyframes gis-compass-sway {
-  from { transform: rotate(-12deg); }
-  to { transform: rotate(12deg); }
-}
-
-/* Mobile keeps the globe wider than the hero so both edges frame the portrait.
-   This block must stay after the base GIS rules so the cascade applies. */
+/* Mobile keeps the same survey language, simplified and recentered. */
 @media (max-width: 768px) {
   .gis-stage {
     --gis-hole-r: clamp(155px, 46vw, 195px);
     --gis-hole-y: 47%;
   }
   .gis-scene {
-    width: 150%;
-    height: clamp(520px, 88vh, 700px);
+    width: 132%;
+    height: clamp(500px, 86vh, 660px);
+  }
+  .gis-plane {
+    width: 116%;
+    animation-name: gis-plane-turn-mobile;
+    animation-duration: 28s;
   }
   .gis-art {
-    transform-origin: 50% 55%;
+    opacity: 0.78;
   }
-  .gis-title {
+  .gis-point-label,
+  .gis-north,
+  .gis-scale,
+  .gis-caption--meta {
+    display: none;
+  }
+  .gis-caption--title {
     left: 17%;
-    top: 2%;
-    font-size: 11px;
+    top: 3%;
+    font-size: 10px;
     letter-spacing: 0.12em;
-  }
-  .gis-coord {
-    font-size: 8px;
-  }
-  .gis-coord--top {
-    top: 2%;
-    right: 17%;
-  }
-  .gis-coord--bottom {
-    bottom: 2%;
-    left: 17%;
-  }
-  .gis-scale {
-    bottom: 2%;
-    right: 17%;
-    width: 54px;
-    height: 5px;
-  }
-  .gis-hud {
-    gap: 4px;
-    padding: 4px 7px 4px 4px;
-    font-size: 9px;
-  }
-  .gis-hud__icon {
-    width: 20px;
-    height: 20px;
-  }
-  .gis-hud--pin {
-    left: 17%;
-    top: 17%;
-  }
-  .gis-hud--layers {
-    right: 17%;
-    top: 11%;
-  }
-  .gis-hud--compass {
-    right: 17%;
-    bottom: 15%;
-  }
-  .gis-tile {
-    animation-duration: 9s;
   }
 }
 
@@ -1822,14 +1495,8 @@ body.page-is-scrolling .nav-touch-solid {
   .home-icon-swap,
   .home-menu-pop,
   .hero-bg-orb,
-  .gis-globe,
-  .gis-graticule,
-  .gis-ring,
-  .gis-tile,
-  .gis-benchmark,
-  .gis-hud,
-  .gis-hud--layers .gis-hud__icon svg,
-  .gis-hud--compass .gis-hud__icon svg {
+  .gis-plane,
+  .gis-traverse {
     animation: none !important;
   }
   .wcu-anim-rise,
