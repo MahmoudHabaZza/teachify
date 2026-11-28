@@ -55,7 +55,7 @@ export const HERO_BG_STYLE_OPTIONS: HeroBgStyleOption[] = [
   {
     value: "geomatics",
     label: "خريطة GIS",
-    preview: "N  +  ◎  △",
+    preview: "GIS · 31°N",
     fontFamily: "ui-monospace, 'SFMono-Regular', Menlo, monospace",
     direction: "ltr",
   },

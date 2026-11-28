@@ -12,6 +12,9 @@ import {
   MessageCircle,
   Gift,
   User,
+  Compass,
+  Layers3,
+  MapPin,
 } from "lucide-react";
 import { usePublicHero } from "@/features/homepage/hero/hooks";
 import type { HeroSettings } from "@/features/homepage/hero/types";
@@ -168,13 +171,8 @@ const DESKTOP_ENGLISH = [
   { char: "T", x: "48%", y: "55%", size: 24, rotate: 5 },
 ];
 
-const DESKTOP_GEOMATICS = [
-  { char: "N", x: "50%", y: "6%", size: 16, rotate: 0 },
-  { char: "+", x: "7%", y: "44%", size: 20, rotate: 0 },
-  { char: "+", x: "93%", y: "64%", size: 20, rotate: 0 },
-  { char: "△", x: "18%", y: "86%", size: 18, rotate: 0 },
-  { char: "◇", x: "82%", y: "84%", size: 16, rotate: 0 },
-];
+// The geomatics style renders its own cartographic scene in GisBackdrop.
+const DESKTOP_GEOMATICS: { char: string; x: string; y: string; size: number; rotate: number }[] = [];
 
 const DESKTOP_DOTS = [
   { x: "14%", y: "22%", size: 5, color: neutralDeco },
@@ -223,40 +221,86 @@ const MOBILE_DECOR = {
     { char: "C", x: "50%", y: "90%", size: 16, rotate: 15 },
     { char: "D", x: "75%", y: "15%", size: 14, rotate: -8 },
   ],
-  geomatics: [
-    { char: "N", x: "50%", y: "5%", size: 14, rotate: 0 },
-    { char: "+", x: "8%", y: "54%", size: 17, rotate: 0 },
-    { char: "+", x: "92%", y: "72%", size: 17, rotate: 0 },
-  ],
+  geomatics: [] as { char: string; x: string; y: string; size: number; rotate: number }[],
 };
 
-/** Restrained cartographic backdrop: survey sheet, contours and control points. */
+/** Isometric cartographic scene: an extruded map tile with real map furniture. */
 function GisBackdrop() {
   return (
     <div className="gis-backdrop absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div className="gis-grid" />
-      <svg
-        className="gis-contours"
-        viewBox="0 0 1200 700"
-        preserveAspectRatio="xMidYMid slice"
-      >
-        <g fill="none" stroke="currentColor" strokeWidth="1.25" vectorEffect="non-scaling-stroke">
-          <path d="M -60 130 C 180 80 300 210 520 150 S 900 60 1260 150" strokeOpacity="0.16" />
-          <path d="M -60 215 C 190 165 330 295 550 230 S 920 140 1260 235" strokeOpacity="0.12" />
-          <path d="M -60 500 C 170 430 340 560 570 490 S 940 400 1260 480" strokeOpacity="0.16" />
-          <path d="M -60 590 C 180 520 350 650 580 580 S 950 490 1260 570" strokeOpacity="0.11" />
-          <ellipse cx="1040" cy="130" rx="180" ry="92" strokeOpacity="0.14" />
-          <ellipse cx="1040" cy="130" rx="250" ry="132" strokeOpacity="0.09" />
-          <ellipse cx="160" cy="590" rx="160" ry="82" strokeOpacity="0.13" />
-          <ellipse cx="160" cy="590" rx="230" ry="120" strokeOpacity="0.08" />
-        </g>
-      </svg>
-      <div className="gis-frame" />
-      <span className="gis-crosshair gis-crosshair--a" />
-      <span className="gis-crosshair gis-crosshair--b" />
-      <span className="gis-coord gis-coord--top">31°12′N · 29°55′E</span>
-      <span className="gis-coord gis-coord--bottom">EPSG:3857 · 1:25K</span>
-      <span className="gis-scale" />
+      <div className="gis-stage">
+        <div className="gis-scene">
+          <div className="gis-map-wrap">
+            <div className="gis-map">
+              <svg className="gis-map-art" viewBox="0 0 1000 620" preserveAspectRatio="none">
+                <defs>
+                  <pattern id="gis-map-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+                    <path
+                      d="M 48 0 L 0 0 0 48"
+                      fill="none"
+                      stroke="var(--brand-secondary)"
+                      strokeOpacity="0.16"
+                      strokeWidth="1"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </pattern>
+                  <pattern id="gis-map-blocks" width="140" height="100" patternUnits="userSpaceOnUse">
+                    <rect x="14" y="16" width="56" height="38" rx="4" fill="var(--brand-secondary)" opacity="0.1" />
+                    <rect x="84" y="22" width="38" height="26" rx="4" fill="var(--brand-primary)" opacity="0.09" />
+                    <rect x="26" y="70" width="42" height="18" rx="3" fill="var(--brand-secondary)" opacity="0.08" />
+                  </pattern>
+                </defs>
+
+                <rect width="1000" height="620" className="gis-map-base" />
+                <rect width="1000" height="620" fill="url(#gis-map-grid)" />
+                <rect width="1000" height="620" fill="url(#gis-map-blocks)" />
+
+                <path className="gis-terrain" d="M 0 470 C 150 415 245 475 385 425 S 650 345 790 405 S 960 470 1000 430 L 1000 620 L 0 620 Z" />
+                <path className="gis-terrain gis-terrain--alt" d="M 0 0 L 1000 0 L 1000 205 C 860 165 760 245 620 205 S 360 125 220 180 S 75 220 0 190 Z" />
+
+                <g className="gis-contour-lines" fill="none">
+                  <path d="M 60 540 C 180 470 270 530 390 480 S 620 400 760 455 S 920 500 980 470" />
+                  <path d="M 90 575 C 210 510 300 565 425 515 S 640 440 780 490 S 930 535 985 505" />
+                  <path d="M -20 125 C 130 80 230 160 360 115 S 600 40 750 95 S 940 150 1010 110" />
+                  <path d="M -20 165 C 130 120 230 200 360 155 S 600 80 750 135 S 940 190 1010 150" />
+                  <ellipse cx="750" cy="470" rx="115" ry="58" />
+                  <ellipse cx="750" cy="470" rx="170" ry="88" />
+                </g>
+
+                <path className="gis-water" d="M -30 290 C 140 250 235 340 400 300 S 700 220 850 285 S 980 330 1030 300" />
+                <path className="gis-road gis-road--major" d="M -30 555 C 170 495 300 545 455 470 S 720 355 870 400 S 990 465 1030 430" />
+                <path className="gis-road gis-road--minor" d="M 185 -20 C 235 140 170 250 280 360 S 475 520 445 640" />
+                <path className="gis-road gis-road--minor" d="M 900 -20 C 835 130 905 235 815 345 S 650 500 690 640" />
+
+                <g className="gis-map-marker" style={{ color: "var(--brand-primary)" }}>
+                  <circle cx="610" cy="272" r="17" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
+                  <circle cx="610" cy="272" r="5" fill="currentColor" />
+                  <path d="M 610 242 v -16 M 610 302 v 16 M 580 272 h -16 M 640 272 h 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </g>
+              </svg>
+              <span className="gis-scan" />
+            </div>
+          </div>
+
+          <span className="gis-title">GIS</span>
+          <span className="gis-coord gis-coord--top">31°12′N · 29°55′E</span>
+          <span className="gis-coord gis-coord--bottom">EPSG:3857 · 1:25K</span>
+          <span className="gis-scale" />
+
+          <div className="gis-hud gis-hud--pin">
+            <span className="gis-hud__icon"><MapPin className="h-3.5 w-3.5" /></span>
+            <span className="gis-hud__label">موقع</span>
+          </div>
+          <div className="gis-hud gis-hud--layers">
+            <span className="gis-hud__icon"><Layers3 className="h-3.5 w-3.5" /></span>
+            <span className="gis-hud__label">طبقات</span>
+          </div>
+          <div className="gis-hud gis-hud--compass">
+            <span className="gis-hud__icon"><Compass className="h-3.5 w-3.5" /></span>
+            <span className="gis-hud__label">N</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

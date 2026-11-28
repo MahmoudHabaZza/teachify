@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { User, Phone, Youtube, Facebook, Gift, MessageCircle, Star } from "lucide-react";
+import { User, Phone, Youtube, Facebook, Gift, MessageCircle, Star, Compass, Layers3, MapPin } from "lucide-react";
 import {
   AppPage,
   AppPageHeader,
@@ -41,8 +41,10 @@ export default function HomepageHeroPage() {
   const updateHero = useUpdateHeroSettings();
   const [form, setForm] = useState<HeroSettings>(() => normalizeHeroSettings());
 
+  // The query resolves after mount; the editor form must adopt the saved copy once.
   useEffect(() => {
     if (data) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm(normalizeHeroSettings(data));
     }
   }, [data]);
@@ -233,12 +235,20 @@ export default function HomepageHeroPage() {
                       >
                         <AppRadioGroupItem value={option.value} />
                         <span className="text-sm font-medium">{option.label}</span>
-                        <span
-                          className="text-lg font-bold text-muted-foreground"
-                          style={{ fontFamily: option.fontFamily, direction: option.direction }}
-                        >
-                          {option.preview}
-                        </span>
+                        {option.value === "geomatics" ? (
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <MapPin className="h-4 w-4" />
+                            <Layers3 className="h-4 w-4" />
+                            <Compass className="h-4 w-4" />
+                          </span>
+                        ) : (
+                          <span
+                            className="text-lg font-bold text-muted-foreground"
+                            style={{ fontFamily: option.fontFamily, direction: option.direction }}
+                          >
+                            {option.preview}
+                          </span>
+                        )}
                       </label>
                     ))}
                   </AppRadioGroup>
