@@ -1,5 +1,13 @@
 export type BlogPostStatus = "draft" | "published" | "scheduled";
 
+/** Listing layout chosen by the tenant admin.
+ *  classic: original hero with the 3D journal rectangle.
+ *  compact: no top rectangle; everything below the hero stays as-is.
+ */
+export type BlogListingDesign = "classic" | "compact";
+
+export const BLOG_LISTING_DESIGNS: BlogListingDesign[] = ["classic", "compact"];
+
 export interface BlogPost {
   id: number;
   title: string;
@@ -37,6 +45,7 @@ export interface BlogPostPayload {
 export interface BlogListResponse {
   data: BlogPost[];
   categories?: string[];
+  design?: BlogListingDesign;
   meta: {
     current_page: number;
     last_page: number;

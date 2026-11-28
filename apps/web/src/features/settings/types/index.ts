@@ -7,6 +7,7 @@ export interface TenantSettings {
   video?: Record<string, unknown>;
   storage?: Record<string, unknown>;
   setup?: Record<string, unknown>;
+  blog?: Record<string, unknown>;
 }
 
 export interface SiteSettings {

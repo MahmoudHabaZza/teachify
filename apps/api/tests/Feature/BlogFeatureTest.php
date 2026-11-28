@@ -7,6 +7,7 @@ use App\Models\MediaAsset;
 use App\Models\PlatformAdmin;
 use App\Models\Role;
 use App\Models\Tenant;
+use App\Models\TenantSetting;
 use App\Models\TenantUser;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,6 +91,27 @@ class BlogFeatureTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.slug', 'design-basics');
+    }
+
+    public function test_public_blog_exposes_the_tenant_chosen_listing_design(): void
+    {
+        $tenant = Tenant::factory()->create(['feature_flags' => ['has_blog' => true]]);
+        $headers = ['X-Tenant-ID' => (string) $tenant->id];
+
+        // Tenants that never touched the setting keep the original design.
+        $this->getJson('/api/v1/public/blog', $headers)
+            ->assertOk()
+            ->assertJsonPath('design', 'classic');
+
+        TenantSetting::query()->create([
+            'tenant_id' => $tenant->id,
+            'group' => 'blog',
+            'values' => ['design' => 'compact'],
+        ]);
+
+        $this->getJson('/api/v1/public/blog', $headers)
+            ->assertOk()
+            ->assertJsonPath('design', 'compact');
     }
 
     public function test_admin_can_create_an_article(): void

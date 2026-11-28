@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\v1\Blog;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
+use App\Models\TenantSetting;
 use App\Models\TenantUser;
 use App\Services\Authorization\TenantAuthorizationService;
 use App\Services\Blog\BlogFeature;
@@ -62,6 +63,10 @@ class BlogController extends Controller
         return response()->json([
             'data' => $posts->getCollection()->map(fn (BlogPost $post) => $this->postData($post, false)),
             'categories' => $categories,
+            // Tenant admins pick between the full editorial hero and the
+            // compact listing without the top rectangle. Unknown/missing
+            // values fall back to the original design.
+            'design' => $this->listingDesign((int) currentTenant()->id),
             'meta' => [
                 'current_page' => $posts->currentPage(),
                 'last_page' => $posts->lastPage(),
@@ -278,6 +283,24 @@ class BlogController extends Controller
         }
 
         return $slug;
+    }
+
+    /**
+     * Blog listing design saved by the tenant admin under the `blog` settings
+     * group. "classic" keeps the original hero; "compact" drops only the top
+     * rectangle and leaves the rest of the page untouched.
+     */
+    private function listingDesign(int $tenantId): string
+    {
+        $setting = TenantSetting::query()
+            ->where('tenant_id', $tenantId)
+            ->where('group', 'blog')
+            ->first();
+
+        $values = $setting?->values ?? [];
+        $design = is_array($values) ? ($values['design'] ?? null) : null;
+
+        return in_array($design, ['classic', 'compact'], true) ? $design : 'classic';
     }
 
     private function postData(BlogPost $post, bool $includeContent): array

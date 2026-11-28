@@ -221,7 +221,7 @@ class TenantSettingController extends Controller
 
     public function update(Request $request, string $group): JsonResponse
     {
-        $allowedGroups = ['profile', 'branding', 'locale', 'notifications', 'enrollment', 'video', 'storage', 'setup', 'homepage', 'legal', 'footer', 'about', 'student_fields'];
+        $allowedGroups = ['profile', 'branding', 'locale', 'notifications', 'enrollment', 'video', 'storage', 'setup', 'homepage', 'blog', 'legal', 'footer', 'about', 'student_fields'];
 
         if (! in_array($group, $allowedGroups, true)) {
             return response()->json(['message' => 'Invalid settings group.'], 422);
@@ -230,7 +230,12 @@ class TenantSettingController extends Controller
         $validated = $request->validate(
             $group === 'student_fields'
                 ? StudentFields::validationRules()
-                : ['values' => ['required', 'array']],
+                : ($group === 'blog'
+                    ? [
+                        'values' => ['required', 'array'],
+                        'values.design' => ['sometimes', 'string', Rule::in(['classic', 'compact'])],
+                    ]
+                    : ['values' => ['required', 'array']]),
         );
 
         $values = $validated['values'];
@@ -267,7 +272,7 @@ class TenantSettingController extends Controller
 
     public function show(string $group): JsonResponse
     {
-        $allowedGroups = ['profile', 'branding', 'locale', 'notifications', 'enrollment', 'video', 'storage', 'setup', 'homepage', 'legal', 'footer', 'about', 'student_fields'];
+        $allowedGroups = ['profile', 'branding', 'locale', 'notifications', 'enrollment', 'video', 'storage', 'setup', 'homepage', 'blog', 'legal', 'footer', 'about', 'student_fields'];
 
         if (! in_array($group, $allowedGroups, true)) {
             return response()->json(['message' => 'Invalid settings group.'], 422);
