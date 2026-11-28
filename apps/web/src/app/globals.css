@@ -1501,40 +1501,49 @@ body.page-is-scrolling .nav-touch-solid {
   to { transform: rotate(12deg); }
 }
 
-/* Mobile keeps the map wider than the hero so both edges frame the portrait.
-   This block must stay after the base GIS rules so the cascade applies. */
+/* Mobile keeps the whole cartographic plate inside the hero while the compact
+   portrait sits in the punched-out centre. The scene height tracks width so the
+   SVG's `slice` scaling never crops the left/right map edges. */
 @media (max-width: 768px) {
   .gis-stage {
-    --gis-hole-r: clamp(148px, 44vw, 180px);
+    --gis-hole-r: 135px;
     --gis-hole-y: 47%;
   }
   .gis-scene {
-    width: 150%;
-    height: clamp(520px, 88vh, 700px);
+    width: 100%;
+    height: clamp(220px, 68vw, 420px);
   }
   .gis-art {
     transform-origin: 50% 55%;
   }
+  /* Push the pins clear of the smaller circle without replacing their SVG
+     translate/scale transforms on the inner groups. */
+  .gis-pin-shift--left {
+    transform: translateX(-60px);
+  }
+  .gis-pin-shift--right {
+    transform: translateX(60px);
+  }
   .gis-title {
-    left: 17%;
-    top: 2%;
+    left: 3%;
+    top: 3%;
     font-size: 15px;
   }
   .gis-coord {
-    font-size: 8px;
+    font-size: 7px;
   }
   .gis-coord--top {
-    top: 2%;
-    right: 17%;
+    top: 3%;
+    right: 1%;
   }
   .gis-coord--bottom {
-    bottom: 2%;
-    left: 17%;
+    bottom: 3%;
+    left: 3%;
   }
   .gis-scale {
-    bottom: 2%;
-    right: 17%;
-    width: 54px;
+    bottom: 3%;
+    right: 3%;
+    width: 44px;
     height: 5px;
   }
   .gis-hud {
@@ -1547,22 +1556,36 @@ body.page-is-scrolling .nav-touch-solid {
     height: 20px;
   }
   .gis-hud--pin {
-    left: 17%;
-    top: 17%;
+    left: 2%;
+    top: 12%;
   }
   .gis-hud--layers {
-    right: 17%;
-    top: 11%;
+    right: 2%;
+    top: 8%;
   }
   .gis-hud--compass {
-    right: 17%;
-    bottom: 15%;
+    right: 2%;
+    bottom: 10%;
   }
   .gis-scan-band {
     display: none;
   }
   .gis-layer {
     animation-duration: 8s;
+  }
+}
+
+/* The compact circle keeps the same top offset on small phones, but the larger
+   phone/tablet typography lifts it slightly; follow that with the cutout. */
+@media (max-width: 639px) {
+  .gis-stage {
+    --gis-hole-y: 50%;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 639px) {
+  .gis-stage {
+    --gis-hole-y: 53%;
   }
 }
 

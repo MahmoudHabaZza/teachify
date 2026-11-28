@@ -312,25 +312,30 @@ function GisBackdrop() {
               <path d="M 960 493 v -12 M 960 547 v 12 M 933 520 h -12 M 987 520 h 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </g>
 
-            {/* Two raised location pins, one on each side */}
-            <ellipse className="gis-pin-shadow" cx="300" cy="350" rx="22" ry="9" />
-            <g transform="translate(300 255) scale(0.9)">
-              <g className="gis-pin">
-                <path
-                  className="gis-pin-body"
-                  d="M 0 -52 C -28 -52 -50 -30 -50 -2 C -50 30 0 70 0 70 C 0 70 50 30 50 -2 C 50 -30 28 -52 0 -52 Z"
-                />
-                <circle className="gis-pin-hole" cx="0" cy="-2" r="16" />
+            {/* Two raised location pins, one on each side. The wrappers let
+                mobile push them outward without replacing the SVG transforms. */}
+            <g className="gis-pin-shift gis-pin-shift--left">
+              <ellipse className="gis-pin-shadow" cx="300" cy="350" rx="22" ry="9" />
+              <g transform="translate(300 255) scale(0.9)">
+                <g className="gis-pin">
+                  <path
+                    className="gis-pin-body"
+                    d="M 0 -52 C -28 -52 -50 -30 -50 -2 C -50 30 0 70 0 70 C 0 70 50 30 50 -2 C 50 -30 28 -52 0 -52 Z"
+                  />
+                  <circle className="gis-pin-hole" cx="0" cy="-2" r="16" />
+                </g>
               </g>
             </g>
-            <ellipse className="gis-pin-shadow gis-pin-shadow--right" cx="900" cy="350" rx="22" ry="9" />
-            <g transform="translate(900 255) scale(0.9)">
-              <g className="gis-pin gis-pin--right">
-                <path
-                  className="gis-pin-body"
-                  d="M 0 -52 C -28 -52 -50 -30 -50 -2 C -50 30 0 70 0 70 C 0 70 50 30 50 -2 C 50 -30 28 -52 0 -52 Z"
-                />
-                <circle className="gis-pin-hole" cx="0" cy="-2" r="16" />
+            <g className="gis-pin-shift gis-pin-shift--right">
+              <ellipse className="gis-pin-shadow gis-pin-shadow--right" cx="900" cy="350" rx="22" ry="9" />
+              <g transform="translate(900 255) scale(0.9)">
+                <g className="gis-pin gis-pin--right">
+                  <path
+                    className="gis-pin-body"
+                    d="M 0 -52 C -28 -52 -50 -30 -50 -2 C -50 30 0 70 0 70 C 0 70 50 30 50 -2 C 50 -30 28 -52 0 -52 Z"
+                  />
+                  <circle className="gis-pin-hole" cx="0" cy="-2" r="16" />
+                </g>
               </g>
             </g>
           </svg>
@@ -601,8 +606,8 @@ export function HeroSection({
           </p>
         )}
 
-        {/* ── Profile circle wrapper: 340×340 ── */}
-          <div className="home-enter-pop-soft relative mx-auto mt-4 h-[340px] w-[340px] max-w-full sm:mt-6" style={{ animationDelay: "0.25s" }}>
+        {/* ── Profile circle: compact on phones/tablets, 340×340 on desktop ── */}
+          <div className="home-enter-pop-soft relative mx-auto mt-[84px] h-[240px] w-[240px] max-w-full sm:mt-6 lg:h-[340px] lg:w-[340px]" style={{ animationDelay: "0.25s" }}>
           {/* Profile image */}
           <div className="hero-avatar-ring absolute inset-0 overflow-hidden rounded-full border-4 border-[color:var(--brand-secondary)] shadow-2xl">
             <HeroTeacherPhoto
@@ -613,7 +618,7 @@ export function HeroSection({
           </div>
 
           {/* ── Desktop orbiting icons ── */}
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
           {/* ── Icon 1: الهدايا — 15° ── */}
           {icons?.gifts?.visible !== false && (
           <div
