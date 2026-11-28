@@ -6,7 +6,7 @@ export interface CoursesPageDesignMeta {
   description: string;
 }
 
-export const COURSES_PAGE_DESIGNS: CoursesPageDesignMeta[] = [
+export const COURSES_PAGE_DESIGNS = [
   {
     id: "classic",
     name: "التصميم الكلاسيكي",
@@ -19,7 +19,7 @@ export const COURSES_PAGE_DESIGNS: CoursesPageDesignMeta[] = [
     description:
       "بدون قسم العنوان العلوي، مع عرض فلاتر التصفية أفقياً أعلى قائمة الكورسات لتجربة أسرع وأكثر تركيزاً.",
   },
-];
+] as const satisfies readonly CoursesPageDesignMeta[];
 
 export interface CoursesPageSettings {
   design: CoursesPageDesignId;
