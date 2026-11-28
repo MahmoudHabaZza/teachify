@@ -1114,7 +1114,7 @@ body.page-is-scrolling .nav-touch-solid {
   display: grid;
   place-items: center;
   --gis-hole-r: clamp(150px, 18vw, 205px);
-  --gis-hole-y: 56.3%;
+  --gis-hole-y: 57.8%;
   /* Mask the stage, not the animated scene: the hole stays locked to the
      portrait at every viewport size while the map sways underneath it. */
   -webkit-mask-image: radial-gradient(
