@@ -120,6 +120,7 @@ use App\Http\Controllers\Api\v1\Public\PublicEnrollmentCheckController;
 use App\Http\Controllers\Api\v1\Public\PublicInstructorController;
 use App\Http\Controllers\Api\v1\PublicAboutController;
 use App\Http\Controllers\Api\v1\PublicCommunitySectionController;
+use App\Http\Controllers\Api\v1\PublicCoursesPageController;
 use App\Http\Controllers\Api\v1\PublicEducationalStageController;
 use App\Http\Controllers\Api\v1\PublicFooterController;
 use App\Http\Controllers\Api\v1\PublicHeroController;
@@ -455,6 +456,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/public/hero', [PublicHeroController::class, 'index']);
     Route::get('/public/why-choose-us', [PublicWhyChooseUsController::class, 'index']);
     Route::get('/public/community-section', [PublicCommunitySectionController::class, 'index']);
+    Route::get('/public/courses-page', [PublicCoursesPageController::class, 'index']);
     Route::get('/public/about', [PublicAboutController::class, 'index']);
     Route::get('/public/legal', [PublicLegalController::class, 'index']);
     Route::get('/public/footer', [PublicFooterController::class, 'index']);
