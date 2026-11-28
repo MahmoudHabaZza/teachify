@@ -34,7 +34,9 @@ function SettingsPage() {
   if (isLoading) return <AppLoadingState />;
   if (isError) return <AppErrorState onRetry={() => refetch()} />;
 
-  const groups = Object.keys(formState);
+  // The blog design has its own visual editor (/teacher/settings/blog-design),
+  // so keep its raw `design` key out of this generic key/value editor.
+  const groups = Object.keys(formState).filter((group) => group !== "blog");
 
   return (
     <AppPage maxWidth="xl">

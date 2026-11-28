@@ -461,6 +461,15 @@ export function WorkspaceLeftSidebar() {
                   onClick={() => handleNavigate(routes.dashboardBlog)}
                 />
               )}
+              {blogEnabled && (
+                <StudioSidebarItem
+                  icon={<Layout className="h-4 w-4" />}
+                  label="تصميم صفحة المدونة"
+                  active={pathname.startsWith(routes.dashboardBlogDesign)}
+                  collapsed={leftSidebarCollapsed}
+                  onClick={() => handleNavigate(routes.dashboardBlogDesign)}
+                />
+              )}
               <StudioSidebarItem
                 icon={<Info className="h-4 w-4" />}
                 label="صفحة من نحن"

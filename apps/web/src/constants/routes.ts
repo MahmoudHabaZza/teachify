@@ -17,6 +17,7 @@ export const routes = {
   dashboardStudents: "/teacher/students",
   dashboardContent: "/teacher/content",
   dashboardBlog: "/teacher/blog",
+  dashboardBlogDesign: "/teacher/settings/blog-design",
   dashboardServices: "/teacher/services",
   // Teacher SEO & Content Studio — under /teacher/seo/
   seoStudio: "/teacher/seo",

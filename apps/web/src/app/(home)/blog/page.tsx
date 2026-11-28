@@ -220,6 +220,7 @@ export default async function BlogPage({ searchParams }: Props) {
   if (!response) notFound();
 
   const posts = response.data;
+  const showHero = response.design !== "compact";
   const showFeatured = currentPage === 1 && !search && !category && posts.length > 0;
   const featured = showFeatured ? posts[0] : null;
   const gridPosts = featured ? posts.slice(1) : posts;
@@ -241,7 +242,8 @@ export default async function BlogPage({ searchParams }: Props) {
   return (
     <div className="min-h-screen bg-background pb-8 text-foreground sm:pb-10" dir="rtl">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-5 lg:px-6">
-        {/* ── Compact Hero ─────────────────────────────────── */}
+        {/* ── Compact Hero — hidden in the "compact" design ── */}
+        {showHero && (
         <BlogListingReveal>
           <header className="relative mt-3 overflow-hidden rounded-xl border border-border/70 bg-card sm:mt-4">
             <div className="grid lg:grid-cols-[1.08fr_.92fr]">
@@ -339,9 +341,10 @@ export default async function BlogPage({ searchParams }: Props) {
             </div>
           </header>
         </BlogListingReveal>
+        )}
 
         {/* ── Ticker ───────────────────────────────────────── */}
-        <div className={`${styles.ticker} mt-2.5 overflow-hidden rounded-lg border border-border/60 bg-card py-2`} aria-hidden="true">
+        <div className={`${styles.ticker} ${showHero ? "mt-2.5" : "mt-4 sm:mt-5"} overflow-hidden rounded-lg border border-border/60 bg-card py-2`} aria-hidden="true">
           <div className={`${styles.tickerTrack} items-center gap-6 whitespace-nowrap`}>
             {Array.from({ length: 2 }).map((_, group) => (
               <div key={group} className="flex items-center gap-6">
