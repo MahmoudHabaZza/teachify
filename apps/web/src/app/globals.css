@@ -934,14 +934,68 @@ html[data-tenant-font="true"] .public-display-font {
   .hero-bg-orb {
     opacity: var(--orb-opacity, 0.12) !important;
   }
-  .gis-grid {
-    opacity: 0.09;
+  .gis-scene {
+    width: 100vw;
+    height: clamp(460px, 76vh, 640px);
   }
-  .gis-frame {
-    opacity: 0.2;
+  .gis-map-wrap {
+    top: 56%;
+    width: min(175vw, 640px);
+    height: clamp(300px, 78vw, 400px);
   }
-  .gis-contours {
-    animation-duration: 36s;
+  .gis-map {
+    border-radius: 14px;
+    box-shadow:
+      0 8px 0 color-mix(in srgb, var(--brand-secondary) 22%, transparent),
+      0 16px 0 color-mix(in srgb, var(--brand-secondary) 13%, transparent),
+      0 28px 38px -18px rgb(18 24 32 / 35%);
+    opacity: 0.72;
+  }
+  .gis-title {
+    left: 5%;
+    top: 6%;
+    font-size: 16px;
+  }
+  .gis-coord {
+    font-size: 8px;
+  }
+  .gis-coord--top {
+    top: 3%;
+    right: 4%;
+  }
+  .gis-coord--bottom {
+    bottom: 3%;
+    left: 4%;
+  }
+  .gis-scale {
+    bottom: 3%;
+    right: 4%;
+    width: 54px;
+    height: 5px;
+  }
+  .gis-hud {
+    gap: 4px;
+    padding: 4px 7px 4px 4px;
+    font-size: 9px;
+  }
+  .gis-hud__icon {
+    width: 20px;
+    height: 20px;
+  }
+  .gis-hud--pin {
+    left: 2%;
+    top: 22%;
+  }
+  .gis-hud--layers {
+    right: 2%;
+    top: 16%;
+  }
+  .gis-hud--compass {
+    right: 4%;
+    bottom: 20%;
+  }
+  .gis-scan {
+    display: none;
   }
 }
 
@@ -964,8 +1018,13 @@ html[data-tenant-font="true"] .public-display-font {
     will-change: auto !important;
   }
 
-  .gis-contours {
+  .gis-scene,
+  .gis-hud {
     will-change: auto;
+  }
+
+  .gis-scan {
+    display: none;
   }
 
   .glass-touch-solid {
@@ -983,10 +1042,12 @@ html[data-tenant-font="true"] .public-display-font {
 /* ───────── Pause animations while scrolling or when off-screen ───────── */
 .hero-anim-paused .hero-bg-orb,
 body.page-is-scrolling .hero-bg-orb,
-.hero-anim-paused .gis-contours,
-.hero-anim-paused .gis-crosshair,
-body.page-is-scrolling .gis-contours,
-body.page-is-scrolling .gis-crosshair {
+.hero-anim-paused .gis-scene,
+.hero-anim-paused .gis-scan,
+.hero-anim-paused .gis-hud,
+body.page-is-scrolling .gis-scene,
+body.page-is-scrolling .gis-scan,
+body.page-is-scrolling .gis-hud {
   animation-play-state: paused !important;
 }
 
@@ -1090,104 +1151,153 @@ body.page-is-scrolling .nav-touch-solid {
   75% { transform: translate(-15px, -10px) scale(1.03); opacity: calc(var(--orb-opacity, 0.15) - 0.03); }
 }
 
-/* — Hero GIS backdrop: a quiet survey sheet, no filters or heavy gradients — */
+/* — Hero GIS backdrop: one lightweight isometric map scene —
+   Everything is static geometry plus transform/opacity animation. No filters,
+   no conic gradients, no per-frame repaint of large surfaces. */
 .gis-backdrop {
   pointer-events: none;
   color: var(--brand-secondary);
+  perspective: 1200px;
+  perspective-origin: 50% 45%;
 }
 
-.gis-grid {
+.gis-stage {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(to right, currentColor 1px, transparent 1px),
-    linear-gradient(to bottom, currentColor 1px, transparent 1px);
-  background-size: clamp(42px, 5vw, 68px) clamp(42px, 5vw, 68px);
-  opacity: 0.07;
+  display: grid;
+  place-items: center;
 }
 
-.gis-contours {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: inherit;
-  animation: gis-contour-drift 26s ease-in-out infinite alternate;
+.gis-scene {
+  position: relative;
+  width: min(1040px, 96vw);
+  height: clamp(430px, 72vh, 640px);
+  animation: gis-scene-float 16s ease-in-out infinite alternate;
   will-change: transform;
 }
 
-.gis-frame {
+.gis-map-wrap {
   position: absolute;
-  inset: clamp(14px, 3vw, 34px);
-  border: 1px solid currentColor;
-  opacity: 0.15;
-}
-
-.gis-frame::before,
-.gis-frame::after {
-  content: "";
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  border-color: currentColor;
-  opacity: 0.7;
-}
-
-.gis-frame::before {
-  top: -1px;
-  right: -1px;
-  border-top: 2px solid;
-  border-right: 2px solid;
-}
-
-.gis-frame::after {
-  bottom: -1px;
-  left: -1px;
-  border-bottom: 2px solid;
-  border-left: 2px solid;
-}
-
-.gis-crosshair {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 1px solid currentColor;
-  border-radius: 9999px;
-  animation: gis-crosshair-breathe 4.5s ease-in-out infinite alternate;
-}
-
-.gis-crosshair::before,
-.gis-crosshair::after {
-  content: "";
-  position: absolute;
-  background: currentColor;
-}
-
-.gis-crosshair::before {
   left: 50%;
-  top: -7px;
-  width: 1px;
-  height: 23px;
-  transform: translateX(-50%);
+  top: 57%;
+  width: min(150vw, 980px);
+  height: clamp(320px, 50vw, 560px);
+  transform: translate(-50%, -50%);
+  transform-style: preserve-3d;
 }
 
-.gis-crosshair::after {
-  top: 50%;
-  left: -7px;
-  width: 23px;
-  height: 1px;
-  transform: translateY(-50%);
+.gis-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--brand-secondary) 32%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--brand-secondary) 8%, #f7f4ef);
+  box-shadow:
+    0 10px 0 color-mix(in srgb, var(--brand-secondary) 22%, transparent),
+    0 20px 0 color-mix(in srgb, var(--brand-secondary) 13%, transparent),
+    0 34px 52px -20px rgb(18 24 32 / 38%);
+  transform: rotateX(57deg) rotateZ(-28deg);
+  transform-style: preserve-3d;
+  opacity: 0.82;
 }
 
-.gis-crosshair--a {
-  left: 15%;
-  top: 38%;
+.dark .gis-map {
+  border-color: color-mix(in srgb, var(--brand-secondary) 28%, transparent);
+  background: color-mix(in srgb, var(--brand-secondary) 10%, #15181d);
 }
 
-.gis-crosshair--b {
-  right: 17%;
-  top: 60%;
-  animation-delay: 1.4s;
+.gis-map-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gis-map-base {
+  fill: color-mix(in srgb, var(--brand-secondary) 12%, #fbfaf7);
+}
+
+.dark .gis-map-base {
+  fill: color-mix(in srgb, var(--brand-secondary) 12%, #171a1f);
+}
+
+.gis-terrain {
+  fill: color-mix(in srgb, var(--brand-secondary) 14%, transparent);
+}
+
+.gis-terrain--alt {
+  fill: color-mix(in srgb, var(--brand-primary) 9%, transparent);
+}
+
+.gis-contour-lines {
+  stroke: color-mix(in srgb, var(--brand-secondary) 52%, transparent);
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+
+.gis-water {
+  fill: none;
+  stroke: color-mix(in srgb, var(--brand-primary) 38%, transparent);
+  stroke-width: 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.gis-road {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.gis-road--major {
+  stroke: color-mix(in srgb, #ffffff 82%, var(--brand-primary));
+  stroke-width: 7;
+  opacity: 0.75;
+}
+
+.dark .gis-road--major {
+  stroke: color-mix(in srgb, var(--brand-secondary) 55%, #ffffff);
+  opacity: 0.5;
+}
+
+.gis-road--minor {
+  stroke: color-mix(in srgb, var(--brand-secondary) 45%, #ffffff);
+  stroke-width: 3;
+  opacity: 0.65;
+}
+
+.dark .gis-road--minor {
+  stroke: color-mix(in srgb, var(--brand-secondary) 60%, #ffffff);
+  opacity: 0.45;
+}
+
+.gis-scan {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 34%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--brand-primary) 20%, transparent),
+    transparent
+  );
+  opacity: 0.5;
+  transform: translateY(-120%);
+  animation: gis-scan 11s linear infinite;
+}
+
+.gis-title {
+  position: absolute;
+  left: 4%;
+  top: 8%;
+  font-size: clamp(18px, 2.4vw, 28px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--brand-primary);
+  opacity: 0.65;
 }
 
 .gis-coord {
@@ -1195,38 +1305,112 @@ body.page-is-scrolling .nav-touch-solid {
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
   font-size: clamp(8px, 0.9vw, 11px);
   letter-spacing: 0.08em;
-  opacity: 0.45;
+  opacity: 0.55;
   white-space: nowrap;
 }
 
 .gis-coord--top {
-  top: clamp(22px, 4vh, 40px);
-  right: clamp(22px, 4vw, 46px);
+  top: 5%;
+  right: 3%;
 }
 
 .gis-coord--bottom {
-  bottom: clamp(22px, 4vh, 40px);
-  left: clamp(22px, 4vw, 46px);
+  bottom: 5%;
+  left: 3%;
 }
 
 .gis-scale {
   position: absolute;
-  bottom: clamp(22px, 4vh, 40px);
-  right: clamp(22px, 4vw, 46px);
+  bottom: 5%;
+  right: 3%;
   width: 72px;
   height: 6px;
   border: 1px solid currentColor;
-  opacity: 0.35;
+  opacity: 0.45;
 }
 
-@keyframes gis-contour-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(10px, -7px, 0); }
+.gis-scale::after {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: currentColor;
+  opacity: 0.5;
 }
 
-@keyframes gis-crosshair-breathe {
-  from { opacity: 0.35; }
-  to { opacity: 0.7; }
+.gis-hud {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px 5px 5px;
+  border: 1px solid color-mix(in srgb, var(--brand-secondary) 22%, transparent);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: 0 10px 24px -14px rgb(15 23 32 / 55%);
+  color: var(--brand-secondary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.dark .gis-hud {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(22 25 30 / 82%);
+}
+
+.gis-hud__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: var(--brand-primary-contrast);
+}
+
+.gis-hud--layers .gis-hud__icon {
+  background: var(--brand-secondary);
+  color: var(--brand-secondary-contrast);
+}
+
+.gis-hud--compass .gis-hud__icon {
+  background: color-mix(in srgb, var(--brand-primary) 16%, transparent);
+  color: var(--brand-primary);
+}
+
+.gis-hud__label {
+  line-height: 1;
+}
+
+.gis-hud--pin {
+  left: 6%;
+  top: 28%;
+  animation: gis-hud-float 6s ease-in-out infinite alternate;
+}
+
+.gis-hud--layers {
+  right: 6%;
+  top: 20%;
+  animation: gis-hud-float 7s ease-in-out infinite alternate-reverse;
+}
+
+.gis-hud--compass {
+  right: 9%;
+  bottom: 24%;
+}
+
+@keyframes gis-scene-float {
+  from { transform: translate3d(0, -4px, 0); }
+  to { transform: translate3d(0, 8px, 0); }
+}
+
+@keyframes gis-scan {
+  from { transform: translateY(-120%); }
+  to { transform: translateY(340%); }
+}
+
+@keyframes gis-hud-float {
+  from { transform: translate3d(0, -3px, 0); }
+  to { transform: translate3d(0, 4px, 0); }
 }
 
 /* Render the hero in its final state on the first paint. */
@@ -1451,8 +1635,9 @@ body.page-is-scrolling .nav-touch-solid {
   .home-icon-swap,
   .home-menu-pop,
   .hero-bg-orb,
-  .gis-contours,
-  .gis-crosshair {
+  .gis-scene,
+  .gis-scan,
+  .gis-hud {
     animation: none !important;
   }
   .wcu-anim-rise,
