@@ -57,6 +57,7 @@ export const routes = {
   publicTerms: "/terms",
   // Student control panel (learner dashboard) — under /student/
   studentDashboard: "/student/dashboard",
+  studentSettings: "/student/settings",
   // Student community — under /community
   community: "/community",
   communityThread: "/community/threads",

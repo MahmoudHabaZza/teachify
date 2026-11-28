@@ -145,6 +145,7 @@ use App\Http\Controllers\Api\v1\StudentController;
 use App\Http\Controllers\Api\v1\StudentCourseController;
 use App\Http\Controllers\Api\v1\StudentDashboardController;
 use App\Http\Controllers\Api\v1\StudentProfileController;
+use App\Http\Controllers\Api\v1\StudentSettingsController;
 use App\Http\Controllers\Api\v1\TeacherDashboardController;
 use App\Http\Controllers\Api\v1\Tenant\EducationFeaturesController;
 use App\Http\Controllers\Api\v1\Tenant\EducationalStageController;
@@ -560,6 +561,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/student/profile', [StudentProfileController::class, 'profile']);
         Route::put('/student/profile', [StudentProfileController::class, 'updateProfile']);
         Route::post('/student/profile/avatar', [StudentProfileController::class, 'updateAvatar']);
+        Route::get('/student/settings', [StudentSettingsController::class, 'show']);
+        Route::put('/student/settings', [StudentSettingsController::class, 'update']);
 
         // Teacher payment gateway settings
         Route::get('/teacher/payment-gateway', [PaymentGatewayController::class, 'show']);
