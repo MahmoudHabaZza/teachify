@@ -431,7 +431,7 @@ function CorePanel({ isDark, ink, muted }: { isDark: boolean; ink: string; muted
       </svg>
 
       {/* ring core */}
-      <div className="absolute left-1/2 top-1/2 w-[44%] -translate-x-1/2 -translate-y-1/2">
+      <div className="absolute start-1/2 top-1/2 w-[44%] -translate-x-1/2 -translate-y-1/2">
         <MasteryRing delay="0.28s" />
       </div>
 

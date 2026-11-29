@@ -639,7 +639,7 @@ function StudioShell() {
             className="relative w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-primary/20 active:bg-primary/30"
             onMouseDown={() => setIsResizingLeft(true)}
           >
-            <div className="absolute inset-y-0 -left-1 -right-1" />
+            <div className="absolute inset-y-0 -start-1 -end-1" />
           </div>
         )}
 
@@ -659,7 +659,7 @@ function StudioShell() {
             className="relative w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-primary/20 active:bg-primary/30"
             onMouseDown={() => setIsResizingRight(true)}
           >
-            <div className="absolute inset-y-0 -left-1 -right-1" />
+            <div className="absolute inset-y-0 -start-1 -end-1" />
           </div>
         )}
 

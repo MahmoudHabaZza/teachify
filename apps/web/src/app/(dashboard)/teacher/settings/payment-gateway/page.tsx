@@ -204,7 +204,7 @@ function GatewayCard({ provider, settings }: GatewayCardProps) {
 
         <div className="flex justify-end">
           <AppButton onClick={handleSave} loading={updateSettings.isPending}>
-            <Save className="ml-1 h-4 w-4" /> حفظ إعدادات {title}
+            <Save className="ms-1 h-4 w-4" /> حفظ إعدادات {title}
           </AppButton>
         </div>
       </AppCardContent>

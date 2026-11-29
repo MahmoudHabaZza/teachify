@@ -101,7 +101,7 @@ function SparkLine() {
 const CourseCard = memo(function CourseCard() {
   return (
     <FloatingWidget
-      className="top-[5%] right-[5%] w-56"
+      className="top-[5%] end-[5%] w-56"
       index={0}
       floatAmplitude={8}
       floatDuration={6}
@@ -137,7 +137,7 @@ const CourseCard = memo(function CourseCard() {
 const AnalyticsCard = memo(function AnalyticsCard() {
   return (
     <FloatingWidget
-      className="top-[2%] left-[5%] w-48"
+      className="top-[2%] start-[5%] w-48"
       index={1}
       floatAmplitude={10}
       floatDuration={7}
@@ -158,7 +158,7 @@ const AnalyticsCard = memo(function AnalyticsCard() {
 const StudentCard = memo(function StudentCard() {
   return (
     <FloatingWidget
-      className="bottom-[15%] right-[3%] w-44"
+      className="bottom-[15%] end-[3%] w-44"
       index={2}
       floatAmplitude={7}
       floatDuration={5.5}
@@ -188,7 +188,7 @@ const StudentCard = memo(function StudentCard() {
 const CertificateCard = memo(function CertificateCard() {
   return (
     <FloatingWidget
-      className="bottom-[25%] left-[8%] w-44"
+      className="bottom-[25%] start-[8%] w-44"
       index={3}
       floatAmplitude={9}
       floatDuration={6.5}
@@ -217,7 +217,7 @@ const CertificateCard = memo(function CertificateCard() {
 const VideoCard = memo(function VideoCard() {
   return (
     <FloatingWidget
-      className="bottom-[5%] left-[30%] w-40"
+      className="bottom-[5%] start-[30%] w-40"
       index={4}
       floatAmplitude={6}
       floatDuration={5}
@@ -240,7 +240,7 @@ const VideoCard = memo(function VideoCard() {
 const DashboardCard = memo(function DashboardCard() {
   return (
     <FloatingWidget
-      className="bottom-[38%] right-[28%] w-52"
+      className="bottom-[38%] end-[28%] w-52"
       index={5}
       floatAmplitude={5}
       floatDuration={8}

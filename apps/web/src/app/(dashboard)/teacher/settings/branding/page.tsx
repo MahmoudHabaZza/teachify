@@ -457,7 +457,7 @@ function BrandingForm({ initial }: { initial: SiteSettings }) {
       {/* Actions */}
       <div className="flex justify-end">
           <AppButton onClick={handleSave} loading={updatePlatform.isPending} disabled={!canSave}>
-           <Save className="h-4 w-4 ml-1" /> حفظ الشعار والاسم والألوان
+           <Save className="h-4 w-4 ms-1" /> حفظ الشعار والاسم والألوان
          </AppButton>
       </div>
     </div>

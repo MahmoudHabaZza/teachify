@@ -168,7 +168,7 @@ function ContentTab({
                   <Trash2 className="h-4 w-4" />
                 </AppButton>
               </div>
-              <div className="mt-3 space-y-2 pl-6">
+              <div className="mt-3 space-y-2 ps-6">
                 {group.links.map((link, lIndex) => (
                   <div key={lIndex} className="flex items-center gap-2">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-primary/10 text-[10px] font-bold text-primary">
@@ -361,7 +361,7 @@ function FooterDraftEditor({ initial }: { initial: FooterSettings }) {
               </span>
             )}
             <AppButton onClick={onSave} loading={saving}>
-              <Save className="ml-1.5 h-4 w-4" /> حفظ محتوى الفوتر
+              <Save className="ms-1.5 h-4 w-4" /> حفظ محتوى الفوتر
             </AppButton>
           </>
         }
@@ -372,7 +372,7 @@ function FooterDraftEditor({ initial }: { initial: FooterSettings }) {
         <AppTabs defaultValue="content">
           <AppTabsList>
             <AppTabsTrigger value="content">
-              <LinkIcon className="ml-1 h-3.5 w-3.5" /> المحتوى والروابط
+              <LinkIcon className="ms-1 h-3.5 w-3.5" /> المحتوى والروابط
             </AppTabsTrigger>
             <AppTabsTrigger value="contact">بيانات التواصل</AppTabsTrigger>
             <AppTabsTrigger value="socials">السوشيال ميديا</AppTabsTrigger>

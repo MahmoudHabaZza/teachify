@@ -617,12 +617,12 @@ function AboutEditor({ initial }: { initial: AboutSettings }) {
       <AppTabs defaultValue="hero">
         <AppTabsList>
           <AppTabsTrigger value="hero">
-            <Sparkles className="ml-1 h-3.5 w-3.5" /> المقدمة والأرقام
+            <Sparkles className="ms-1 h-3.5 w-3.5" /> المقدمة والأرقام
           </AppTabsTrigger>
           <AppTabsTrigger value="story">القصة والرحلة</AppTabsTrigger>
           <AppTabsTrigger value="values">القيم والاقتباس</AppTabsTrigger>
           <AppTabsTrigger value="location">
-            <MapPin className="ml-1 h-3.5 w-3.5" /> الموقع والتواصل
+            <MapPin className="ms-1 h-3.5 w-3.5" /> الموقع والتواصل
           </AppTabsTrigger>
         </AppTabsList>
 
@@ -642,7 +642,7 @@ function AboutEditor({ initial }: { initial: AboutSettings }) {
 
       <div className="mt-6 flex justify-end border-t border-border pt-6">
         <AppButton onClick={() => updateAbout.mutate(draft)} loading={updateAbout.isPending}>
-          <Save className="h-4 w-4 ml-1" /> حفظ محتوى صفحة من نحن
+          <Save className="h-4 w-4 ms-1" /> حفظ محتوى صفحة من نحن
         </AppButton>
       </div>
     </AppPage>

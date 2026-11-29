@@ -26,7 +26,7 @@ export function WhatsAppFloatButton() {
   if (!cleanNumber) return null;
 
   return (
-    <div dir="rtl" className={cn("fixed bottom-5 left-5 z-[70]")}>
+    <div dir="rtl" className={cn("fixed bottom-5 start-5 z-[70]")}>
       <div className="relative flex items-center">
         {/* Pulsing halo */}
         <span
@@ -40,7 +40,7 @@ export function WhatsAppFloatButton() {
         {/* Hover tooltip */}
         <div
           className={cn(
-            "pointer-events-none absolute left-full ml-4 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-xl transition-all duration-300",
+            "pointer-events-none absolute start-full ms-4 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-xl transition-all duration-300",
             showTooltip
               ? "translate-x-0 opacity-100"
               : "-translate-x-1.5 opacity-0",
@@ -52,7 +52,7 @@ export function WhatsAppFloatButton() {
         >
           تواصل معنا عبر واتساب
           <span
-            className="absolute right-full top-1/2 -translate-y-1/2 border-8 border-transparent"
+            className="absolute end-full top-1/2 -translate-y-1/2 border-8 border-transparent"
             style={{ borderRightColor: WHATSAPP_DARK }}
           />
         </div>

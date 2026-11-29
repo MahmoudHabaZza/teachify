@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
@@ -56,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ogType: "article",
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 
@@ -100,11 +101,11 @@ function RelatedArticleCard({ post }: { post: BlogPost }) {
         )}
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
         {post.category && (
-          <span className="absolute right-3 top-3 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+          <span className="absolute end-3 top-3 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
             {post.category}
           </span>
         )}
-        <span className="absolute bottom-3 left-3 flex h-9 w-9 translate-y-1 items-center justify-center rounded-full bg-white/95 text-[var(--brand-primary)] opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+        <span className="absolute bottom-3 start-3 flex h-9 w-9 translate-y-1 items-center justify-center rounded-full bg-white/95 text-[var(--brand-primary)] opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
           <ArrowUpLeft className="h-4 w-4" />
         </span>
       </Link>
@@ -379,7 +380,7 @@ export default async function BlogArticlePage({ params }: Props) {
                 <div className="relative overflow-hidden border-t border-border/70 bg-muted/25 px-5 py-5 sm:px-9 sm:py-6">
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full"
+                    className="pointer-events-none absolute -start-10 -top-16 h-40 w-40 rounded-full"
                     style={{
                       background:
                         "radial-gradient(circle, color-mix(in srgb, var(--brand-secondary) 18%, transparent), transparent 70%)",
@@ -424,7 +425,7 @@ export default async function BlogArticlePage({ params }: Props) {
                     href={`/blog/${previousPost.slug}`}
                     className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--brand-primary)]/40 hover:shadow-md"
                   >
-                    <span className="absolute inset-y-0 right-0 w-1 bg-[var(--brand-primary)]/25 transition-colors group-hover:bg-[var(--brand-primary)]" />
+                    <span className="absolute inset-y-0 end-0 w-1 bg-[var(--brand-primary)]/25 transition-colors group-hover:bg-[var(--brand-primary)]" />
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
                       <ArrowLeft className="h-3 w-3" />
                       المقال الأحدث
@@ -445,7 +446,7 @@ export default async function BlogArticlePage({ params }: Props) {
                     href={`/blog/${nextPost.slug}`}
                     className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--brand-secondary)]/45 hover:shadow-md"
                   >
-                    <span className="absolute inset-y-0 right-0 w-1 bg-[var(--brand-secondary)]/40 transition-colors group-hover:bg-[var(--brand-secondary)]" />
+                    <span className="absolute inset-y-0 end-0 w-1 bg-[var(--brand-secondary)]/40 transition-colors group-hover:bg-[var(--brand-secondary)]" />
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
                       المقال السابق
                       <ArrowLeft className="h-3 w-3 rotate-180" />
@@ -471,7 +472,7 @@ export default async function BlogArticlePage({ params }: Props) {
                 >
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -left-16 -top-24 -z-10 h-56 w-56 rounded-full border border-[var(--brand-primary)]/10"
+                    className="pointer-events-none absolute -start-16 -top-24 -z-10 h-56 w-56 rounded-full border border-[var(--brand-primary)]/10"
                   />
                   <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
                     <div>
@@ -522,8 +523,8 @@ export default async function BlogArticlePage({ params }: Props) {
                     maskImage: "radial-gradient(ellipse at 80% 20%, black, transparent 70%)",
                   }}
                 />
-                <span className="pointer-events-none absolute -left-10 -top-16 h-48 w-48 rounded-full border border-white/15" />
-                <span className="pointer-events-none absolute -bottom-16 left-24 h-40 w-40 rounded-full border border-white/10" />
+                <span className="pointer-events-none absolute -start-10 -top-16 h-48 w-48 rounded-full border border-white/15" />
+                <span className="pointer-events-none absolute -bottom-16 start-24 h-40 w-40 rounded-full border border-white/10" />
                 <div className="relative grid gap-5 sm:grid-cols-[1fr_auto] sm:items-center">
                   <div>
                     <p className="inline-flex items-center gap-2 text-[10px] font-extrabold tracking-wide text-white/80">

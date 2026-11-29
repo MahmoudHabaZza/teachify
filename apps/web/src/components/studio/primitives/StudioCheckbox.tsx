@@ -47,7 +47,7 @@ const StudioCheckbox = forwardRef<HTMLInputElement, StudioCheckboxProps>(
           )}
         </label>
         {error && (
-          <p role="alert" className="text-xs text-studio-danger mr-8">
+          <p role="alert" className="text-xs text-studio-danger me-8">
             {error}
           </p>
         )}

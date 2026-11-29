@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { translateUiText } from "@/i18n/translate";
 import { getRequestOrigin, canonicalUrl } from "@/lib/seo/url";
 import {
   SITE_NAME,
@@ -26,33 +28,37 @@ import { SocialProofSection } from "@/features/marketing/sections/SocialProof";
 import { FinalCtaSection } from "@/features/marketing/sections/FinalCta";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const origin = await getRequestOrigin();
+  const [origin, locale] = await Promise.all([getRequestOrigin(), getLocale()]);
   const url = canonicalUrl(origin, "/");
+  const t = (value: string) => translateUiText(value, locale);
 
   return {
-    title: `${SITE_NAME} — ${SITE_NAME_AR} | منصتك التعليمية المتكاملة`,
-    description:
+    title: t(`${SITE_NAME} — ${SITE_NAME_AR} | منصتك التعليمية المتكاملة`),
+    description: t(
       "تيتشيفاي منصة تعليمية كاملة بهويتك: كورسات، امتحانات، طلاب، مدفوعات، شهادات ومجتمع — بدون أي كود، وتنطلق في أيام. احجز منصتك الآن.",
+    ),
     alternates: { canonical: url },
     openGraph: {
       type: "website",
-      locale: "ar_SA",
+      locale: locale === "ar" ? "ar_SA" : "en_US",
       siteName: SITE_NAME,
-      title: `${SITE_NAME} — منصتك التعليمية بهويتك`,
-      description:
+      title: t(`${SITE_NAME} — منصتك التعليمية بهويتك`),
+      description: t(
         "منصة تعليمية متكاملة بهويتك: كورسات، امتحانات، مدفوعات، شهادات ومجتمع. احجز منصتك الآن وابدأ ببيئة تجريبية كاملة.",
+      ),
       url,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${SITE_NAME} — منصتك التعليمية بهويتك`,
-      description: "منصة تعليمية متكاملة بهويتك. احجز منصتك الآن.",
+      title: t(`${SITE_NAME} — منصتك التعليمية بهويتك`),
+      description: t("منصة تعليمية متكاملة بهويتك. احجز منصتك الآن."),
     },
   };
 }
 
 export default async function MarketingHomePage() {
-  const origin = await getRequestOrigin();
+  const [origin, locale] = await Promise.all([getRequestOrigin(), getLocale()]);
+  const t = (value: string) => translateUiText(value, locale);
   const orgLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -60,7 +66,7 @@ export default async function MarketingHomePage() {
     name: SITE_NAME,
     alternateName: SITE_NAME_AR,
     url: origin,
-    description: SITE_TAGLINE,
+    description: t(SITE_TAGLINE),
     email: CONTACT_EMAIL,
     sameAs: [DEVELOPER_WHATSAPP],
   };
@@ -71,7 +77,7 @@ export default async function MarketingHomePage() {
     "@id": `${origin}/#website`,
     url: origin,
     name: SITE_NAME,
-    inLanguage: "ar",
+    inLanguage: locale,
     publisher: { "@id": `${origin}/#organization` },
   };
 

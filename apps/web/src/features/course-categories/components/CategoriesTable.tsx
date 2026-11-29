@@ -134,7 +134,7 @@ const CategoriesTableRow = memo(function CategoriesTableRow({
       {expanded && category.children && category.children.length > 0 && (
         <AppTableRow className="bg-muted/30">
           <AppTableCell colSpan={9} className="p-0">
-            <div className="ml-4 border-r-2 border-muted pl-4 space-y-2 py-2">
+            <div className="ms-4 border-e-2 border-muted ps-4 space-y-2 py-2">
               {category.children.map((child) => (
                 <div key={child.id} className="flex items-center gap-3 py-1">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted/50">

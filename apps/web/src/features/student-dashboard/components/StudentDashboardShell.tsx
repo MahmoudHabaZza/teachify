@@ -34,7 +34,7 @@ function StudentDashboardShell({ children }: StudentDashboardShellProps) {
           <MobileSecondaryNav />
         </div>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 md:py-10 lg:pr-28 xl:pr-32">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 md:py-10 lg:pe-28 xl:pe-32">
           {children}
         </main>
 

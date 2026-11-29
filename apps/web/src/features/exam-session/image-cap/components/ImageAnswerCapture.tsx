@@ -620,7 +620,7 @@ function DraftCard({
         )}
 
         {draft.status === "done" && (
-          <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-studio-success px-2 py-0.5 text-[10px] font-extrabold text-studio-success-foreground">
+          <span className="absolute end-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-studio-success px-2 py-0.5 text-[10px] font-extrabold text-studio-success-foreground">
             <Check className="h-3 w-3" strokeWidth={3} />
             تم الرفع
           </span>

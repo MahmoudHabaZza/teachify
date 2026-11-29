@@ -291,7 +291,7 @@ export function InstructorWorkspaceSection({ section }: { section: Section }) {
                         <Avatar name={student.name} image={student.avatar} />
                         <span className="font-medium">{student.name || "طالب"}</span>
                       </div>
-                      <span dir="ltr" className="text-sm text-studio-fg-muted md:text-right">{student.email || "—"}</span>
+                      <span dir="ltr" className="text-sm text-studio-fg-muted md:text-start">{student.email || "—"}</span>
                       <span className="text-sm">{student.courses_count} دورة</span>
                       <span className="text-xs text-studio-fg-muted">{formatDate(student.joined_at)}</span>
                     </div>

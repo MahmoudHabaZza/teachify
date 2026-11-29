@@ -60,7 +60,7 @@ export function SpotlightDesign({ settings }: { settings: CommunitySectionSettin
                 />
                 <Users
                   aria-hidden="true"
-                  className="absolute -bottom-10 -left-10 h-64 w-64 text-white/15"
+                  className="absolute -bottom-10 -start-10 h-64 w-64 text-white/15"
                   strokeWidth={1}
                 />
               </div>
@@ -78,7 +78,7 @@ export function SpotlightDesign({ settings }: { settings: CommunitySectionSettin
 
             {/* Live badge */}
             {settings.showStats && (
-              <div className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-black/35 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+              <div className="absolute end-4 top-4 inline-flex items-center gap-2 rounded-full bg-black/35 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />

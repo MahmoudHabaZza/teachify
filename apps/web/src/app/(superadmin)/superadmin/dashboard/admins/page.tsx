@@ -173,7 +173,7 @@ function PlatformAdminsPage() {
                               <option value="inactive">غير نشط</option>
                               <option value="suspended">موقوف</option>
                             </select>
-                            <AppButton variant="ghost" size="sm" className="text-destructive mr-1" onClick={() => setDeleteTarget(admin)}>
+                            <AppButton variant="ghost" size="sm" className="text-destructive me-1" onClick={() => setDeleteTarget(admin)}>
                               حذف
                             </AppButton>
                           </AppTableCell>
@@ -188,7 +188,7 @@ function PlatformAdminsPage() {
                   <span className="text-sm text-muted-foreground">
                     تم تحديد <span className="font-semibold text-foreground">{selectedIds.length}</span> مشرف
                   </span>
-                  <div className="mr-auto flex items-center gap-2">
+                  <div className="me-auto flex items-center gap-2">
                     <AppButton variant="destructive" size="sm" onClick={() => setBulkDeleteOpen(true)} loading={bulkDeleteAdmins.isPending}>
                       <Trash2 className="h-4 w-4" />
                       حذف المحددة

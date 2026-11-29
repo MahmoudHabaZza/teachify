@@ -138,7 +138,7 @@ function PlanVideoStorageTab({ videoStorage, onChange }: PlanVideoStorageTabProp
               </div>
               <p className="text-2xl font-bold tabular-nums tracking-tight">
                 {videoStorage.maximumVideoDuration}
-                <span className="text-sm font-normal text-muted-foreground mr-1">دقيقة</span>
+                <span className="text-sm font-normal text-muted-foreground me-1">دقيقة</span>
               </p>
             </div>
           </div>

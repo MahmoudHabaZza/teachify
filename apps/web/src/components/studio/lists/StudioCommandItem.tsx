@@ -37,7 +37,7 @@ export function StudioCommandItem({
       {...props}
     >
       {icon && <span className="shrink-0">{icon}</span>}
-      <div className="flex-1 text-right">
+      <div className="flex-1 text-start">
         <div className="font-medium">{label}</div>
         {description && (
           <div className="text-xs text-studio-fg-muted">{description}</div>

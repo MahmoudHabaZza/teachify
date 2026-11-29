@@ -81,7 +81,7 @@ export function BlogListingControls({
         </div>
 
         <form onSubmit={submitSearch} role="search" className="flex w-full shrink-0 items-center gap-1.5 rounded-lg border border-border/80 bg-background p-1 lg:w-[min(100%,18rem)]">
-          <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+          <Search className="me-1.5 h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
           <input
             type="search"
             name="search"

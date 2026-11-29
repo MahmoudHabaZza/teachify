@@ -54,7 +54,7 @@ export function StudioChip({
         <button
           type="button"
           onClick={onRemove}
-          className="ml-0.5 hover:opacity-70 transition-opacity"
+          className="ms-0.5 hover:opacity-70 transition-opacity"
           aria-label="إزالة"
         >
           <X className={size === "sm" ? "h-2.5 w-2.5" : "h-3 w-3"} />

@@ -153,7 +153,7 @@ export function StudioCommandPalette({
                             )}
                           >
                             {item.icon && <span className="shrink-0">{item.icon}</span>}
-                            <div className="flex-1 text-right">
+                            <div className="flex-1 text-start">
                               <div className="font-medium">{item.label}</div>
                               {item.description && (
                                 <div className="text-xs text-studio-fg-muted">{item.description}</div>
@@ -186,7 +186,7 @@ export function StudioCommandPalette({
                     )}
                   >
                     {item.icon && <span className="shrink-0">{item.icon}</span>}
-                    <div className="flex-1 text-right">
+                    <div className="flex-1 text-start">
                       <div className="font-medium">{item.label}</div>
                       {item.description && (
                         <div className="text-xs text-studio-fg-muted">{item.description}</div>

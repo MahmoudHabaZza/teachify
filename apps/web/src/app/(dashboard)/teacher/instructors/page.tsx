@@ -182,7 +182,7 @@ export default function TenantInstructorsPage() {
                     </p>
                   )}
                 </div>
-                <span className="mr-auto rounded-full bg-muted px-3 py-1 text-xs">
+                <span className="me-auto rounded-full bg-muted px-3 py-1 text-xs">
                   {instructor.status === "active" ? "نشط" : "موقوف"}
                 </span>
                 <div className="flex gap-2">

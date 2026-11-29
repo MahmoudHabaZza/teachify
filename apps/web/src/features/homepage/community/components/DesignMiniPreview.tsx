@@ -109,7 +109,7 @@ export function DesignMiniPreview({ id }: { id: CommunityDesignId }) {
           <Dot c="var(--brand-primary)" />
           <Dot c="var(--brand-secondary)" />
         </div>
-        <div className="absolute bottom-1.5 left-0 right-0 h-3 border-y border-border/50 bg-black/5 dark:bg-white/5" />
+        <div className="absolute bottom-1.5 start-0 end-0 h-3 border-y border-border/50 bg-black/5 dark:bg-white/5" />
       </div>
     </div>
   );

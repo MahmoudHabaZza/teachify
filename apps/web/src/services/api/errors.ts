@@ -1,5 +1,6 @@
 import type { AxiosError } from "axios";
 import type { ApiError } from "@/types/common.types";
+import { currentClientLocale, translateUiText } from "@/i18n/translate";
 
 /** Arabic fallback messages for common failure modes. */
 const NETWORK_MESSAGE = "تعذّر الاتصال بالخادم.";
@@ -38,12 +39,13 @@ export function normalizeApiError(error: unknown): ApiError {
   }
 
   const payload = axiosError.response.data;
-  const fieldErrors = extractFieldErrors(payload);
+  const locale = currentClientLocale();
+  const fieldErrors = extractFieldErrors(payload, locale);
 
-  const message =
-    payload?.message ??
-    mapStatusMessage(status) ??
-    UNEXPECTED_MESSAGE;
+  const message = translateUiText(
+    payload?.message ?? mapStatusMessage(status) ?? UNEXPECTED_MESSAGE,
+    locale,
+  );
 
   return {
     status,
@@ -90,6 +92,7 @@ function mapStatusMessage(status: number): string | null {
 
 function extractFieldErrors(
   payload: LaravelValidationPayload | undefined,
+  locale: string,
 ): Record<string, string[]> {
   if (!payload?.errors) {
     return {};
@@ -98,7 +101,9 @@ function extractFieldErrors(
   const result: Record<string, string[]> = {};
 
   for (const [field, value] of Object.entries(payload.errors)) {
-    result[field] = Array.isArray(value) ? value : [value];
+    result[field] = (Array.isArray(value) ? value : [value]).map((item) =>
+      translateUiText(item, locale),
+    );
   }
 
   return result;

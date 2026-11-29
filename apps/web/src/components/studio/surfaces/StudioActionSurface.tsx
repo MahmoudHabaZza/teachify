@@ -18,7 +18,7 @@ export function StudioActionSurface({
     <button
       type="button"
       className={cn(
-        "group flex w-full items-center gap-4 rounded-xl border border-studio-border bg-studio-surface p-4 text-right",
+        "group flex w-full items-center gap-4 rounded-xl border border-studio-border bg-studio-surface p-4 text-start",
         "transition-all duration-150 hover:border-studio-accent-border hover:bg-studio-soft/50",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-ring focus-visible:ring-offset-2",
         className,
@@ -30,7 +30,7 @@ export function StudioActionSurface({
           {icon}
         </div>
       )}
-      <div className="flex-1 text-right">
+      <div className="flex-1 text-start">
         <div className="text-sm font-medium text-studio-fg">{children}</div>
         {description && (
           <p className="text-xs text-studio-fg-muted mt-0.5">{description}</p>

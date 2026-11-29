@@ -94,12 +94,12 @@ export function AboutPageContent({ content }: { content: AboutPageSettings }) {
                 <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center text-white/[0.08]">
                   <AboutIcon name={content.hero.icon} className="h-56 w-56 sm:h-72 sm:w-72" strokeWidth={0.75} />
                 </div>
-                <div className="absolute -left-10 top-12 h-48 w-48 rounded-full border border-white/10 sm:left-8 sm:top-16 sm:h-64 sm:w-64" />
-                <div className="absolute bottom-8 right-8 h-28 w-28 rounded-full bg-[var(--brand-secondary)]/20 blur-2xl sm:bottom-16 sm:right-14 sm:h-40 sm:w-40" />
+                <div className="absolute -start-10 top-12 h-48 w-48 rounded-full border border-white/10 sm:start-8 sm:top-16 sm:h-64 sm:w-64" />
+                <div className="absolute bottom-8 end-8 h-28 w-28 rounded-full bg-[var(--brand-secondary)]/20 blur-2xl sm:bottom-16 sm:end-14 sm:h-40 sm:w-40" />
               </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/15 to-transparent lg:bg-gradient-to-l lg:from-slate-950/70 lg:via-slate-950/15 lg:to-transparent" />
-            <div className="absolute bottom-6 left-6 right-6 rounded-2xl border border-white/15 bg-slate-950/55 p-5 backdrop-blur-md sm:bottom-10 sm:left-10 sm:right-10 sm:p-6">
+            <div className="absolute bottom-6 start-6 end-6 rounded-2xl border border-white/15 bg-slate-950/55 p-5 backdrop-blur-md sm:bottom-10 sm:start-10 sm:end-10 sm:p-6">
               <div className="flex items-start gap-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-primary-contrast)]">
                   <AboutIcon name={content.story.icon} className="h-6 w-6" />
@@ -118,7 +118,7 @@ export function AboutPageContent({ content }: { content: AboutPageSettings }) {
         <section className="px-4 pb-10 sm:px-6 sm:pb-16 lg:px-8">
           <div className="mx-auto grid max-w-6xl overflow-hidden rounded-2xl border border-border/70 bg-card shadow-lg shadow-foreground/[0.04] sm:grid-cols-3 sm:rounded-3xl">
             {content.stats.map((stat, index) => (
-              <article key={stat.id} className={`flex items-center gap-4 px-5 py-5 sm:px-7 sm:py-6 ${index > 0 ? "border-t border-border/70 sm:border-r sm:border-t-0" : ""}`}>
+              <article key={stat.id} className={`flex items-center gap-4 px-5 py-5 sm:px-7 sm:py-6 ${index > 0 ? "border-t border-border/70 sm:border-e sm:border-t-0" : ""}`}>
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-primary)]/10 text-[var(--brand-primary)]">
                   <AboutIcon name={stat.icon} className="h-5 w-5" />
                 </span>
@@ -149,7 +149,7 @@ export function AboutPageContent({ content }: { content: AboutPageSettings }) {
                 {content.hero.eyebrow}
               </div>
               <p className="mt-3 text-sm leading-7 text-muted-foreground">{content.hero.description}</p>
-              <div className="absolute -left-6 -top-8 h-24 w-24 rounded-full border-[14px] border-[var(--brand-primary)]/[0.06]" aria-hidden="true" />
+              <div className="absolute -start-6 -top-8 h-24 w-24 rounded-full border-[14px] border-[var(--brand-primary)]/[0.06]" aria-hidden="true" />
             </div>
           </div>
 
@@ -162,8 +162,8 @@ export function AboutPageContent({ content }: { content: AboutPageSettings }) {
               ))}
             </div>
             {content.story.quote && (
-              <blockquote className="relative mt-8 max-w-3xl overflow-hidden rounded-2xl border-r-4 border-[var(--brand-primary)] bg-muted/50 px-6 py-6 text-lg font-bold leading-8 text-foreground sm:px-8 sm:py-7 sm:text-xl">
-                <span className="absolute -left-1 -top-8 font-serif text-8xl leading-none text-[var(--brand-primary)]/10" aria-hidden="true">”</span>
+              <blockquote className="relative mt-8 max-w-3xl overflow-hidden rounded-2xl border-e-4 border-[var(--brand-primary)] bg-muted/50 px-6 py-6 text-lg font-bold leading-8 text-foreground sm:px-8 sm:py-7 sm:text-xl">
+                <span className="absolute -start-1 -top-8 font-serif text-8xl leading-none text-[var(--brand-primary)]/10" aria-hidden="true">”</span>
                 <span className="relative">{content.story.quote}</span>
               </blockquote>
             )}
@@ -173,7 +173,7 @@ export function AboutPageContent({ content }: { content: AboutPageSettings }) {
 
       {content.highlights.items.length > 0 && (
         <section className="relative mt-8 overflow-hidden bg-muted/40 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-[var(--brand-primary)]/[0.06] blur-3xl" aria-hidden="true" />
+          <div className="pointer-events-none absolute -start-32 top-0 h-96 w-96 rounded-full bg-[var(--brand-primary)]/[0.06] blur-3xl" aria-hidden="true" />
           <div className="relative mx-auto max-w-6xl">
             <div className="flex flex-col justify-between gap-6 border-b border-border/70 pb-8 sm:flex-row sm:items-end sm:pb-10">
               <div className="max-w-2xl">
@@ -208,7 +208,7 @@ export function AboutPageContent({ content }: { content: AboutPageSettings }) {
       <section className="px-4 py-14 sm:px-6 sm:py-24 lg:px-8">
         <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-[var(--brand-primary)] px-6 py-12 text-[var(--brand-primary-contrast)] shadow-2xl sm:rounded-[2.5rem] sm:px-12 sm:py-16 lg:px-16">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_10%_100%,rgba(255,255,255,0.16),transparent_40%),radial-gradient(ellipse_at_100%_0%,rgba(0,0,0,0.12),transparent_42%)]" />
-          <div className="absolute -left-12 -top-28 h-64 w-64 rounded-full border border-white/15 sm:-left-4 sm:-top-36 sm:h-80 sm:w-80" aria-hidden="true" />
+          <div className="absolute -start-12 -top-28 h-64 w-64 rounded-full border border-white/15 sm:-start-4 sm:-top-36 sm:h-80 sm:w-80" aria-hidden="true" />
           <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-current/20 bg-white/10 px-4 py-2 text-sm font-bold">

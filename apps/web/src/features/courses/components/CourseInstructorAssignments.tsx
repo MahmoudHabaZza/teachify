@@ -106,7 +106,7 @@ function CourseInstructorAssignmentsContent({ course }: CourseInstructorAssignme
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={getTeacherAvatar(instructor.avatar, instructor.gender)} alt="" className="h-9 w-9 rounded-full object-cover" />
                 <span className="font-medium">{instructor.name}</span>
-                <span className="mr-auto rounded-full bg-muted px-2.5 py-1 text-xs">
+                <span className="me-auto rounded-full bg-muted px-2.5 py-1 text-xs">
                   {roleLabels[instructor.role] ?? roleLabels.co_instructor}
                 </span>
                 {instructor.role !== "primary" && (

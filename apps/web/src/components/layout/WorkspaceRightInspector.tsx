@@ -63,7 +63,7 @@ export function WorkspaceRightInspector() {
           exit={{ width: 0, opacity: 0 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            "relative flex h-full flex-col overflow-hidden bg-studio-surface border-r border-studio-border",
+            "relative flex h-full flex-col overflow-hidden bg-studio-surface border-e border-studio-border",
             isResizing && "select-none",
           )}
           role="complementary"
@@ -75,7 +75,7 @@ export function WorkspaceRightInspector() {
             className={cn(
               "absolute top-0 z-20 flex w-3 cursor-col-resize items-center justify-center transition-colors hover:bg-studio-accent/20",
               isResizing && "bg-studio-accent/20",
-              isRTL ? "right-0" : "left-0",
+              isRTL ? "end-0" : "start-0",
             )}
             style={{ height: "100%" }}
             role="separator"

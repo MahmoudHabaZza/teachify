@@ -14,6 +14,7 @@ import {
 import { StudioButton } from "@/components/studio/primitives/StudioButton";
 import { StudioDropdown } from "@/components/studio/overlays/StudioDropdown";
 import { AppNotificationBellLive } from "@/components/ui/AppNotificationBellLive";
+import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 import { useUiStore } from "@/stores/ui.store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
@@ -70,7 +71,7 @@ export function WorkspaceHeader() {
           aria-label="فتح البحث العام"
         >
           <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-right">بحث في مساحة العمل...</span>
+          <span className="flex-1 text-start">بحث في مساحة العمل...</span>
           <kbd className="hidden items-center gap-1 rounded-md border border-studio-glass-toolbar-border bg-studio-glass-toolbar-soft px-1.5 py-0.5 text-[10px] text-studio-glass-toolbar-fg-muted sm:inline-flex">
             <Command className="h-3 w-3" aria-hidden="true" />K
           </kbd>
@@ -103,6 +104,9 @@ export function WorkspaceHeader() {
 
         {/* Notifications */}
         <AppNotificationBellLive viewAllHref="/dashboard/notifications" />
+
+        {/* Language */}
+        <LocaleSwitcher compact />
 
         {/* Theme toggle */}
         <StudioButton

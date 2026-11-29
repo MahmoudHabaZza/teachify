@@ -19,6 +19,7 @@ import { instructorApiErrorMessage } from "@/features/instructors/api";
 import { useInstructorAuth } from "@/features/instructors/InstructorAuthProvider";
 import { useTenantContext } from "@/providers/TenantProvider";
 import { useUiStore } from "@/stores/ui.store";
+import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 
 export default function InstructorLoginPage() {
   const router = useRouter();
@@ -52,8 +53,8 @@ export default function InstructorLoginPage() {
       dir="rtl"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -right-36 -top-40 h-[28rem] w-[28rem] rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute -bottom-48 -left-32 h-[30rem] w-[30rem] rounded-full bg-secondary/15 blur-3xl" />
+        <div className="absolute -end-36 -top-40 h-[28rem] w-[28rem] rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute -bottom-48 -start-32 h-[30rem] w-[30rem] rounded-full bg-secondary/15 blur-3xl" />
         <div className="absolute inset-0 opacity-[0.035] [background-image:linear-gradient(to_right,var(--foreground)_1px,transparent_1px),linear-gradient(to_bottom,var(--foreground)_1px,transparent_1px)] [background-size:48px_48px]" />
       </div>
 
@@ -73,6 +74,8 @@ export default function InstructorLoginPage() {
             <ShieldCheck aria-hidden="true" className="h-4 w-4 text-primary" />
             دخول آمن للمدرّبين
           </span>
+          <LocaleSwitcher compact buttonClassName="h-10 w-10 rounded-xl border-border/70 bg-card/80 text-muted-foreground hover:bg-accent" />
+
           <button
             type="button"
             onClick={toggleTheme}
@@ -108,11 +111,11 @@ export default function InstructorLoginPage() {
                 <div className="relative">
                   <Mail
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute end-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                   />
                   <input
                     id="instructor-email"
-                    className="h-12 w-full rounded-xl border border-input bg-background/80 pr-11 pl-4 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    className="h-12 w-full rounded-xl border border-input bg-background/80 pe-11 ps-4 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/10"
                     type="email"
                     autoComplete="username"
                     placeholder="name@example.com"
@@ -131,11 +134,11 @@ export default function InstructorLoginPage() {
                 <div className="relative">
                   <LockKeyhole
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute end-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                   />
                   <input
                     id="instructor-password"
-                    className="h-12 w-full rounded-xl border border-input bg-background/80 py-2 pr-11 pl-12 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    className="h-12 w-full rounded-xl border border-input bg-background/80 py-2 pe-11 ps-12 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/10"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     placeholder="أدخل كلمة المرور"
@@ -148,7 +151,7 @@ export default function InstructorLoginPage() {
                     type="button"
                     onClick={() => setShowPassword((visible) => !visible)}
                     aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                    className="absolute left-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="absolute start-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {showPassword ? (
                       <EyeOff aria-hidden="true" className="h-4 w-4" />
@@ -194,9 +197,9 @@ export default function InstructorLoginPage() {
           <div className="relative mx-auto max-w-xl">
             <div className="absolute -inset-8 rounded-[3rem] bg-gradient-to-br from-primary/20 to-secondary/20 blur-3xl" />
             <div className="relative min-h-[34rem] overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary to-primary/90 p-9 text-primary-foreground shadow-2xl shadow-primary/20 xl:p-12">
-              <div aria-hidden="true" className="absolute -left-16 -top-16 h-56 w-56 rounded-full border border-white/15" />
-              <div aria-hidden="true" className="absolute -left-8 -top-8 h-40 w-40 rounded-full border border-white/15" />
-              <div aria-hidden="true" className="absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-secondary/30 blur-2xl" />
+              <div aria-hidden="true" className="absolute -start-16 -top-16 h-56 w-56 rounded-full border border-white/15" />
+              <div aria-hidden="true" className="absolute -start-8 -top-8 h-40 w-40 rounded-full border border-white/15" />
+              <div aria-hidden="true" className="absolute -bottom-24 -end-16 h-64 w-64 rounded-full bg-secondary/30 blur-2xl" />
 
               <div className="relative flex h-full min-h-[28rem] flex-col">
                 <div className="mb-auto">

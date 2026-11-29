@@ -20,7 +20,7 @@ function SuperAdminLoading() {
             <p className="text-xs text-muted-foreground">Verifying session...</p>
           </div>
           <div className="h-1 w-32 overflow-hidden rounded-full bg-muted">
-            <div className="h-full w-full origin-left animate-[shimmer_2s_linear_infinite] rounded-full bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+            <div className="h-full w-full origin-start animate-[shimmer_2s_linear_infinite] rounded-full bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
           </div>
         </AppCardContent>
       </AppCard>

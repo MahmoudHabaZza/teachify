@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import { getLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { preload } from "react-dom";
 import type { Metadata } from "next";
@@ -116,7 +117,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ogImageAlt: hero?.teacherName || siteName,
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 

@@ -370,14 +370,14 @@ function TemplatesSection({ platformName, platformLogo }: { platformName: string
               )}
             </div>
             <div className="flex gap-2">
-              <button onClick={preview} className="rounded-lg border px-3 py-2 text-sm font-bold"><Eye className="inline h-4 w-4 ml-1" />معاينة</button>
+              <button onClick={preview} className="rounded-lg border px-3 py-2 text-sm font-bold"><Eye className="inline h-4 w-4 ms-1" />معاينة</button>
               <button onClick={closeEditor} className="rounded-lg border px-3 py-2 text-sm font-bold">إلغاء</button>
               <button
                 onClick={() => void save()}
                 disabled={create.isPending || update.isPending}
                 className="rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-bold disabled:opacity-60"
               >
-                <Save className="inline h-4 w-4 ml-1" />{create.isPending || update.isPending ? "جارٍ الحفظ..." : "حفظ"}
+                <Save className="inline h-4 w-4 ms-1" />{create.isPending || update.isPending ? "جارٍ الحفظ..." : "حفظ"}
               </button>
             </div>
           </div>
@@ -507,7 +507,7 @@ function ApplicationsSection({ platformName, platformLogo }: { platformName: str
       {isLoading ? <div className="text-sm text-muted-foreground">جارٍ التحميل...</div> : (
         <div className="overflow-x-auto rounded-2xl border bg-card">
           <table className="min-w-full text-sm">
-            <thead className="bg-muted/50 text-right">
+            <thead className="bg-muted/50 text-start">
               <tr>
                 <th className="p-3">الطالب</th>
                 <th className="p-3">الدورة</th>
@@ -879,7 +879,7 @@ function RuleFormPanel({
       </div>
 
       <button onClick={save} disabled={updateRule.isPending} className="rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-bold disabled:opacity-60">
-        <Save className="inline h-4 w-4 ml-1" />حفظ الشروط
+        <Save className="inline h-4 w-4 ms-1" />حفظ الشروط
       </button>
     </>
   );

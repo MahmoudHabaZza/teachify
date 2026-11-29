@@ -87,7 +87,7 @@ function SettingsPage() {
 
               <div className="mt-6 flex justify-end">
                 <AppButton onClick={() => saveGroup(group)} loading={updateSettings.isPending}>
-                  <Save className="h-4 w-4 ml-1" /> حفظ
+                  <Save className="h-4 w-4 ms-1" /> حفظ
                 </AppButton>
               </div>
             </AppCard>

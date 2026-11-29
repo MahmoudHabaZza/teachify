@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { buildSeoMetadata } from "@/lib/seo/metadata";
 import { getTenantSeoContext } from "@/lib/seo/tenant-context";
 import { canonicalUrl, getRequestOrigin } from "@/lib/seo/url";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: canonicalUrl(origin, routes.publicServices),
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 

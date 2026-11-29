@@ -135,7 +135,7 @@ function ListView({ block }: { block: ListBlock }) {
   const Tag = block.ordered ? "ol" : "ul";
 
   return (
-    <Tag className="space-y-1.5 pr-5">
+    <Tag className="space-y-1.5 pe-5">
       {block.items.map((item, i) => (
         <li key={i} className="list-outside text-studio-fg" style={{ listStyleType: block.ordered ? "arabic-indic" : "disc" }}>
           <RunText runs={item.runs} />

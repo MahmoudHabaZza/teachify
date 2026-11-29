@@ -366,10 +366,10 @@ function AppearancePage() {
         {/* Actions */}
         <div className="flex items-center justify-between gap-4">
           <AppButton variant="outline" onClick={handleReset} disabled={saving}>
-            <RotateCcw className="h-4 w-4 ml-1" /> إعادة تعيين
+            <RotateCcw className="h-4 w-4 ms-1" /> إعادة تعيين
           </AppButton>
           <AppButton onClick={handleSave} loading={saving}>
-            <Save className="h-4 w-4 ml-1" /> {saved ? "تم الحفظ" : "حفظ التغييرات"}
+            <Save className="h-4 w-4 ms-1" /> {saved ? "تم الحفظ" : "حفظ التغييرات"}
           </AppButton>
         </div>
       </div>

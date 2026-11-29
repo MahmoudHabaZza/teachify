@@ -102,7 +102,7 @@ function Orb({
       <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
 
       <span
-        className="pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-black opacity-0 shadow-lg backdrop-blur transition-all duration-200 group-hover:-translate-x-0.5 group-hover:opacity-100 lg:block"
+        className="pointer-events-none absolute end-full top-1/2 me-3 hidden -translate-y-1/2 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-black opacity-0 shadow-lg backdrop-blur transition-all duration-200 group-hover:-translate-x-0.5 group-hover:opacity-100 lg:block"
         style={{
           backgroundColor: t.isDark ? "rgba(24,22,30,0.94)" : "rgba(255,255,255,0.96)",
           borderColor: t.isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",
@@ -135,7 +135,7 @@ export function NavDock({ active, onChange, streakDays, showWallet = true }: Nav
       {/* ─── Desktop: floating capsule dock ─── */}
       <nav
         aria-label="التنقل داخل لوحة الطالب"
-        className="animate-fade-in-left fixed bottom-0 right-4 top-[7.5rem] z-40 my-auto hidden lg:block"
+        className="animate-fade-in-left fixed bottom-0 end-4 top-[7.5rem] z-40 my-auto hidden lg:block"
         style={{ animationDelay: "0.15s" }}
       >
         <div
@@ -150,14 +150,14 @@ export function NavDock({ active, onChange, streakDays, showWallet = true }: Nav
         >
           {/* spine */}
           <div
-            className="absolute inset-y-6 right-1/2 w-[3px] translate-x-1/2 rounded-full"
+            className="absolute inset-y-6 end-1/2 w-[3px] translate-x-1/2 rounded-full"
             style={{
               backgroundColor: t.isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)",
             }}
             aria-hidden="true"
           />
           <div
-            className="absolute inset-y-6 right-1/2 w-[3px] translate-x-1/2 rounded-full transition-all duration-500 ease-out"
+            className="absolute inset-y-6 end-1/2 w-[3px] translate-x-1/2 rounded-full transition-all duration-500 ease-out"
             style={{
               height: `calc((100% - 3rem) * ${fillPercent / 100})`,
               background: `linear-gradient(180deg, ${BRAND_PRIMARY}, ${BRAND_SECONDARY})`,
@@ -213,7 +213,7 @@ export function NavDock({ active, onChange, streakDays, showWallet = true }: Nav
           >
             <Flame className="h-5 w-5" style={{ color: BRAND_SECONDARY }} aria-hidden="true" />
             <span
-              className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-black tabular-nums"
+              className="absolute -bottom-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-black tabular-nums"
               style={{
                 backgroundColor: BRAND_PRIMARY,
                 color: BRAND_TEXT_ON_PRIMARY,
@@ -234,7 +234,7 @@ export function NavDock({ active, onChange, streakDays, showWallet = true }: Nav
       >
         <div className="relative mx-auto max-w-md">
           <div
-            className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-black shadow-lg backdrop-blur"
+            className="pointer-events-none absolute -top-10 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-black shadow-lg backdrop-blur"
             style={{
               backgroundColor: t.isDark ? "rgba(24,22,30,0.94)" : "rgba(255,255,255,0.96)",
               borderColor: t.isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",

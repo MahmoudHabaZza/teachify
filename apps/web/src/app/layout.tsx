@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Almarai, Cairo } from "next/font/google";
+import { Almarai, Cairo, Inter } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
+import { getLocale, getMessages } from "next-intl/server";
 import { headers } from "next/headers";
 import "./globals.css";
 import { AppProviders } from "@/providers/AppProviders";
@@ -27,6 +27,9 @@ import {
   resolveTenantFont,
 } from "@/features/settings/constants/google-fonts";
 import { loadTenantFontAssets } from "@/lib/fonts/tenant-font-assets";
+import { isRtl } from "@/i18n/config";
+import { translateUiText } from "@/i18n/translate";
+import { LocaleApplier } from "@/components/locale/LocaleApplier";
 import {
   TENANT_FONT_STYLE_ID,
   TENANT_FONT_LINK_ID,
@@ -49,10 +52,20 @@ const almarai = Almarai({
   display: "swap",
 });
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter-local",
+  display: "swap",
+});
+
 export async function generateMetadata(): Promise<Metadata> {
-  const [tenant, origin] = await Promise.all([getTenantSeoContext(), getRequestOrigin()]);
-  const siteName = getSiteName(tenant);
-  const description = getSiteDescription(tenant);
+  const [tenant, origin, locale] = await Promise.all([
+    getTenantSeoContext(),
+    getRequestOrigin(),
+    getLocale(),
+  ]);
+  const siteName = translateUiText(getSiteName(tenant), locale);
+  const description = translateUiText(getSiteDescription(tenant), locale);
   const logo = resolveAssetUrl(
     tenant?.seo?.ogImage ?? tenant?.branding?.logo ?? null,
     origin,
@@ -64,7 +77,10 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(origin),
     title: {
       default: siteName,
-      template: getSiteTitleTemplate(tenant) ?? `%s | ${siteName}`,
+      template: translateUiText(
+        getSiteTitleTemplate(tenant) ?? `%s | ${siteName}`,
+        locale,
+      ),
     },
     description,
     robots: robotsRulesForPolicy(getRobotsPolicy(tenant)),
@@ -80,7 +96,7 @@ export async function generateMetadata(): Promise<Metadata> {
       : {}),
     openGraph: {
       type: "website",
-      locale: "ar_SA",
+      locale: locale === "ar" ? "ar_SA" : "en_US",
       siteName,
       title: siteName,
       description,
@@ -109,7 +125,7 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const messages = await getMessages();
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   const headersList = await headers();
   const serverHostname = headersList.get("x-hostname") ?? "";
   const savedTheme = headersList
@@ -139,16 +155,19 @@ export default async function RootLayout({
   );
   const fontCssUrl = getFontCssUrl(tenantFont);
   const fontAssets = fontCssUrl ? await loadTenantFontAssets(fontCssUrl) : null;
-  const fontStack =
-    buildFontStack(tenantFont) ??
-    'var(--font-cairo-local), "Cairo", "system-ui", "sans-serif"';
+  const fallbackFontStack =
+    locale === "en"
+      ? 'var(--font-inter-local), "Inter", "system-ui", "sans-serif"'
+      : 'var(--font-cairo-local), "Cairo", "system-ui", "sans-serif"';
+  const fontStack = buildFontStack(tenantFont) ?? fallbackFontStack;
 
   return (
     <html
-      lang="ar"
-      dir="rtl"
-      className={`${cairo.variable} ${almarai.variable} h-full theme-initializing${initialTheme === "dark" ? " dark" : ""}`}
+      lang={locale}
+      dir={isRtl(locale) ? "rtl" : "ltr"}
+      className={`${cairo.variable} ${almarai.variable} ${inter.variable} h-full theme-initializing${initialTheme === "dark" ? " dark" : ""}`}
       data-theme={initialTheme}
+      data-locale={locale}
       data-tenant-font={tenantFont ? "true" : undefined}
       style={
         {
@@ -157,7 +176,9 @@ export default async function RootLayout({
           // saved font keep the built-in display face as before.
           "--font-display": tenantFont
             ? fontStack
-            : 'var(--font-almarai-local), "Almarai", "system-ui", "sans-serif"',
+            : locale === "en"
+              ? 'var(--font-inter-local), "Inter", "system-ui", "sans-serif"'
+              : 'var(--font-almarai-local), "Almarai", "system-ui", "sans-serif"',
           colorScheme: initialTheme,
         } as React.CSSProperties
       }
@@ -209,7 +230,8 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full bg-background font-sans antialiased" suppressHydrationWarning>
         <ErrorBoundary>
-          <NextIntlClientProvider messages={messages}>
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <LocaleApplier />
             <AppProviders 
               serverHostname={serverHostname}
               tenantContext={tenantContext ?? tenant}

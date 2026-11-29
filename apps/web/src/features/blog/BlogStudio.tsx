@@ -236,7 +236,7 @@ export function BlogStudio({ instructor = false, accessToken = null }: Props) {
   return (
     <div className="space-y-8" dir="rtl">
       <header className="relative overflow-hidden rounded-3xl bg-studio-accent p-7 text-studio-accent-fg shadow-xl md:p-10">
-        <div className="absolute -left-12 -top-20 h-64 w-64 rounded-full bg-studio-surface/20 blur-3xl" />
+        <div className="absolute -start-12 -top-20 h-64 w-64 rounded-full bg-studio-surface/20 blur-3xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-5">
           <div>
             <p className="mb-3 text-sm font-semibold text-studio-accent-fg/80">استوديو المحتوى · المدونة</p>
@@ -303,7 +303,7 @@ export function BlogStudio({ instructor = false, accessToken = null }: Props) {
                   <button
                     type="button"
                     onClick={() => update("cover_image_url", "")}
-                    className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-lg bg-studio-fg/80 px-3 py-2 text-xs font-semibold text-studio-bg hover:bg-studio-fg"
+                    className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-lg bg-studio-fg/80 px-3 py-2 text-xs font-semibold text-studio-bg hover:bg-studio-fg"
                   >
                     <X className="h-4 w-4" /> إزالة الصورة
                   </button>

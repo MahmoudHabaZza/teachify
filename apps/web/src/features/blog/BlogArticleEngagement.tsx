@@ -144,7 +144,7 @@ export function BlogArticleEngagement({
         aria-hidden="true"
       >
         <div
-          className="h-full rounded-l-full transition-[width] duration-150 ease-out"
+          className="h-full rounded-s-full transition-[width] duration-150 ease-out"
           style={{
             width: `${progress}%`,
             background: "linear-gradient(90deg, var(--brand-primary), var(--brand-secondary))",
@@ -191,7 +191,7 @@ export function BlogArticleEngagement({
               <p className="text-sm font-black tabular-nums">{readingMinutes}</p>
               <p className="mt-0.5 text-[10px] text-muted-foreground">دقائق قراءة</p>
             </div>
-            <div className="border-r border-border/70">
+            <div className="border-e border-border/70">
               <p className="text-sm font-black tabular-nums">{headings.length.toLocaleString("ar-EG")}</p>
               <p className="mt-0.5 text-[10px] text-muted-foreground">محاور</p>
             </div>
@@ -242,7 +242,7 @@ export function BlogArticleEngagement({
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -left-8 -top-10 h-24 w-24 rounded-full"
+            className="pointer-events-none absolute -start-8 -top-10 h-24 w-24 rounded-full"
             style={{
               background:
                 "radial-gradient(circle, color-mix(in srgb, var(--brand-primary) 18%, transparent), transparent 70%)",
@@ -373,7 +373,7 @@ function renderHeadingLinks(headings: ArticleHeading[], activeHeading: string) {
       {headings.map((heading, index) => {
         const active = activeHeading === heading.id;
         return (
-          <li key={heading.id} className={heading.level === 3 ? "pr-3" : ""}>
+          <li key={heading.id} className={heading.level === 3 ? "pe-3" : ""}>
             <a
               href={`#${encodeURIComponent(heading.id)}`}
               aria-current={active ? "location" : undefined}

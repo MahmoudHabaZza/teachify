@@ -165,7 +165,7 @@ export function WorkspaceLeftSidebar() {
   return (
     <aside
       className={cn(
-        "relative flex h-full flex-col overflow-hidden border-l border-studio-border bg-studio-glass-sidebar backdrop-blur-xl transition-[width] duration-300 ease-in-out",
+        "relative flex h-full flex-col overflow-hidden border-s border-studio-border bg-studio-glass-sidebar backdrop-blur-xl transition-[width] duration-300 ease-in-out",
         isResizing && "select-none",
       )}
       style={{ width: currentWidth }}
@@ -181,7 +181,7 @@ export function WorkspaceLeftSidebar() {
             className={cn(
               "absolute top-0 z-20 flex w-3 cursor-col-resize items-center justify-center transition-colors hover:bg-studio-accent/20",
               isResizing && "bg-studio-accent/20",
-              isRTL ? "left-0" : "right-0",
+              isRTL ? "start-0" : "end-0",
             )}
             style={{ height: "100%" }}
             role="separator"

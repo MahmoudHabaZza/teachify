@@ -82,13 +82,13 @@ export function CoursesView({ items }: CoursesViewProps) {
                   </div>
                 )}
                 <span
-                  className="absolute right-4 top-3 text-xs font-black tabular-nums text-white/85"
+                  className="absolute end-4 top-3 text-xs font-black tabular-nums text-white/85"
                   style={{ textShadow: "0 1px 3px rgba(0,0,0,0.35)" }}
                 >
                   {formatNumber(index + 1)}
                 </span>
                 <span
-                  className="absolute bottom-3 right-4 rounded-full px-2.5 py-1 text-[11px] font-black tabular-nums text-white"
+                  className="absolute bottom-3 end-4 rounded-full px-2.5 py-1 text-[11px] font-black tabular-nums text-white"
                   style={{ backgroundColor: "rgba(0,0,0,0.45)", backdropFilter: "blur(4px)" }}
                 >
                   {formatNumber(item.progressPercent)}% مكتمل

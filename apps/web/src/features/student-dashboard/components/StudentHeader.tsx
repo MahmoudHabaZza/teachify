@@ -9,6 +9,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { StudentProfileDrawer } from "@/features/student-profile/components/StudentProfileDrawer";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppAvatar, AppAvatarFallback, AppAvatarImage } from "@/components/ui/AppAvatar";
+import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 
 export function StudentHeader() {
   const { tenant } = useActiveTenant();
@@ -39,6 +40,8 @@ export function StudentHeader() {
       </div>
 
       <div className="flex items-center gap-1.5">
+        <LocaleSwitcher compact buttonClassName="border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted" />
+
         <AppButton
           variant="ghost"
           size="icon"

@@ -29,7 +29,7 @@ export function StudioWorkspaceInspector({
           exit={{ width: 0, opacity: 0 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            "flex h-full flex-col border-r border-studio-border bg-studio-surface overflow-hidden",
+            "flex h-full flex-col border-e border-studio-border bg-studio-surface overflow-hidden",
             className,
           )}
           style={{ minWidth: width }}

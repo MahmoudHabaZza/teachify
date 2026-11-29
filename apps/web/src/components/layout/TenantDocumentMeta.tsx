@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useTenantStore } from "@/stores/tenant.store";
 import { env } from "@/config/env";
+import { currentClientLocale, translateUiText } from "@/i18n/translate";
 
 const FAVICON_LINK_ID = "tenant-favicon";
 
@@ -19,17 +20,20 @@ export function TenantDocumentMeta() {
 
   // Keep the browser tab title in sync with the active tenant's name.
   useEffect(() => {
-    const tenantName = activeTenant?.name?.trim();
+    const locale = currentClientLocale();
+    const tenantName = translateUiText(activeTenant?.name?.trim() ?? "", locale);
     if (!tenantName) return;
     if (document.title === tenantName) return;
 
     const current = document.title;
+    const appName = translateUiText(env.appName, locale);
 
     // Dashboard-style title: exactly the static app name (or the previous
     // tenant name we set). Replace it wholesale with the new tenant name.
     if (
       !current ||
       current === env.appName ||
+      current === appName ||
       (prevTitleRef.current !== null && current === prevTitleRef.current)
     ) {
       document.title = tenantName;
@@ -39,8 +43,12 @@ export function TenantDocumentMeta() {
 
     // Page-specific titles that embed the app name (e.g. "صفحة | أكاديميتي"):
     // swap the app name for the tenant name.
-    if (current.includes(env.appName)) {
-      document.title = current.split(env.appName).join(tenantName);
+    if (current.includes(env.appName) || current.includes(appName)) {
+      document.title = current
+        .split(env.appName)
+        .join(tenantName)
+        .split(appName)
+        .join(tenantName);
       prevTitleRef.current = tenantName;
     }
   }, [activeTenant?.name]);

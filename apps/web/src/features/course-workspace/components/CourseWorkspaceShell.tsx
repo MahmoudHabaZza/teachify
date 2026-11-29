@@ -518,7 +518,7 @@ function CourseWorkspaceShell() {
             className="w-1 shrink-0 bg-transparent hover:bg-primary/20 active:bg-primary/30 transition-colors cursor-col-resize relative group"
             onMouseDown={handleLeftMouseDown}
           >
-            <div className="absolute inset-y-0 -left-1 -right-1" />
+            <div className="absolute inset-y-0 -start-1 -end-1" />
           </div>
         )}
 
@@ -537,7 +537,7 @@ function CourseWorkspaceShell() {
             className="w-1 shrink-0 bg-transparent hover:bg-primary/20 active:bg-primary/30 transition-colors cursor-col-resize relative group"
             onMouseDown={handleRightMouseDown}
           >
-            <div className="absolute inset-y-0 -left-1 -right-1" />
+            <div className="absolute inset-y-0 -start-1 -end-1" />
           </div>
         )}
 

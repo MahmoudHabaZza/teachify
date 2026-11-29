@@ -142,14 +142,14 @@ function CoverScene({
         className={`${styles.glowPulse} pointer-events-none absolute inset-0`}
       >
         <div
-          className="absolute left-1/2 top-1/2 h-[74%] w-[74%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+          className="absolute start-1/2 top-1/2 h-[74%] w-[74%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
           style={{
             background:
               "radial-gradient(circle, color-mix(in srgb, var(--brand-secondary) 46%, transparent), transparent 68%)",
           }}
         />
         <div
-          className="absolute bottom-[6%] right-[2%] h-[46%] w-[46%] rounded-full blur-3xl"
+          className="absolute bottom-[6%] end-[2%] h-[46%] w-[46%] rounded-full blur-3xl"
           style={{
             background:
               "radial-gradient(circle, color-mix(in srgb, var(--brand-primary) 60%, transparent), transparent 70%)",
@@ -176,11 +176,11 @@ function CoverScene({
             }}
           >
             <span
-              className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              className="absolute start-1/2 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
               style={{ background: "var(--brand-secondary)" }}
             />
             <span
-              className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-1/2 rounded-full"
+              className="absolute bottom-0 start-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-1/2 rounded-full"
               style={{ background: "var(--brand-primary)" }}
             />
           </div>
@@ -188,14 +188,14 @@ function CoverScene({
       </div>
 
       {/* Floating 3D cube */}
-      <div className={`${styles.floaty} pointer-events-none absolute right-[3%] top-[6%]`}>
+      <div className={`${styles.floaty} pointer-events-none absolute end-[3%] top-[6%]`}>
         <FloatingCube size={58} />
       </div>
 
       {/* Floating sphere */}
       <div
         aria-hidden="true"
-        className={`${styles.floatySlow} pointer-events-none absolute left-[5%] top-[14%] h-14 w-14 rounded-full sm:h-16 sm:w-16`}
+        className={`${styles.floatySlow} pointer-events-none absolute start-[5%] top-[14%] h-14 w-14 rounded-full sm:h-16 sm:w-16`}
         style={{
           background:
             "radial-gradient(circle at 32% 28%, #ffffff 0%, color-mix(in srgb, var(--brand-secondary) 82%, white) 22%, var(--brand-secondary) 52%, color-mix(in srgb, var(--brand-secondary) 55%, black) 100%)",
@@ -207,7 +207,7 @@ function CoverScene({
       {/* Small brand diamond */}
       <div
         aria-hidden="true"
-        className={`${styles.floatySlower} pointer-events-none absolute bottom-[20%] right-[7%] h-9 w-9 rotate-45 rounded-lg border border-white/40`}
+        className={`${styles.floatySlower} pointer-events-none absolute bottom-[20%] end-[7%] h-9 w-9 rotate-45 rounded-lg border border-white/40`}
         style={{
           background:
             "linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 75%, transparent), color-mix(in srgb, var(--brand-secondary) 45%, transparent))",
@@ -218,7 +218,7 @@ function CoverScene({
       {/* Glass shard */}
       <div
         aria-hidden="true"
-        className={`${styles.floaty} pointer-events-none absolute bottom-[9%] left-[7%] h-24 w-16 rounded-2xl border border-white/25 sm:h-28 sm:w-20`}
+        className={`${styles.floaty} pointer-events-none absolute bottom-[9%] start-[7%] h-24 w-16 rounded-2xl border border-white/25 sm:h-28 sm:w-20`}
         style={{
           background:
             "linear-gradient(150deg, rgba(255,255,255,.18), rgba(255,255,255,.03))",
@@ -274,8 +274,8 @@ function CoverScene({
                   "linear-gradient(150deg, color-mix(in srgb, var(--brand-primary) 78%, #05080f), color-mix(in srgb, var(--brand-secondary) 42%, #05080f))",
               }}
             >
-              <span className="absolute -left-8 -top-10 h-32 w-32 rounded-full border border-white/20" />
-              <span className="absolute -bottom-10 -right-6 h-28 w-28 rounded-full border border-white/15" />
+              <span className="absolute -start-8 -top-10 h-32 w-32 rounded-full border border-white/20" />
+              <span className="absolute -bottom-10 -end-6 h-28 w-28 rounded-full border border-white/15" />
               <BookOpen className="h-12 w-12 text-white/80" strokeWidth={1.2} />
               <span className="text-[11px] font-bold tracking-[0.2em] text-white/70">
                 JOURNAL
@@ -301,7 +301,7 @@ function CoverScene({
 
         {/* Floating seal */}
         <div
-          className="absolute -left-4 -top-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/30 sm:-left-6 sm:h-20 sm:w-20"
+          className="absolute -start-4 -top-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/30 sm:-start-6 sm:h-20 sm:w-20"
           style={{
             transform: "translateZ(80px)",
             background:
@@ -321,7 +321,7 @@ function CoverScene({
 
         {/* Floating meta chip */}
         <div
-          className="absolute -bottom-5 -right-3 hidden items-center gap-2 rounded-2xl border border-white/25 bg-white/12 px-3 py-2 text-[10px] font-bold text-white shadow-lg backdrop-blur-md sm:flex"
+          className="absolute -bottom-5 -end-3 hidden items-center gap-2 rounded-2xl border border-white/25 bg-white/12 px-3 py-2 text-[10px] font-bold text-white shadow-lg backdrop-blur-md sm:flex"
           style={{ transform: "translateZ(64px)" }}
         >
           <Feather className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
@@ -366,11 +366,11 @@ export function BlogArticleHero({
       {/* Oversized ghost ring */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-28 -z-10 h-80 w-80 rounded-full border border-white/10"
+        className="pointer-events-none absolute -start-24 -top-28 -z-10 h-80 w-80 rounded-full border border-white/10"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-10 -top-14 -z-10 h-52 w-52 rounded-full border border-white/[.07]"
+        className="pointer-events-none absolute -start-10 -top-14 -z-10 h-52 w-52 rounded-full border border-white/[.07]"
       />
 
       <div className="grid items-center gap-4 p-5 sm:p-8 lg:grid-cols-[1.06fr_.94fr] lg:gap-6 lg:p-12">
@@ -405,7 +405,7 @@ export function BlogArticleHero({
           </h1>
 
           {excerpt && (
-            <p className="mt-5 max-w-2xl border-r-2 border-[var(--brand-secondary)]/70 pr-4 text-[13px] leading-8 text-white/70 sm:text-[15px] sm:leading-9">
+            <p className="mt-5 max-w-2xl border-e-2 border-[var(--brand-secondary)]/70 pe-4 text-[13px] leading-8 text-white/70 sm:text-[15px] sm:leading-9">
               {excerpt}
             </p>
           )}
@@ -481,7 +481,7 @@ export function BlogArticleHero({
             <span className="max-w-40 truncate text-white/60">{category}</span>
           </>
         )}
-        <span className="mr-auto hidden items-center gap-2 sm:inline-flex">
+        <span className="me-auto hidden items-center gap-2 sm:inline-flex">
           <span className="h-px w-8 bg-white/20" />
           اقرأ · تأمّل · تعلّم
         </span>

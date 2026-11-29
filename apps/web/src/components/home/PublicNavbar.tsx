@@ -21,6 +21,7 @@ import { AuthContext } from "@/providers/AuthProvider";
 import type { PublicRegisterResponse } from "@/features/auth/services/public-register.service";
 import { CourseSearchDialog } from "@/features/course-catalog/components/CourseSearchDialog";
 import { cn } from "@/lib/cn";
+import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 import { NavbarLogo } from "@/components/home/NavbarLogo";
 import { usePublicNavLinks, type PublicNavLink } from "@/components/home/usePublicNavLinks";
 import { resolveNavbarLogo } from "@/features/settings/utils/navbar-logo";
@@ -553,6 +554,11 @@ export function PublicNavbar() {
                   />
                   <Search className="h-4 w-4 relative z-10 group-hover:text-[var(--brand-secondary-contrast)] transition-colors duration-300 lg:h-[18px] lg:w-[18px]" />
                 </button>
+
+                <LocaleSwitcher
+                  compact
+                  buttonClassName="h-8 w-8 rounded-xl border-border/60 bg-background/40 text-muted-foreground hover:bg-accent sm:h-9 sm:w-9 lg:h-10 lg:w-10"
+                />
 
                 <ThemeBtn />
               </div>

@@ -115,7 +115,7 @@ export default function BlogDesignSettingsPage() {
                   type="button"
                   onClick={() => setDraft(design)}
                   aria-pressed={active}
-                  className={`rounded-xl border-2 p-3 text-right transition-colors ${
+                  className={`rounded-xl border-2 p-3 text-start transition-colors ${
                     active
                       ? "border-[var(--brand-primary)]"
                       : "border-border hover:border-[var(--brand-primary)]/50"

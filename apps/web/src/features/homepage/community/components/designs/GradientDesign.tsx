@@ -31,12 +31,12 @@ export function GradientDesign({ settings }: { settings: CommunitySectionSetting
         <>
           <div
             aria-hidden="true"
-            className="absolute -top-32 right-[8%] h-80 w-80 rounded-full opacity-30 blur-3xl"
+            className="absolute -top-32 end-[8%] h-80 w-80 rounded-full opacity-30 blur-3xl"
             style={{ backgroundColor: "#ffffff" }}
           />
           <div
             aria-hidden="true"
-            className="absolute -bottom-40 left-[4%] h-96 w-96 rounded-full opacity-20 blur-3xl"
+            className="absolute -bottom-40 start-[4%] h-96 w-96 rounded-full opacity-20 blur-3xl"
             style={{ backgroundColor: "#000000" }}
           />
         </>

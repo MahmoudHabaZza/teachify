@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { getQueryClient } from "@/lib/get-query-client";
 import { routes } from "@/constants/routes";
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: canonicalUrl(origin, routes.publicCourse),
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 

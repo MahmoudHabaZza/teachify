@@ -184,7 +184,7 @@ function CourseCover({
         </span>
       )}
       <span
-        className="absolute bottom-2.5 right-2.5 rounded-full px-2.5 py-1 text-[11px] font-black tabular-nums text-white"
+        className="absolute bottom-2.5 end-2.5 rounded-full px-2.5 py-1 text-[11px] font-black tabular-nums text-white"
         style={{ backgroundColor: "rgba(0,0,0,0.45)", backdropFilter: "blur(4px)" }}
       >
         {formatNumber(pct)}%
@@ -473,7 +473,7 @@ export function OverviewView({ data, onNavigate }: OverviewViewProps) {
         aria-label="ترحيب الطالب"
       >
         <div
-          className="hero-bg-orb absolute -right-20 -top-24 h-80 w-80 rounded-full"
+          className="hero-bg-orb absolute -end-20 -top-24 h-80 w-80 rounded-full"
           style={{
             background: `radial-gradient(circle, ${BRAND_PRIMARY}, transparent 70%)`,
             opacity: 0.16,
@@ -483,7 +483,7 @@ export function OverviewView({ data, onNavigate }: OverviewViewProps) {
           aria-hidden="true"
         />
         <div
-          className="hero-bg-orb absolute -bottom-28 -left-24 h-96 w-96 rounded-full"
+          className="hero-bg-orb absolute -bottom-28 -start-24 h-96 w-96 rounded-full"
           style={{
             background: `radial-gradient(circle, ${BRAND_SECONDARY}, transparent 70%)`,
             opacity: 0.18,

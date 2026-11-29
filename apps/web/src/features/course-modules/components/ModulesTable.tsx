@@ -38,12 +38,12 @@ export function ModulesTable({
           <thead>
             <tr className="border-b bg-muted/30">
               <th className="w-8 px-4 py-3" />
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">الوحدة</th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">الحالة</th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">الأقسام</th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">المدة</th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">مميز</th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">التاريخ</th>
+              <th className="text-start px-4 py-3 font-medium text-muted-foreground">الوحدة</th>
+              <th className="text-start px-4 py-3 font-medium text-muted-foreground">الحالة</th>
+              <th className="text-start px-4 py-3 font-medium text-muted-foreground">الأقسام</th>
+              <th className="text-start px-4 py-3 font-medium text-muted-foreground">المدة</th>
+              <th className="text-start px-4 py-3 font-medium text-muted-foreground">مميز</th>
+              <th className="text-start px-4 py-3 font-medium text-muted-foreground">التاريخ</th>
               <th className="w-12 px-4 py-3" />
             </tr>
           </thead>

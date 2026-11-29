@@ -50,9 +50,9 @@ const HeroSection = memo(function HeroSection() {
       className="relative lg:w-[55%] min-h-[50vh] lg:min-h-screen overflow-hidden flex items-center justify-center bg-gradient-to-br from-primary/[0.04] via-primary/[0.02] to-background"
     >
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-        <FloatingOrb className="-top-1/4 -right-1/4" delay={0} />
-        <FloatingOrb className="-bottom-1/4 -left-1/4" delay={5} />
-        <FloatingOrb className="top-1/3 left-1/3" delay={10} size="h-64 w-64" />
+        <FloatingOrb className="-top-1/4 -end-1/4" delay={0} />
+        <FloatingOrb className="-bottom-1/4 -start-1/4" delay={5} />
+        <FloatingOrb className="top-1/3 start-1/3" delay={10} size="h-64 w-64" />
 
         <motion.div
           className="absolute inset-0"
@@ -65,12 +65,12 @@ const HeroSection = memo(function HeroSection() {
         />
 
         <motion.div
-          className="absolute top-1/4 right-8 h-20 w-20 rounded-full border border-border/10"
+          className="absolute top-1/4 end-8 h-20 w-20 rounded-full border border-border/10"
           animate={{ rotate: 360 }}
           transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
         />
         <motion.div
-          className="absolute bottom-1/3 left-12 h-14 w-14 rounded-lg border border-border/10 rotate-45"
+          className="absolute bottom-1/3 start-12 h-14 w-14 rounded-lg border border-border/10 rotate-45"
           animate={{ rotate: [45, 405] }}
           transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
         />

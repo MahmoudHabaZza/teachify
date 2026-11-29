@@ -23,7 +23,7 @@ function AppDrawer({
     <AppDialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
         className={cn(
-          "fixed top-0 h-full max-w-[80vw] translate-x-0 translate-y-0 rounded-none border-l p-0 sm:max-w-sm",
+          "fixed top-0 h-full max-w-[80vw] translate-x-0 translate-y-0 rounded-none border-s p-0 sm:max-w-sm",
           side === "end"
             ? "end-0 start-auto rounded-s-lg"
             : "start-0 end-auto rounded-e-lg",

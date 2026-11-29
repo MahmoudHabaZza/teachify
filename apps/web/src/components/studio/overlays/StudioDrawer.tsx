@@ -56,7 +56,7 @@ export function StudioDrawer({
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               "relative h-full flex flex-col bg-studio-surface border-studio-border shadow-xl",
-              isRTL ? "mr-auto border-r" : "ml-auto border-l",
+              isRTL ? "me-auto border-e" : "ms-auto border-s",
               className,
             )}
             style={{ width, minWidth: width }}

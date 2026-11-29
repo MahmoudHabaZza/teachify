@@ -63,7 +63,7 @@ function TreeItem({
           <span className="w-3.5 shrink-0" />
         )}
         {node.icon && <span className="shrink-0">{node.icon}</span>}
-        <span className="flex-1 text-right truncate">{node.label}</span>
+        <span className="flex-1 text-start truncate">{node.label}</span>
       </button>
       <AnimatePresence>
         {hasChildren && expanded && (

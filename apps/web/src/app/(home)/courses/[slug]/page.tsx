@@ -1,4 +1,5 @@
 import { type Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { preload } from "react-dom";
 import { notFound } from "next/navigation";
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ogImageAlt: course.title,
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 

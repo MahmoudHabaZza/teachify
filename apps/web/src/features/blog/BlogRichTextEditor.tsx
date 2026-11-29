@@ -240,7 +240,7 @@ export function BlogRichTextEditor({ value, onChange, addImage }: Props) {
             <option value="h3">عنوان صغير</option>
             <option value="h4">عنوان تفصيلي</option>
           </select>
-          <span className="mx-1 h-6 border-r" />
+          <span className="mx-1 h-6 border-e" />
           <ToolbarButton label="عريض" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} />
           <ToolbarButton label="مائل" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} />
           <ToolbarButton label="تسطير" active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} />
@@ -248,7 +248,7 @@ export function BlogRichTextEditor({ value, onChange, addImage }: Props) {
           <ToolbarButton label="مرتفع" active={editor.isActive("superscript")} onClick={() => editor.chain().focus().toggleSuperscript().run()} />
           <ToolbarButton label="منخفض" active={editor.isActive("subscript")} onClick={() => editor.chain().focus().toggleSubscript().run()} />
           <ToolbarButton label="إزالة لون النص" onClick={() => editor.chain().focus().unsetColor().run()} />
-          <span className="mx-1 h-6 border-r" />
+          <span className="mx-1 h-6 border-e" />
           <label className="flex h-9 items-center gap-1 rounded-lg border border-transparent px-2 text-xs font-semibold hover:border-border" title="لون النص">
             لون النص
             <input

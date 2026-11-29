@@ -15,7 +15,7 @@ export function FinalCTA({ studentsCount }: FinalCTAProps) {
       <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           {/* Content */}
-          <div className="text-center lg:text-right space-y-5">
+          <div className="text-center lg:text-start space-y-5">
             <h2 className="text-2xl font-extrabold sm:text-3xl lg:text-4xl course-text-primary">
               ابدأ رحلتك الاحترافية الآن
             </h2>

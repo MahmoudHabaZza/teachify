@@ -66,6 +66,7 @@ apps/web/.env.local
 apps/web/certificates/
 apps/web/*.tsbuildinfo
 apps/web/next-env.d.ts
+apps/web/.i18n/chunks/
 
 # --- Temp / debug ---
 tmp/

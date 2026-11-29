@@ -159,7 +159,7 @@ export function ScanImageViewer({
         <div
           className={cn(
             "absolute flex items-center gap-1 rounded-lg border border-studio-border bg-background/90 p-1 shadow-sm backdrop-blur-sm",
-            fs ? "bottom-6 left-1/2 -translate-x-1/2" : "bottom-2 left-2",
+            fs ? "bottom-6 start-1/2 -translate-x-1/2" : "bottom-2 start-2",
           )}
         >
           <button
@@ -208,7 +208,7 @@ export function ScanImageViewer({
         <button
           type="button"
           onClick={handleToggleFullscreen}
-          className="absolute top-4 left-4 flex h-9 w-9 items-center justify-center rounded-lg bg-background/90 text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-background"
+          className="absolute top-4 start-4 flex h-9 w-9 items-center justify-center rounded-lg bg-background/90 text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-background"
           aria-label="إغلاق"
         >
           <X className="h-4 w-4" />

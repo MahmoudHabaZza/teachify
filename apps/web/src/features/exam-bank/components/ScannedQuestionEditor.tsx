@@ -317,7 +317,7 @@ export function ScannedQuestionEditor({
                 setPhase("idle");
                 setError(null);
               }}
-              className="absolute top-3 left-3 flex h-8 items-center gap-1.5 rounded-lg bg-background/90 px-2.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-background"
+              className="absolute top-3 start-3 flex h-8 items-center gap-1.5 rounded-lg bg-background/90 px-2.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-background"
               aria-label="إلغاء"
             >
               <X className="h-3.5 w-3.5" />

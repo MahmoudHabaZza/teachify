@@ -85,7 +85,7 @@ const StudentTableRow = memo(function StudentTableRow({
           <GraduationCap className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm">
             <span className="font-medium">{student.enrolledCoursesCount}</span>
-            <span className="text-muted-foreground mr-1">كورس</span>
+            <span className="text-muted-foreground me-1">كورس</span>
           </span>
         </div>
       </AppTableCell>
@@ -94,7 +94,7 @@ const StudentTableRow = memo(function StudentTableRow({
           <CheckCircle className="h-4 w-4 text-success" />
           <span className="text-sm">
             <span className="font-medium">{student.completedCoursesCount}</span>
-            <span className="text-muted-foreground mr-1">مكتمل</span>
+            <span className="text-muted-foreground me-1">مكتمل</span>
           </span>
         </div>
       </AppTableCell>

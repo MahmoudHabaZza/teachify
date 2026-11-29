@@ -92,7 +92,7 @@ export function BentoDesign({ settings }: { settings: CommunitySectionSettings }
               >
                 <div
                   aria-hidden="true"
-                  className="absolute -left-8 -top-8 h-28 w-28 rounded-full opacity-[0.08] blur-2xl transition-opacity duration-300 group-hover:opacity-[0.16]"
+                  className="absolute -start-8 -top-8 h-28 w-28 rounded-full opacity-[0.08] blur-2xl transition-opacity duration-300 group-hover:opacity-[0.16]"
                   style={{ backgroundColor: i % 2 === 0 ? PRIMARY : SECONDARY }}
                 />
                 <div

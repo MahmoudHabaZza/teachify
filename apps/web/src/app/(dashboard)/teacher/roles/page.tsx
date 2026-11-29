@@ -289,7 +289,7 @@ function RolesPage() {
                 <span className="text-sm text-muted-foreground">
                   تم تحديد <span className="font-semibold text-foreground">{selectedIds.length}</span> دور
                 </span>
-                <div className="mr-auto flex items-center gap-2">
+                <div className="me-auto flex items-center gap-2">
                   <AppButton variant="destructive" size="sm" onClick={() => setBulkDeleteOpen(true)} loading={bulkDelete.isPending}>
                     <Trash2 className="h-4 w-4" />
                     حذف المحددة

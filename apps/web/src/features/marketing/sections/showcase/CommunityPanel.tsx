@@ -116,7 +116,7 @@ export function CommunityPanel() {
                   <div className="mt-1 text-[0.58rem] font-bold text-white/70">د.خالد · الآن</div>
                 </div>
               </div>
-              <div className="mr-7 flex items-center gap-2">
+              <div className="me-7 flex items-center gap-2">
                 <span className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.62rem] font-bold" style={{ background: "hsl(var(--mk-gold-soft))", color: "hsl(var(--mk-gold-deep))" }}>
                   <ThumbsUp size={11} /> 14 إعجابًا
                 </span>

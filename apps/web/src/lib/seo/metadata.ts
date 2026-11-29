@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { env } from "@/config/env";
+import { translateUiText } from "@/i18n/translate";
 import { resolveAssetUrl } from "./url";
 import type { TenantSeoContext } from "./tenant-context";
 import type { TenantSeoRobotsPolicy } from "@/features/tenant-bootstrap/types";
@@ -116,6 +117,18 @@ function resolveTitleString(title: Metadata["title"], siteName: string): string 
   return siteName;
 }
 
+function translateTitle(title: Metadata["title"], locale: string): Metadata["title"] {
+  if (typeof title === "string") return translateUiText(title, locale);
+  if (!title || typeof title !== "object") return title;
+  if ("absolute" in title && title.absolute) {
+    return { ...title, absolute: translateUiText(title.absolute, locale) };
+  }
+  if ("default" in title && title.default) {
+    return { ...title, default: translateUiText(title.default, locale) };
+  }
+  return title;
+}
+
 /**
  * Consistent metadata builder shared by public pages: canonical, OpenGraph,
  * Twitter, robots, and search-engine verification, all tenant-aware (site
@@ -125,10 +138,13 @@ export function buildSeoMetadata(
   input: SeoMetadataInput,
   tenant: TenantSeoContext | null,
   origin: string,
+  locale: string = "ar",
 ): Metadata {
   const siteName = getSiteName(tenant);
-  const titleString = resolveTitleString(input.title, siteName);
-  const description = input.description?.trim() || undefined;
+  const titleString = translateUiText(resolveTitleString(input.title, siteName), locale);
+  const description = input.description?.trim()
+    ? translateUiText(input.description.trim(), locale)
+    : undefined;
   const ogImage = resolveAssetUrl(
     input.ogImage ?? tenant?.seo?.ogImage ?? tenant?.branding?.logo ?? null,
     origin,
@@ -137,7 +153,7 @@ export function buildSeoMetadata(
   const verification = getVerificationTokens(tenant);
 
   return {
-    title: input.title,
+    title: translateTitle(input.title, locale),
     // Machine-readable app name for OAuth consent-screen reviewers and browsers.
     applicationName: siteName,
     ...(description ? { description } : {}),
@@ -158,13 +174,24 @@ export function buildSeoMetadata(
       : {}),
     openGraph: {
       type: input.ogType ?? "website",
-      locale: "ar_SA",
+      locale: locale === "ar" ? "ar_SA" : "en_US",
       siteName,
       title: titleString,
       ...(description ? { description } : {}),
       url: input.canonical,
       ...(ogImage
-        ? { images: [{ url: ogImage, alt: input.ogImageAlt ?? titleString, width: 1200, height: 630 }] }
+        ? {
+            images: [
+              {
+                url: ogImage,
+                alt: input.ogImageAlt
+                  ? translateUiText(input.ogImageAlt, locale)
+                  : titleString,
+                width: 1200,
+                height: 630,
+              },
+            ],
+          }
         : {}),
     },
     twitter: {

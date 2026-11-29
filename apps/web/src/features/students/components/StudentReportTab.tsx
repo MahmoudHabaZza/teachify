@@ -40,7 +40,7 @@ function StatCard({
       </div>
       <div className="text-2xl font-bold tabular-nums">
         {value}
-        {suffix && <span className="text-sm font-normal text-muted-foreground mr-1">{suffix}</span>}
+        {suffix && <span className="text-sm font-normal text-muted-foreground me-1">{suffix}</span>}
       </div>
     </div>
   );

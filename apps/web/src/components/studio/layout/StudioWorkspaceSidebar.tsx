@@ -31,7 +31,7 @@ export function StudioWorkspaceSidebar({
           className={cn(
             "flex h-full flex-col overflow-hidden",
             variant === "glass" && "studio-glass-sidebar",
-            variant === "default" && "border-l border-studio-border bg-studio-surface",
+            variant === "default" && "border-s border-studio-border bg-studio-surface",
             className,
           )}
           style={{ minWidth: collapsed ? collapsedWidth : width }}

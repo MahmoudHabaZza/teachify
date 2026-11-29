@@ -209,7 +209,7 @@ function ServiceCard({
           )}
 
           <span
-            className="absolute right-4 top-4 rounded-full border border-border bg-card/80 px-3 py-1 text-[11px] font-extrabold tabular-nums text-foreground backdrop-blur-md"
+            className="absolute end-4 top-4 rounded-full border border-border bg-card/80 px-3 py-1 text-[11px] font-extrabold tabular-nums text-foreground backdrop-blur-md"
           >
             {String(index + 1).padStart(2, "0")}
           </span>
@@ -341,7 +341,7 @@ function ServiceDialog({
           type="button"
           onClick={onClose}
           aria-label="إغلاق التفاصيل"
-          className="absolute left-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur-md transition hover:scale-105"
+          className="absolute start-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur-md transition hover:scale-105"
         >
           <X className="h-4 w-4" />
         </button>
@@ -654,7 +654,7 @@ export function ServicesPage() {
             {!loading && services.length > 0 && (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <label className="relative block">
-                  <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <input
                     type="search"
                     value={query}
@@ -666,7 +666,7 @@ export function ServicesPage() {
                 </label>
 
                 <label className="relative block">
-                  <ArrowUpDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <ArrowUpDown className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <select
                     value={sort}
                     onChange={(event) => setSort(event.target.value as SortMode)}

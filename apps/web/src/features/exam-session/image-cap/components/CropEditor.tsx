@@ -232,10 +232,10 @@ export function CropEditor({
               >
                 {/* rule-of-thirds grid */}
                 <div className="pointer-events-none absolute inset-0 opacity-40">
-                  <div className="absolute left-1/3 top-0 h-full w-px bg-white/70" />
-                  <div className="absolute left-2/3 top-0 h-full w-px bg-white/70" />
-                  <div className="absolute left-0 top-1/3 h-px w-full bg-white/70" />
-                  <div className="absolute left-0 top-2/3 h-px w-full bg-white/70" />
+                  <div className="absolute start-1/3 top-0 h-full w-px bg-white/70" />
+                  <div className="absolute start-2/3 top-0 h-full w-px bg-white/70" />
+                  <div className="absolute start-0 top-1/3 h-px w-full bg-white/70" />
+                  <div className="absolute start-0 top-2/3 h-px w-full bg-white/70" />
                 </div>
 
                 {(["nw", "ne", "sw", "se"] as const).map((corner) => (

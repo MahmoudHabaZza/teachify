@@ -182,7 +182,7 @@ export default function CommunitySectionPage() {
                     set("design", design.id);
                     setTab("settings");
                   }}
-                  className={`group relative overflow-hidden rounded-2xl border-2 text-right transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                  className={`group relative overflow-hidden rounded-2xl border-2 text-start transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
                     active
                       ? "border-[var(--brand-primary)] shadow-lg"
                       : "border-border hover:border-[var(--brand-primary)]/50"
@@ -190,7 +190,7 @@ export default function CommunitySectionPage() {
                 >
                   {active && (
                     <span
-                      className="absolute right-3 top-3 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full text-white shadow"
+                      className="absolute end-3 top-3 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full text-white shadow"
                       style={{ backgroundColor: "var(--brand-primary)" }}
                     >
                       <CheckCircle2 className="h-4 w-4" />

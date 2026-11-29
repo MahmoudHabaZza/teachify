@@ -286,7 +286,7 @@ export function CatalogCourseCard({ course, index, enrolled = false }: CatalogCo
 
       {/* bottom accent bar */}
       <div
-        className="h-[3px] w-full origin-left scale-x-0 transition-transform duration-500 group-hover:scale-x-100"
+        className="h-[3px] w-full origin-start scale-x-0 transition-transform duration-500 group-hover:scale-x-100"
         style={{ background: "var(--brand-primary)" }}
       />
     </div>

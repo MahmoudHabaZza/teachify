@@ -68,7 +68,7 @@ const StudioAutocomplete = forwardRef<HTMLInputElement, StudioAutocompleteProps>
             placeholder={placeholder}
             disabled={disabled}
             className={cn(
-              "flex h-10 w-full rounded-lg border bg-studio-surface pr-10 pl-10 py-2 text-sm text-studio-fg",
+              "flex h-10 w-full rounded-lg border bg-studio-surface pe-10 ps-10 py-2 text-sm text-studio-fg",
               "placeholder:text-studio-fg-subtle",
               "transition-all duration-150",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-ring focus-visible:ring-offset-2 px-10",

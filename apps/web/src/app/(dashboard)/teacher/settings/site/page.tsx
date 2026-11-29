@@ -229,7 +229,7 @@ function SiteForm({ initial }: { initial: SiteSettings }) {
       {/* Actions */}
       <div className="flex justify-end">
         <AppButton onClick={handleSave} loading={updateSite.isPending}>
-          <Save className="h-4 w-4 ml-1" /> حفظ إعدادات الموقع
+          <Save className="h-4 w-4 ms-1" /> حفظ إعدادات الموقع
         </AppButton>
       </div>
     </div>

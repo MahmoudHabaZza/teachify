@@ -50,7 +50,7 @@ function TenantPermissionRolesTab({ roles, loading }: TenantPermissionRolesTabPr
             <p className="text-sm font-medium truncate">{role.nameAr}</p>
             <p className="text-xs text-muted-foreground truncate" dir="ltr">{role.name}</p>
           </div>
-          <div className="text-right shrink-0">
+          <div className="text-start shrink-0">
             <p className="text-xs text-muted-foreground">{role.usersCount} مستخدم</p>
             <AppBadge variant="secondary" className="text-[10px]">
               {role.slug}

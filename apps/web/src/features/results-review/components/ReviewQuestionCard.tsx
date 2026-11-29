@@ -288,7 +288,7 @@ function QuestionOptions({
           <p
             dir="ltr"
             className={cn(
-              "mt-1 text-right text-lg font-extrabold tabular-nums",
+              "mt-1 text-start text-lg font-extrabold tabular-nums",
               student ? "text-foreground" : "text-muted-foreground/50",
             )}
           >
@@ -298,7 +298,7 @@ function QuestionOptions({
         {correct !== null && (
           <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 p-4">
             <p className="text-xs font-bold text-emerald-600">الإجابة الصحيحة</p>
-            <p dir="ltr" className="mt-1 text-right text-lg font-extrabold tabular-nums text-emerald-600">
+            <p dir="ltr" className="mt-1 text-start text-lg font-extrabold tabular-nums text-emerald-600">
               {correct}
             </p>
           </div>

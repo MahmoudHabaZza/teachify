@@ -6,6 +6,7 @@ import { Menu, X, Moon, Sun, ArrowLeft, GraduationCap } from "lucide-react";
 import { useUiStore } from "@/stores/ui.store";
 import { NAV_LINKS, SITE_NAME } from "@/features/marketing/data/content";
 import { cn } from "@/lib/cn";
+import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
@@ -116,6 +117,11 @@ export function MarketingNavbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LocaleSwitcher
+            compact
+            buttonClassName="h-9 w-9 rounded-lg border-[hsl(var(--mk-line))] bg-[hsl(var(--mk-surface))] text-[hsl(var(--mk-ink-soft))] hover:border-[hsl(var(--mk-primary)/0.5)] hover:text-[hsl(var(--mk-primary-deep))]"
+          />
+
           <ThemeToggle />
 
           <Link

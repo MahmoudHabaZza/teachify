@@ -79,7 +79,7 @@ function TenantDashboardLayout({ children }: TenantDashboardLayoutProps) {
             aria-hidden="true"
           />
           <aside
-            className="fixed inset-y-0 right-0 z-50 w-[min(300px,88vw)] max-w-full pb-[env(safe-area-inset-bottom)] md:hidden shadow-2xl transition-transform duration-300 ease-in-out"
+            className="fixed inset-y-0 end-0 z-50 w-[min(300px,88vw)] max-w-full pb-[env(safe-area-inset-bottom)] md:hidden shadow-2xl transition-transform duration-300 ease-in-out"
             role="dialog"
             aria-modal="true"
             aria-label="القائمة الجانبية"

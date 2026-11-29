@@ -416,6 +416,21 @@ html[data-tenant-font="true"] .public-display-font {
     text-align: right;
   }
 
+  [dir="ltr"] {
+    text-align: left;
+  }
+
+  /* Some legacy surfaces hardcode dir="rtl". Under English they must still
+     flow left-to-right; CSS direction wins over the attribute. */
+  html[dir="ltr"] [dir="rtl"] {
+    direction: ltr;
+    text-align: inherit;
+  }
+
+  html[dir="ltr"] .rtl\:rotate-180 {
+    transform: none;
+  }
+
   ::selection {
     @apply bg-primary/20 text-foreground;
   }

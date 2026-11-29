@@ -17,6 +17,7 @@ import {
 import { useInstructorAuth } from "./InstructorAuthProvider";
 import { useTenantContext } from "@/providers/TenantProvider";
 import { getTeacherAvatar } from "@/lib/teacher-avatar";
+import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 
 const navigation = [
   { href: "/instructor", label: "نظرة عامة", icon: LayoutDashboard },
@@ -52,6 +53,8 @@ export function InstructorWorkspaceLayout({ children }: { children: React.ReactN
           </span>
         </Link>
         <div className="flex items-center gap-3">
+          <LocaleSwitcher compact />
+
           <Link
             href="/instructor/profile"
             className="hidden items-center gap-2 rounded-xl border border-studio-border px-3 py-2 text-sm transition hover:border-studio-accent sm:flex"
@@ -76,7 +79,7 @@ export function InstructorWorkspaceLayout({ children }: { children: React.ReactN
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="border-b border-studio-border bg-studio-panel md:w-64 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-l">
+        <aside className="border-b border-studio-border bg-studio-panel md:w-64 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-s">
           <div className="flex gap-2 overflow-x-auto p-3 md:block md:space-y-1 md:p-4">
             <p className="hidden px-3 pb-2 pt-1 text-[11px] font-semibold tracking-wider text-studio-fg-muted md:block">
               مساحة العمل

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -470,7 +471,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ogImageAlt: about.hero.title,
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 

@@ -141,7 +141,7 @@ function MediaToolbar({
           <AppButton
             variant={viewMode === "grid" ? "secondary" : "ghost"}
             size="icon"
-            className="h-9 w-9 rounded-none rounded-r-lg"
+            className="h-9 w-9 rounded-none rounded-e-lg"
             onClick={() => onViewModeChange("grid")}
           >
             <Grid3X3 className="h-4 w-4" />
@@ -149,7 +149,7 @@ function MediaToolbar({
           <AppButton
             variant={viewMode === "list" ? "secondary" : "ghost"}
             size="icon"
-            className="h-9 w-9 rounded-none rounded-l-lg"
+            className="h-9 w-9 rounded-none rounded-s-lg"
             onClick={() => onViewModeChange("list")}
           >
             <List className="h-4 w-4" />

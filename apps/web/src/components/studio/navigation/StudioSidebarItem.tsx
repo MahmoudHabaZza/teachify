@@ -54,7 +54,7 @@ export function StudioSidebarItem({
       )}
       {!collapsed && (
         <>
-          <span className="relative z-10 flex-1 text-right pointer-events-none">{label}</span>
+          <span className="relative z-10 flex-1 text-start pointer-events-none">{label}</span>
           {badge !== undefined && (
             <span className="relative z-10 rounded-full bg-studio-accent-soft px-2 py-0.5 text-[10px] font-semibold text-studio-accent pointer-events-none">
               {badge}

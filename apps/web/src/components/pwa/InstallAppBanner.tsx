@@ -106,7 +106,7 @@ export function InstallAppBanner() {
 
   return (
     <>
-      <div dir="rtl" className="fixed bottom-6 right-3 z-[70]">
+      <div dir="rtl" className="fixed bottom-6 end-3 z-[70]">
         <div
           className="relative flex items-center"
           onMouseEnter={() => setHintPaused(true)}
@@ -114,7 +114,7 @@ export function InstallAppBanner() {
         >
           <div
             className={cn(
-              "absolute right-full mr-3 flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold shadow-xl transition-all duration-300",
+              "absolute end-full me-3 flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold shadow-xl transition-all duration-300",
               hintVisible && !hintDismissed
                 ? "translate-x-0 opacity-100"
                 : "pointer-events-none translate-x-1.5 opacity-0",
@@ -127,7 +127,7 @@ export function InstallAppBanner() {
           >
             <span
               aria-hidden
-              className="absolute right-[-4px] top-1/2 h-2 w-2 -translate-y-1/2 rotate-45"
+              className="absolute end-[-4px] top-1/2 h-2 w-2 -translate-y-1/2 rotate-45"
               style={{ backgroundColor: primary }}
             />
             <span>{hintLabel}</span>

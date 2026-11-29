@@ -83,7 +83,7 @@ function FaqSection() {
             <button
               type="button"
               onClick={() => setOpenIdx(openIdx === idx ? null : idx)}
-              className="flex w-full items-center justify-between px-5 py-4 text-right"
+              className="flex w-full items-center justify-between px-5 py-4 text-start"
             >
               <span className="text-sm font-semibold course-text-primary">{faq.question}</span>
               <svg

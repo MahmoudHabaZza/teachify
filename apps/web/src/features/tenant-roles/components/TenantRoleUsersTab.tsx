@@ -48,7 +48,7 @@ function TenantRoleUsersTab({ users, loading }: TenantRoleUsersTabProps) {
             <p className="text-sm font-medium truncate">{user.fullName}</p>
             <p className="text-xs text-muted-foreground truncate" dir="ltr">{user.email}</p>
           </div>
-          <div className="text-right shrink-0">
+          <div className="text-start shrink-0">
             <p className="text-xs text-muted-foreground">{user.department}</p>
             <AppBadge
               variant={user.status === "active" ? "success" : "secondary"}

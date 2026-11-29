@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -46,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: canonicalUrl(origin, "/blog"),
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 
@@ -84,20 +85,20 @@ function ArticleImage({ post, compact = false }: { post: BlogPost; compact?: boo
   return (
     <div className={className} aria-hidden="true">
       <span
-        className="absolute -left-8 -top-10 h-28 w-28 rounded-full border-4"
+        className="absolute -start-8 -top-10 h-28 w-28 rounded-full border-4"
         style={{ borderColor: colorMix("var(--brand-primary-contrast)", 22) }}
       />
       <span
-        className="absolute -bottom-8 -right-6 h-24 w-24 rounded-full border"
+        className="absolute -bottom-8 -end-6 h-24 w-24 rounded-full border"
         style={{ borderColor: colorMix("var(--brand-primary-contrast)", 20) }}
       />
       <BookOpen
-        className="absolute left-1/2 top-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2"
+        className="absolute start-1/2 top-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2"
         strokeWidth={1.2}
         style={{ color: colorMix("var(--brand-primary-contrast)", 70) }}
       />
       <span
-        className="absolute bottom-2.5 right-3 font-mono text-[8px] tracking-[.22em]"
+        className="absolute bottom-2.5 end-3 font-mono text-[8px] tracking-[.22em]"
         style={{ color: colorMix("var(--brand-primary-contrast)", 65) }}
       >
         JOURNAL
@@ -140,7 +141,7 @@ function ArticleCard({ post, index }: { post: BlogPost; index: number }) {
       <Link href={`/blog/${post.slug}`} aria-label={`اقرأ: ${post.title}`} className="relative block overflow-hidden">
         <ArticleImage post={post} compact />
         {post.category && (
-          <span className="absolute right-2.5 top-2.5 rounded-md px-2 py-1 text-[9px] font-extrabold" style={badge}>
+          <span className="absolute end-2.5 top-2.5 rounded-md px-2 py-1 text-[9px] font-extrabold" style={badge}>
             {post.category}
           </span>
         )}
@@ -203,7 +204,7 @@ function FeaturedArticle({ post }: { post: BlogPost }) {
         </div>
         <Link href={`/blog/${post.slug}`} aria-label={`اقرأ: ${post.title}`} className="relative block min-h-[180px] overflow-hidden sm:min-h-0">
           <ArticleImage post={post} />
-          <span className="pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] font-bold tracking-widest" style={{ color: colorMix(contrast, 60) }}>01 · FEATURED</span>
+          <span className="pointer-events-none absolute bottom-3 start-3 font-mono text-[10px] font-bold tracking-widest" style={{ color: colorMix(contrast, 60) }}>01 · FEATURED</span>
         </Link>
       </div>
     </article>
@@ -271,7 +272,7 @@ export default async function BlogPage({ searchParams }: Props) {
                   <a href="#latest-articles" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-[11px] font-extrabold transition-colors hover:text-[var(--brand-primary)]">
                     <Compass className="h-3.5 w-3.5" /> الأحدث
                   </a>
-                  <span className="mr-auto hidden items-center gap-2 text-[10px] font-bold text-muted-foreground sm:inline-flex">
+                  <span className="me-auto hidden items-center gap-2 text-[10px] font-bold text-muted-foreground sm:inline-flex">
                     <span className={styles.stepBar} aria-hidden="true"><span /><span /><span /></span>
                     قراءة · تأمّل · تطبيق
                   </span>
@@ -298,7 +299,7 @@ export default async function BlogPage({ searchParams }: Props) {
               </div>
 
               {/* 3D editorial journal scene — expresses articles/pages */}
-              <div className={`${styles.stage} border-t border-border/70 lg:border-r lg:border-t-0`} aria-hidden="true">
+              <div className={`${styles.stage} border-t border-border/70 lg:border-e lg:border-t-0`} aria-hidden="true">
                 <div className={styles.pageGrid} />
                 <div className={styles.halo} />
                 <div className={styles.journal}>

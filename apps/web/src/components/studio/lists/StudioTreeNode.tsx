@@ -68,7 +68,7 @@ function TreeNodeItem({
           <span className="w-3.5 shrink-0" />
         )}
         {icon || <File className="h-3.5 w-3.5 shrink-0 text-studio-fg-subtle" />}
-        <span className="flex-1 text-right truncate">{label}</span>
+        <span className="flex-1 text-start truncate">{label}</span>
       </button>
       <AnimatePresence initial={false}>
         {hasChildren && isExpanded && (

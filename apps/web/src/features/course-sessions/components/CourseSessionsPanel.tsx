@@ -146,7 +146,7 @@ function SessionAttendancePanel({ courseId, sessionId }: { courseId: string; ses
       {isLoading ? <div className="text-xs text-muted-foreground">جاري التحميل...</div> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-right text-muted-foreground"><th className="p-2">الطالب</th><th className="p-2">الحالة</th><th className="p-2">ملاحظة</th><th className="p-2">إجراء</th></tr></thead>
+            <thead><tr className="text-start text-muted-foreground"><th className="p-2">الطالب</th><th className="p-2">الحالة</th><th className="p-2">ملاحظة</th><th className="p-2">إجراء</th></tr></thead>
             <tbody>
               {rows.map((r: any) => <AttendanceRow key={r.id} row={r} onMark={(status, note) => mark.mutate({ tenantUserId: r.tenantUserId, status, note })} />)}
             </tbody>

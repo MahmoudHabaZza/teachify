@@ -40,7 +40,7 @@ function SignatureBlock({
   align?: "center" | "right";
 }) {
   return (
-    <div className={align === "right" ? "text-right" : "text-center"}>
+    <div className={align === "right" ? "text-start" : "text-center"}>
       {imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -182,10 +182,10 @@ export const CertificatePreview = forwardRef<HTMLDivElement, Props>(function Cer
                   style={{ background: `linear-gradient(90deg, transparent, ${accent}aa, transparent)` }}
                 />
                 {[
-                  "top-[8px] right-[8px]",
-                  "top-[8px] left-[8px]",
-                  "bottom-[8px] right-[8px]",
-                  "bottom-[8px] left-[8px]",
+                  "top-[8px] end-[8px]",
+                  "top-[8px] start-[8px]",
+                  "bottom-[8px] end-[8px]",
+                  "bottom-[8px] start-[8px]",
                 ].map((position) => (
                   <div
                     key={position}
@@ -196,7 +196,7 @@ export const CertificatePreview = forwardRef<HTMLDivElement, Props>(function Cer
               </>
             )}
             {borderStyle === "modern" && (
-              <div className="absolute right-[14px] top-[14px] h-28 w-2" style={{ background: accent }} />
+              <div className="absolute end-[14px] top-[14px] h-28 w-2" style={{ background: accent }} />
             )}
           </>
         )}
@@ -278,8 +278,8 @@ export const CertificatePreview = forwardRef<HTMLDivElement, Props>(function Cer
                 borderBottom: `1px solid ${accent}77`,
               }}
             >
-              <span className="absolute right-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45" style={{ background: accent }} />
-              <span className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45" style={{ background: accent }} />
+              <span className="absolute end-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45" style={{ background: accent }} />
+              <span className="absolute start-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45" style={{ background: accent }} />
               <div className="text-[30px] font-black leading-snug" style={{ color: secondary }}>
                 &ldquo;{courseTitle}&rdquo;
               </div>

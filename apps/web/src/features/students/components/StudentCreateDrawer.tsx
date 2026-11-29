@@ -212,7 +212,7 @@ function StudentCreateDrawer({ open, onOpenChange }: StudentCreateDrawerProps) {
                       "hover:text-foreground",
                       "data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none",
                       "data-[state=inactive]:text-muted-foreground",
-                      "after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:rounded-full after:transition-all after:duration-200",
+                      "after:absolute after:bottom-0 after:start-0 after:end-0 after:h-0.5 after:rounded-full after:transition-all after:duration-200",
                       "data-[state=active]:after:bg-primary after:scale-x-0 data-[state=active]:after:scale-x-100",
                     )}
                   >

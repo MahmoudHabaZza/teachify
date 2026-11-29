@@ -63,7 +63,7 @@ function SectionView({ section, isEnrolled, onOpenLesson }: { section: PublicCou
             key={lesson.id}
             onClick={() => canWatch && onOpenLesson(lesson)}
             className={cn(
-              "flex w-full items-center gap-3 border-b border-[var(--course-card-border)] px-4 py-3 last:border-b-0 text-right",
+              "flex w-full items-center gap-3 border-b border-[var(--course-card-border)] px-4 py-3 last:border-b-0 text-start",
               canWatch ? "hover:bg-[var(--course-icon-bg)] cursor-pointer" : "cursor-default"
             )}
           >
@@ -180,7 +180,7 @@ export function CourseContentAccordion({ modules, isLoading, isEnrolled, slug, o
                 type="button"
                 onClick={() => toggleSection(mod.id)}
                 className={cn(
-                  "flex w-full items-center gap-3 px-4 py-3.5 text-right transition-colors duration-200",
+                  "flex w-full items-center gap-3 px-4 py-3.5 text-start transition-colors duration-200",
                   isExpanded
                     ? "bg-[var(--course-badge-bg)]"
                     : "bg-[var(--course-card-bg)] hover:bg-[var(--course-icon-bg)]",

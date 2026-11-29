@@ -33,7 +33,7 @@ function PlatformDashboardLayout({ children, title }: PlatformDashboardLayoutPro
 
       {/* Mobile drawer */}
       <AppDialog open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-        <AppDialogContent className="end-0 start-auto top-0 h-full max-w-[80vw] translate-x-0 translate-y-0 rounded-none rounded-s-lg border-l p-0 sm:rounded-s-lg">
+        <AppDialogContent className="end-0 start-auto top-0 h-full max-w-[80vw] translate-x-0 translate-y-0 rounded-none rounded-s-lg border-s p-0 sm:rounded-s-lg">
           <PlatformSidebar
             variant="mobile"
             onNavigate={() => setMobileSidebarOpen(false)}

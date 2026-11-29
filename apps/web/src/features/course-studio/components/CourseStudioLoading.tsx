@@ -31,7 +31,7 @@ function CourseStudioLoading() {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div className="w-72 shrink-0 border-l border-studio-border p-4">
+        <div className="w-72 shrink-0 border-s border-studio-border p-4">
           <div className="space-y-3">
             <SkeletonBlock className="h-4 w-24" />
             <SkeletonBlock className="h-3 w-full" />

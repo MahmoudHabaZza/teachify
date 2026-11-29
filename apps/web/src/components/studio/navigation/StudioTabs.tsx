@@ -38,7 +38,7 @@ export function StudioTabs({
           >
             {tab.label}
             {tab.badge !== undefined && (
-              <span className="mr-1.5 rounded-full bg-studio-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-studio-accent">
+              <span className="me-1.5 rounded-full bg-studio-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-studio-accent">
                 {tab.badge}
               </span>
             )}
@@ -67,14 +67,14 @@ export function StudioTabs({
         >
           {tab.label}
           {tab.badge !== undefined && (
-            <span className="mr-1.5 rounded-full bg-studio-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-studio-accent">
+            <span className="me-1.5 rounded-full bg-studio-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-studio-accent">
               {tab.badge}
             </span>
           )}
           {value === tab.value && (
             <motion.div
               layoutId="tab-underline"
-              className="absolute bottom-0 left-0 right-0 h-0.5 bg-studio-accent"
+              className="absolute bottom-0 start-0 end-0 h-0.5 bg-studio-accent"
               transition={{ duration: 0.2 }}
             />
           )}

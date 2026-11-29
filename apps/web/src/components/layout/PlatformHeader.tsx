@@ -19,6 +19,7 @@ import {
   AppCommandPalette,
 } from "@/components/ui";
 import { AppNotificationBellLive } from "@/components/ui/AppNotificationBellLive";
+import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 import { initialsOf } from "@/lib/format";
 
 interface PlatformHeaderProps {
@@ -85,6 +86,9 @@ function PlatformHeader({ title }: PlatformHeaderProps) {
 
           {/* Notification bell */}
           <AppNotificationBellLive viewAllHref="/superadmin/notifications" />
+
+          {/* Language */}
+          <LocaleSwitcher compact buttonClassName="border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted" />
 
           {/* Theme toggle */}
           <AppButton

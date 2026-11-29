@@ -240,7 +240,7 @@ export function OnlineRechargeModal({ open, onClose }: OnlineRechargeModalProps)
                       placeholder="أدخل المبلغ بالجنيه"
                       disabled={busy}
                       className={cn(
-                        "h-11 w-full rounded-xl border bg-background/80 px-3 text-sm transition-all duration-200 text-right",
+                        "h-11 w-full rounded-xl border bg-background/80 px-3 text-sm transition-all duration-200 text-start",
                         "placeholder:text-muted-foreground/35",
                         "focus:outline-none focus:ring-2 focus:ring-offset-1",
                         error

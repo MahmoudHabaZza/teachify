@@ -23,7 +23,7 @@ export function StudioMetricChip({
         className,
       )}
     >
-      <div className="text-right">
+      <div className="text-start">
         <p className="text-sm font-semibold text-studio-fg">{value}</p>
         <p className="text-[10px] text-studio-fg-muted uppercase tracking-wider">{label}</p>
       </div>

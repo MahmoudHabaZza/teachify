@@ -77,7 +77,7 @@ function EnrollmentCard({ enrollment }: { enrollment: StudentEnrollment }) {
             </div>
           </div>
         )}
-        <div className="absolute top-3 right-3">
+        <div className="absolute top-3 end-3">
           <AppBadge
             variant={statusConfig.color as "default" | "secondary" | "destructive" | "success" | "warning" | "outline"}
             className="text-[10px] font-semibold backdrop-blur-sm bg-background/80"
@@ -85,7 +85,7 @@ function EnrollmentCard({ enrollment }: { enrollment: StudentEnrollment }) {
             {statusConfig.label}
           </AppBadge>
         </div>
-        <div className="absolute top-3 left-3">
+        <div className="absolute top-3 start-3">
           <AppDropdownMenu>
             <AppDropdownMenuTrigger asChild>
               <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-background/80 backdrop-blur-sm text-muted-foreground/60 transition-colors hover:bg-background hover:text-foreground opacity-0 group-hover:opacity-100">

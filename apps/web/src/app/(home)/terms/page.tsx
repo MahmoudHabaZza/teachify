@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { LegalPageContent } from "@/features/legal/components/LegalPageContent";
 import { legalServerService } from "@/features/legal/server-services";
 import { mergeLegalSettings } from "@/features/legal/types";
@@ -28,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: canonicalUrl(origin, "/terms"),
     },
     tenant,
-    origin,
+    origin, await getLocale()
   );
 }
 
