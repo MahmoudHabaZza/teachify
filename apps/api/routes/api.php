@@ -1140,7 +1140,6 @@ Route::middleware(['auth:sanctum', 'platform.token', 'platform.admin'])
         Route::prefix('bunny-center')->group(function () {
             Route::get('/billing/tenants', [BunnyBillingController::class, 'tenants']);
             Route::get('/billing/tenants/{tenant}', [BunnyBillingController::class, 'overview']);
-            Route::put('/billing/tenants/{tenant}/rate', [BunnyBillingController::class, 'saveRate']);
             Route::post('/billing/tenants/{tenant}/settlements', [BunnyBillingController::class, 'settle']);
             Route::get('/billing/tenants/{tenant}/settlements/{settlement}', [BunnyBillingController::class, 'settlementItems']);
             Route::delete('/billing/tenants/{tenant}/videos/{video}', [BunnyBillingController::class, 'deleteVideo']);

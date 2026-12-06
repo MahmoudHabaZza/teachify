@@ -24,13 +24,9 @@ class BunnyBillingController extends Controller
         $tenants = Tenant::query()->orderBy('name')->get(['id', 'name', 'status']);
         $videoCounts = MediaAsset::query()->where('provider', 'bunny')->where('provider_service', 'stream')->where('type', 'video')
             ->whereNotNull('external_id')->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
-        $rates = DB::table('bunny_tenant_billing_rates')->get()->keyBy('tenant_id');
-
         return response()->json($tenants->map(fn ($tenant) => [
             'id' => $tenant->id, 'name' => $tenant->name, 'status' => $tenant->status,
             'videos' => (int) ($videoCounts[$tenant->id] ?? 0),
-            'price_per_1000_views' => (float) ($rates[$tenant->id]->price_per_1000_views ?? 0),
-            'currency' => $rates[$tenant->id]->currency ?? 'EGP',
         ]));
     }
 
@@ -64,90 +60,25 @@ class BunnyBillingController extends Controller
                 'asset_id' => $asset->id, 'video_id' => $guid,
                 'title' => $asset->title ?: $asset->original_filename ?: $guid,
                 'uploaded_at' => $asset->created_at?->toIso8601String(),
-                'views' => $views,
+                'views' => $views, 'amount' => null,
             ];
         }
-        $rate = DB::table('bunny_tenant_billing_rates')->where('tenant_id', $tenant->id)->first();
-        $price = (float) ($rate->price_per_1000_views ?? 0);
-        $amount = round($sumViews * $price / 1000, 6);
         $settlements = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->orderByDesc('settled_at')->limit(50)->get();
         $overlap = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)->exists();
 
         return response()->json([
             'tenant' => ['id' => $tenant->id, 'name' => $tenant->name], 'period' => ['from' => $from, 'to' => $to],
-            'rate' => ['price_per_1000_views' => $price, 'currency' => $rate->currency ?? 'EGP'],
-            'summary' => ['views' => $sumViews, 'amount' => $amount, 'videos_on_page' => count($videos), 'videos_total' => $total],
+            'summary' => ['views' => $sumViews, 'amount' => null, 'videos_on_page' => count($videos), 'videos_total' => $total],
             'videos' => $videos, 'page' => $page, 'per_page' => $perPage, 'pages' => (int) ceil($total / $perPage),
             'settlement_blocked' => $overlap, 'settlements' => $settlements,
         ]);
     }
 
-    public function saveRate(Request $request, Tenant $tenant): JsonResponse
-    {
-        $data = $request->validate([
-            'price_per_1000_views' => ['required', 'numeric', 'min:0', 'max:100000000'],
-            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
-        ]);
-        DB::table('bunny_tenant_billing_rates')->updateOrInsert(['tenant_id' => $tenant->id], [
-            'price_per_1000_views' => $data['price_per_1000_views'], 'currency' => $data['currency'],
-            'updated_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $this->audit($request, 'bunny_billing.rate_updated', 'tenant', $tenant->id, $data);
-        return response()->json(['saved' => true]);
-    }
-
     public function settle(Request $request, Tenant $tenant): JsonResponse
     {
-        [$from, $to] = $this->period($request);
-        $settings = $this->client->settings();
-        $library = (string) $settings->library_id;
-        $rate = DB::table('bunny_tenant_billing_rates')->where('tenant_id', $tenant->id)->first();
-        if (! $rate || (float) $rate->price_per_1000_views <= 0) {
-            throw ValidationException::withMessages(['rate' => 'حدد سعرًا أكبر من صفر لكل 1000 مشاهدة قبل التسوية.']);
-        }
-        $query = MediaAsset::query()->where('tenant_id', $tenant->id)->where('provider', 'bunny')
-            ->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id')->orderBy('id');
-        $assets = $query->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename'])
-            ->unique(fn ($asset) => (string) ($asset->bunny_video_id ?: $asset->external_id));
-        $items = [];
-        $totalViews = 0;
-        foreach ($assets as $asset) {
-            $guid = (string) ($asset->bunny_video_id ?: $asset->external_id);
-            $stats = $this->client->streamRequest('GET', 'library/'.$library.'/statistics?'.http_build_query([
-                'dateFrom' => Carbon::parse($from, 'UTC')->startOfDay()->toIso8601String(),
-                'dateTo' => Carbon::parse($to, 'UTC')->endOfDay()->toIso8601String(), 'videoGuid' => $guid,
-            ]), ['operation' => "billing_settlement_stats {$guid}", 'timeout' => 18]);
-            $views = $this->sumViews(($stats['data'] ?? $stats)['viewsChart'] ?? []);
-            if ($views < 1) continue;
-            $totalViews += $views;
-            $items[] = ['media_asset_id' => $asset->id, 'bunny_video_id' => $guid,
-                'title' => $asset->title ?: $asset->original_filename ?: $guid, 'views' => $views,
-                'amount' => round($views * (float) $rate->price_per_1000_views / 1000, 6)];
-        }
-        $settlement = DB::transaction(function () use ($request, $tenant, $from, $to, $totalViews, $rate, $library, $items) {
-            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
-            $overlap = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)
-                ->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)->exists();
-            if ($overlap) throw ValidationException::withMessages(['period' => 'توجد تسوية سابقة تتداخل مع هذه الفترة. اختر فترة غير مسوّاة.']);
-            $id = DB::table('bunny_billing_settlements')->insertGetId([
-                'tenant_id' => $tenant->id, 'date_from' => $from, 'date_to' => $to, 'views' => $totalViews,
-                'price_per_1000_views' => $rate->price_per_1000_views,
-                'amount' => round($totalViews * (float) $rate->price_per_1000_views / 1000, 6),
-                'currency' => $rate->currency, 'library_id' => $library, 'settled_by' => $request->user()->id,
-                'settled_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-            ]);
-            foreach (array_chunk($items, 200) as $chunk) {
-                DB::table('bunny_billing_settlement_items')->insert(array_map(fn ($item) => $item + [
-                    'settlement_id' => $id, 'created_at' => now(), 'updated_at' => now(),
-                ], $chunk));
-            }
-            return DB::table('bunny_billing_settlements')->where('id', $id)->first();
-        });
-        $this->audit($request, 'bunny_billing.settled', 'bunny_billing_settlement', $settlement->id, [
-            'tenant_id' => $tenant->id, 'date_from' => $from, 'date_to' => $to, 'views' => $totalViews,
-            'amount' => $settlement->amount, 'currency' => $settlement->currency,
+        throw ValidationException::withMessages([
+            'billing' => 'Bunny Stream statistics do not expose exact billed bandwidth or costs per tenant for this shared account. A financial settlement cannot be recorded accurately yet.',
         ]);
-        return response()->json($settlement, 201);
     }
 
     public function deleteVideo(Request $request, Tenant $tenant, string $video): JsonResponse

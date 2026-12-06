@@ -13,6 +13,12 @@ class IdentifyTenant
 
     public function handle(Request $request, \Closure $next): Response
     {
+        // Platform API requests authenticate with the platform token and must
+        // never be resolved from the tenant domain (custom domains are common).
+        if ($request->is('api/platform/*') || str_starts_with($request->path(), 'platform/')) {
+            return $next($request);
+        }
+
         // 1. If the frontend sent an explicit X-Tenant-ID, resolve immediately.
         //    This bypasses the public-path check so that login requests carrying
         //    the header always pass through, regardless of any isPublicPath
