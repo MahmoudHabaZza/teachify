@@ -20,6 +20,7 @@ import {
   Globe,
   Rabbit,
   BarChart3,
+  CircleDollarSign,
   type LucideIcon,
 } from "lucide-react";
 import { usePlatformAuth } from "@/providers/PlatformAuthProvider";
@@ -49,6 +50,7 @@ const platformNav: NavItem[] = [
   { label: "إدارة النطاقات", href: "/superadmin/dashboard/domains", icon: Globe },
   { label: "تخزين Bunny", href: "/superadmin/dashboard/bunny-settings", icon: Rabbit },
   { label: "مركز Bunny", href: "/superadmin/dashboard/bunny-center", icon: BarChart3 },
+  { label: "محاسبة Bunny", href: "/superadmin/dashboard/bunny-billing", icon: CircleDollarSign },
 ];
 
 const systemNav: NavItem[] = [
