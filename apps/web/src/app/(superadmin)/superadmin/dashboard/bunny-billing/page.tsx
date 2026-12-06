@@ -12,8 +12,10 @@ type VideoRow = { asset_id: number; video_id: string; title: string; uploaded_at
 type Settlement = { id: number; date_from: string; date_to: string; views: number; amount: string; currency: string; settled_at: string };
 type Overview = { period: { from: string; to: string }; summary: { views: number; amount: null; videos_on_page: number; videos_total: number }; videos: VideoRow[]; page: number; pages: number; settlement_blocked: boolean; settlements: Settlement[] };
 
-const date = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const start = new Date(); start.setDate(start.getDate() - 30);
+// These filters are sent to Bunny as UTC calendar days, so derive their values
+// from UTC rather than the browser's local timezone (Cairo can be a day ahead).
+const date = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+const start = new Date(); start.setUTCDate(start.getUTCDate() - 30);
 
 export default function BunnyBillingPage() {
   const [tenants, setTenants] = useState<Tenant[]>([]);
@@ -32,7 +34,7 @@ export default function BunnyBillingPage() {
       setTenants(data);
       setTenantId((current) => current || (data[0] ? String(data[0].id) : ""));
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "تعذر تحميل قائمة التينانتس");
+      toast.error(error?.message || "تعذر تحميل قائمة التينانتس");
     } finally { setLoadingTenants(false); }
   }
 
@@ -43,7 +45,7 @@ export default function BunnyBillingPage() {
       const { data } = await platformApi.get<Overview>(`/bunny-center/billing/tenants/${tenantId}`, { params: { from, to, page, per_page: 25 } });
       setOverview(data);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "تعذر جلب إحصائيات Bunny للفترة");
+      toast.error(error?.message || "تعذر جلب إحصائيات Bunny للفترة");
       setOverview(null);
     } finally { setBusy(false); }
   }
@@ -69,7 +71,7 @@ export default function BunnyBillingPage() {
         <div className="grid gap-4 md:grid-cols-4">
           <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">التينانت</span><select value={tenantId} onChange={(event) => { setTenantId(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3" disabled={loadingTenants}><option value="">{loadingTenants ? "جارٍ التحميل…" : "اختر تينانت"}</option>{tenants.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name} ({tenant.videos} فيديو)</option>)}</select></label>
           <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">من (UTC)</span><input type="date" value={from} max={to} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3"/></label>
-          <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">إلى (UTC)</span><input type="date" value={to} min={from} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3"/></label>
+          <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">إلى (UTC)</span><input type="date" value={to} min={from} max={date(new Date())} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3"/></label>
           <div className="flex items-end"><AppButton variant="outline" className="w-full" onClick={() => void loadOverview()} disabled={busy || !tenantId}><CalendarDays className="h-4 w-4"/>عرض الفترة</AppButton></div>
         </div>
       </section>
