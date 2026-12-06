@@ -22,7 +22,9 @@ class BunnyBillingController extends Controller
     public function tenants(): JsonResponse
     {
         $tenants = Tenant::query()->orderBy('name')->get(['id', 'name', 'status']);
-        $videoCounts = MediaAsset::query()->where('provider', 'bunny')->where('provider_service', 'stream')->where('type', 'video')
+        // This is a cross-tenant platform report. MediaAsset's normal global
+        // TenantScope expects a current tenant, which platform requests do not have.
+        $videoCounts = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)->where('provider', 'bunny')->where('provider_service', 'stream')->where('type', 'video')
             ->whereNotNull('external_id')->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
         return response()->json($tenants->map(fn ($tenant) => [
             'id' => $tenant->id, 'name' => $tenant->name, 'status' => $tenant->status,
@@ -38,7 +40,7 @@ class BunnyBillingController extends Controller
         $settings = $this->client->settings();
         abort_unless($settings->hasStreamCredentials(), 503, 'بيانات Bunny Stream غير مكتملة.');
         $library = (string) $settings->library_id;
-        $query = MediaAsset::query()->where('tenant_id', $tenant->id)->where('provider', 'bunny')
+        $query = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)->where('tenant_id', $tenant->id)->where('provider', 'bunny')
             ->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id');
         $total = (clone $query)->count();
         $assets = $query->orderByDesc('id')->forPage($page, $perPage)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename', 'created_at']);
@@ -83,7 +85,7 @@ class BunnyBillingController extends Controller
 
     public function deleteVideo(Request $request, Tenant $tenant, string $video): JsonResponse
     {
-        $asset = MediaAsset::query()->where('tenant_id', $tenant->id)->where('provider', 'bunny')
+        $asset = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)->where('tenant_id', $tenant->id)->where('provider', 'bunny')
             ->where('provider_service', 'stream')->where('type', 'video')
             ->where(fn ($query) => $query->where('external_id', $video)->orWhere('bunny_video_id', $video))->firstOrFail();
         $this->stream->deleteVideo($video);
