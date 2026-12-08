@@ -17,6 +17,7 @@ import { usePublicHero } from "@/features/homepage/hero/hooks";
 import type { HeroSettings } from "@/features/homepage/hero/types";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
 import { toAbsoluteAssetUrl } from "@/lib/url";
+import { GeomaticsHeroSection } from "./GeomaticsHeroSection";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -441,11 +442,13 @@ function HeroTeacherPhoto({ imageUrl, alt }: { imageUrl: string | null; alt: str
 
 export function HeroSection({
   initialHero,
+  preview = false,
 }: {
   initialHero?: HeroSettings | null;
+  preview?: boolean;
 }) {
   const { data: fetchedHero } = usePublicHero();
-  const hero = fetchedHero ?? initialHero ?? null;
+  const hero = preview ? initialHero ?? fetchedHero ?? null : fetchedHero ?? initialHero ?? null;
   const { tenant } = useActiveTenant();
   const tenantName = tenant?.name ?? "";
 
@@ -472,6 +475,9 @@ export function HeroSection({
   const heroName = hero?.teacherName || "المعلم";
 
   if (hero && !hero.isActive) return null;
+  if (hero?.design === "geomatics") {
+    return <GeomaticsHeroSection hero={hero} tenantName={tenantName} />;
+  }
 
   return (
     <section
@@ -519,9 +525,9 @@ export function HeroSection({
         )}
 
         {/* ── Profile circle wrapper: 340×340 ── */}
-          <div className="home-enter-pop-soft relative mx-auto mt-4 h-[320px] w-[320px] max-w-full sm:mt-6 sm:h-[340px] sm:w-[340px]" style={{ animationDelay: "0.25s" }}>
+          <div className="home-enter-pop-soft relative mx-auto mt-4 h-[340px] w-[340px] max-w-full sm:mt-6" style={{ animationDelay: "0.25s" }}>
           {/* Profile image */}
-          <div className="hero-avatar-ring absolute inset-0 overflow-hidden rounded-full border-4 border-[color:var(--brand-secondary)]">
+          <div className="hero-avatar-ring absolute inset-0 overflow-hidden rounded-full border-4 border-[color:var(--brand-secondary)] shadow-2xl">
             <HeroTeacherPhoto
               key={heroImage ?? "empty"}
               imageUrl={heroImage}
