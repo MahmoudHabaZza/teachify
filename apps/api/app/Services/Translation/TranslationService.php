@@ -47,6 +47,9 @@ class TranslationService
         $cachedRows = DB::table('content_translations')
             ->where('target_locale', $target)
             ->whereIn('provider', ['google-web-v2', 'libre-fallback-v1'])
+            ->whereNotNull('translated_text')
+            ->where('translated_text', '<>', '')
+            ->whereColumn('translated_text', '<>', 'source_text')
             ->whereIn('source_hash', array_values($hashes))
             ->get(['source_hash', 'source_text', 'translated_text']);
 
@@ -71,7 +74,7 @@ class TranslationService
             $rows = [];
             foreach (array_values($missing) as $index => $text) {
                 $value = trim($translated[$index] ?? '');
-                if ($value === '' || $value === $text) {
+                if ($value === '') {
                     continue;
                 }
                 $translations[$text] = $value;
