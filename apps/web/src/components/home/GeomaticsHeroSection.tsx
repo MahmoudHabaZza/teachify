@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLocale } from "next-intl";
 import * as THREE from "three";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-50m.json";
@@ -11,6 +12,7 @@ type GeoFeature = { geometry: { type: string; coordinates: unknown } | null };
 const land = feature(world as never, (world as unknown as { objects: { countries: never } }).objects.countries) as unknown as { features: GeoFeature[] };
 
 export function GeomaticsHeroSection({ hero }: { hero: HeroSettings; tenantName: string }) {
+  const locale = useLocale();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const copy = hero.geomatics ?? DEFAULT_GEOMATICS_COPY;
   // Older tenant payloads can contain an incomplete nested geomatics object.
@@ -198,10 +200,13 @@ export function GeomaticsHeroSection({ hero }: { hero: HeroSettings; tenantName:
       camera.position.z = mobilePortrait ? 5.2 : 6.2;
       renderer.setSize(width, height, false); camera.aspect = aspect; camera.updateProjectionMatrix();
       const visibleWidth = 4.76 * (camera.position.z / 6.2) * aspect;
-      if (width > 900) { const scale = Math.min(1, visibleWidth * 0.55 / 3.6); root.scale.setScalar(scale); root.position.set(-Math.min(2.8, aspect * 1.1) * scale, -0.28, 0); }
-      else if (aspect > 1) { root.scale.setScalar(Math.min(0.8, visibleWidth * 0.5 / 3.6)); root.position.set(-visibleWidth * 0.22, 0, 0); }
+      const direction = host.dir === "ltr" ? 1 : -1;
+      if (width > 900) { const scale = Math.min(1, visibleWidth * 0.55 / 3.6); root.scale.setScalar(scale); root.position.set(direction * Math.min(2.8, aspect * 1.1) * scale, -0.28, 0); }
+      else if (aspect > 1) { root.scale.setScalar(Math.min(0.8, visibleWidth * 0.5 / 3.6)); root.position.set(direction * visibleWidth * 0.22, 0, 0); }
       else { const scale = Math.min(1.15, visibleWidth * 0.94 / 3.2); root.scale.setScalar(scale); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); }
     };
+    const directionObserver = new MutationObserver(resize);
+    directionObserver.observe(host, { attributes: true, attributeFilter: ["dir"] });
     const animate = () => {
       raf = requestAnimationFrame(animate); clock += 0.016;
       if (!reduced) globe.rotation.y += 0.0022;
@@ -217,7 +222,7 @@ export function GeomaticsHeroSection({ hero }: { hero: HeroSettings; tenantName:
     window.addEventListener("resize", resize); window.addEventListener("pointermove", onPointer, { passive: true });
     resize(); animate();
     return () => {
-      cancelAnimationFrame(raf); window.removeEventListener("resize", resize); window.removeEventListener("pointermove", onPointer); themeObserver.disconnect();
+      cancelAnimationFrame(raf); window.removeEventListener("resize", resize); window.removeEventListener("pointermove", onPointer); themeObserver.disconnect(); directionObserver.disconnect();
       scene.traverse(object => { if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.LineSegments || object instanceof THREE.Points) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(material => material.dispose()); } else if (object instanceof THREE.Sprite) object.material.dispose(); });
       textures.forEach(texture => texture.dispose()); renderer.dispose();
     };
@@ -226,7 +231,7 @@ export function GeomaticsHeroSection({ hero }: { hero: HeroSettings; tenantName:
   const words = headline.split(/\s+/);
   const highlight = words.length > 1 ? words.pop() : "";
   return (
-    <section className="geo-top-hero" dir="rtl">
+    <section className="geo-top-hero" dir={locale === "ar" ? "rtl" : "ltr"}>
       <canvas ref={canvasRef} className="geo-top-hero__globe" aria-hidden="true" />
       <div className="geo-top-hero__scan" aria-hidden="true" />
       <div className="geo-top-hero__content">

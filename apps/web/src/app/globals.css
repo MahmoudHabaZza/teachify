@@ -3290,6 +3290,8 @@ html:has(.studio-nova),
 .geo-top-hero__content { position:relative; z-index:2; display:flex; justify-content:flex-start; width:min(1200px,92%); margin:0 auto; pointer-events:none; }
 .geo-top-hero__copy { max-width:560px; animation:geo-top-rise .9s cubic-bezier(.2,.8,.2,1) both; }
 .geo-top-hero__copy h1 { max-width:12ch; margin:0 0 1rem; color:var(--brand-primary); font-size:clamp(3.2rem,10vw,6.5rem); font-weight:800; line-height:1.1; direction:ltr; text-align:right; }
+.geo-top-hero[dir="ltr"] .geo-top-hero__copy,
+.geo-top-hero[dir="ltr"] .geo-top-hero__copy h1 { text-align:left; }
 .geo-top-hero__copy h1 em { font-style:normal; background:linear-gradient(90deg,var(--brand-primary),var(--brand-secondary),var(--brand-primary)); background-size:200% auto; background-clip:text; -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation:geo-top-shine 6s linear infinite; }
 .geo-top-hero__copy p { max-width:520px; margin:0; color:hsl(var(--muted-foreground)); font-size:clamp(1rem,2.4vw,1.3rem); line-height:1.9; }
 .dark .geo-top-hero__copy p { color:#b1c2db; }
@@ -3298,6 +3300,7 @@ html:has(.studio-nova),
 @keyframes geo-top-scan { to { background-position:0 220px; } }
 @media(max-width:900px) { .geo-top-hero { min-height:calc(100svh - 64px); align-items:flex-end; padding:0 0 2.5rem; } .geo-top-hero__content { justify-content:center; } .geo-top-hero__copy { text-align:center; } .geo-top-hero__copy h1 { max-width:none; text-align:center; } .geo-top-hero__copy p { margin-inline:auto; } }
 @media(max-width:900px) and (orientation:landscape) { .geo-top-hero { align-items:center; padding:0; } .geo-top-hero__content { justify-content:flex-start; } .geo-top-hero__copy { margin-inline-start:auto; text-align:right; } .geo-top-hero__copy h1 { text-align:right; } .geo-top-hero__copy p { margin-inline:0; } }
+@media(max-width:900px) and (orientation:landscape) { .geo-top-hero[dir="ltr"] .geo-top-hero__copy { margin-inline-start:0; margin-inline-end:auto; text-align:left; } .geo-top-hero[dir="ltr"] .geo-top-hero__copy h1 { text-align:left; } }
 @media(max-height:520px) { .geo-top-hero__copy h1 { font-size:2.6rem; } .geo-top-hero__copy p { font-size:.95rem; } }
 @media(prefers-reduced-motion:reduce) { .geo-top-hero__scan,.geo-top-hero__copy,.geo-top-hero__copy h1 { animation:none; } }
 

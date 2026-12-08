@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 import { translateUiText } from "@/i18n/translate";
@@ -22,6 +22,11 @@ const SKIP_TAGS = new Set([
   "KBD",
   "SAMP",
 ]);
+
+// Apply already-cached translations before the browser paints hydrated content.
+// Keep the server render effect-free; React runs this as a layout effect only in
+// the browser, immediately after hydration.
+const useImmediateEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 type TextNodeMap = WeakMap<Text, string>;
 type AttributeMap = WeakMap<Element, Map<string, string>>;
@@ -64,7 +69,7 @@ export function LocaleApplier() {
   const pending = useRef(false);
   const frame = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  useImmediateEffect(() => {
     if (typeof document === "undefined") return;
 
     const unresolved = new Set<string>();
