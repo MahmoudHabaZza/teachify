@@ -73,6 +73,22 @@ export function LocaleApplier() {
     if (typeof document === "undefined") return;
 
     const unresolved = new Set<string>();
+    const root = document.documentElement;
+    let gateTimer: ReturnType<typeof setTimeout> | null = null;
+    const releaseGate = () => {
+      if (gateTimer !== null) clearTimeout(gateTimer);
+      gateTimer = null;
+      root.classList.remove("locale-initializing");
+    };
+    const holdGate = () => {
+      if (locale !== "en") {
+        releaseGate();
+        return;
+      }
+      root.classList.add("locale-initializing");
+      if (gateTimer !== null) clearTimeout(gateTimer);
+      gateTimer = setTimeout(releaseGate, 2200);
+    };
 
     /**
      * Dictionary first (fast, curated). If the string still contains Arabic,
@@ -169,8 +185,11 @@ export function LocaleApplier() {
       }
 
       if (unresolved.size > 0) {
+        holdGate();
         queueAutoTranslation(unresolved);
         unresolved.clear();
+      } else {
+        releaseGate();
       }
 
       // A mutation that landed while we were walking the DOM must not be
@@ -190,7 +209,10 @@ export function LocaleApplier() {
       frame.current = setTimeout(apply, 0);
     };
 
-    const observer = new MutationObserver(schedule);
+    const observer = new MutationObserver(() => {
+      if (locale === "en") holdGate();
+      schedule();
+    });
     observer.observe(document.body, {
       subtree: true,
       childList: true,
@@ -202,11 +224,14 @@ export function LocaleApplier() {
     // Re-run as soon as a batch of API translations arrives.
     const unsubscribe = subscribeAutoTranslation(schedule);
 
-    schedule();
+    // Run the cache and UI dictionary pass synchronously before the first
+    // visible frame. Network misses keep the English loading veil in place.
+    apply();
 
     return () => {
       observer.disconnect();
       unsubscribe();
+      if (gateTimer !== null) clearTimeout(gateTimer);
       if (frame.current !== null) clearTimeout(frame.current);
       frame.current = null;
     };

@@ -61,6 +61,8 @@ export function LocaleSwitcher({
       if (next === locale) return;
       setLocale(next);
       document.documentElement.classList.add("locale-switching");
+      if (next === "en") document.documentElement.classList.add("locale-initializing");
+      else document.documentElement.classList.remove("locale-initializing");
       persistLocale(next);
       window.dispatchEvent(new CustomEvent("teachify:locale-change", { detail: { locale: next } }));
       window.setTimeout(() => {

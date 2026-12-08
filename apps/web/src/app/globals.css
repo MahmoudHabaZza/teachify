@@ -3,16 +3,11 @@
 @tailwind utilities;
 
 
-html.locale-switching body {
-  opacity: 0.72;
-  transform: translateY(2px);
-  transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.locale-switching body {
-    transition: none;
-  }
+html.locale-initializing body { visibility:hidden; }
+html.locale-initializing::after {
+  position:fixed; z-index:2147483647; inset:0; display:grid; place-items:center;
+  padding:1.5rem; background:var(--background,#fff); color:var(--foreground,#222);
+  content:"Preparing English…"; font:600 1rem/1.5 var(--font-sans,system-ui,sans-serif);
 }
 
 html.theme-initializing,

@@ -165,7 +165,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={isRtl(locale) ? "rtl" : "ltr"}
-      className={`${cairo.variable} ${almarai.variable} ${inter.variable} h-full theme-initializing${initialTheme === "dark" ? " dark" : ""}`}
+      className={`${cairo.variable} ${almarai.variable} ${inter.variable} h-full theme-initializing${initialTheme === "dark" ? " dark" : ""}${locale === "en" ? " locale-initializing" : ""}`}
       data-theme={initialTheme}
       data-locale={locale}
       data-tenant-font={tenantFont ? "true" : undefined}
