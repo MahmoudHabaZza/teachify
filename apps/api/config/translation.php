@@ -7,20 +7,11 @@ return [
     | Automatic content translation
     |--------------------------------------------------------------------------
     |
-    | Tenant content (courses, posts, services, settings...) is authored in
-    | Arabic and translated on demand when a visitor switches to English.
-    | Every result is cached in `content_translations`, so a string is only
-    | paid for once regardless of how many visitors read it.
-    |
-    | provider:
-    |   auto    -> DeepL when a key exists, then OpenAI, then Google (free).
-    |   google  -> Free Google web endpoint, no key required.
-    |   deepl   -> Requires DEEPL_API_KEY (best for European languages).
-    |   openai  -> Requires OPENAI_API_KEY (best for tone/context aware copy).
+    | Tenant content is translated in parallel batches when a visitor switches
+    | to English. Results are cached so repeat visits are instant. Translation
+    | uses the no-key Google web endpoint with a local model fallback.
     |
     */
-
-    'provider' => env('TRANSLATE_PROVIDER', 'auto'),
 
     'source' => env('TRANSLATE_SOURCE', 'ar'),
     'target' => env('TRANSLATE_TARGET', 'en'),
@@ -41,7 +32,7 @@ return [
         // Single endpoint is used for long paragraphs that would not fit in a
         // GET URL.
         'endpoint' => env('TRANSLATE_GOOGLE_ENDPOINT', 'https://translate.googleapis.com/translate_a/single'),
-        'timeout' => (int) env('TRANSLATE_GOOGLE_TIMEOUT', 12),
+        'timeout' => (int) env('TRANSLATE_GOOGLE_TIMEOUT', 10),
         'concurrency' => (int) env('TRANSLATE_GOOGLE_CONCURRENCY', 4),
         // Keep the generated GET URL comfortably below common proxy limits.
         'max_url_chars' => (int) env('TRANSLATE_GOOGLE_MAX_URL_CHARS', 6000),

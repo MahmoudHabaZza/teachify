@@ -12,7 +12,8 @@ import api from "@/services/api/axios";
  */
 
 const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
-const STORAGE_KEY = "teachify:auto-translations:v1";
+// Drop any older LibreTranslate output and refresh it with the new provider.
+const STORAGE_KEY = "teachify:auto-translations:v2";
 const MAX_STORED_ENTRIES = 8000;
 const MAX_STORAGE_BYTES = 2_500_000;
 const MAX_BATCH = 60;

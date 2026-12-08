@@ -47,7 +47,7 @@ return [
 
     'libretranslate' => [
         'url' => env('LIBRETRANSLATE_URL', 'http://127.0.0.1:5000'),
-        'timeout' => (int) env('LIBRETRANSLATE_TIMEOUT', 60),
+        'timeout' => (int) env('LIBRETRANSLATE_TIMEOUT', 10),
     ],
 
 ];
