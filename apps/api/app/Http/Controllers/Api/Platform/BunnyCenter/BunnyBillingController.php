@@ -40,6 +40,21 @@ class BunnyBillingController extends Controller
         $settings = $this->client->settings();
         abort_unless($settings->hasStreamCredentials(), 503, 'بيانات Bunny Stream غير مكتملة.');
         $library = (string) $settings->library_id;
+        // Bunny exposes these counters for the whole shared library only. Keep
+        // them visibly separate from tenant-attributed measurements below.
+        $libraryUsage = Cache::remember('bunny-billing:library:'.$library, 300, function () use ($library) {
+            $data = $this->client->streamRequest('GET', 'library/'.$library, [
+                'operation' => 'billing_library_usage', 'timeout' => 18,
+            ]);
+            $data = $data['data'] ?? $data;
+
+            return [
+                'videos' => (int) ($data['TotalVideos'] ?? $data['totalVideos'] ?? 0),
+                'storage_bytes' => (int) ($data['StorageUsed'] ?? $data['storageUsed'] ?? 0),
+                'bandwidth_bytes' => (int) ($data['BandwidthUsed'] ?? $data['bandwidthUsed'] ?? 0),
+                'encoded_bytes' => (int) ($data['TotalEncodedSize'] ?? $data['totalEncodedSize'] ?? 0),
+            ];
+        });
         $query = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)->where('tenant_id', $tenant->id)->where('provider', 'bunny')
             ->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id');
         $total = (clone $query)->count();
@@ -57,12 +72,29 @@ class BunnyBillingController extends Controller
             });
             $data = $stats['data'] ?? $stats;
             $views = $this->sumViews($data['viewsChart'] ?? []);
+            $watchTime = $this->sumChart($data['watchTimeChart'] ?? [], ['watchTime', 'value', 'total']);
             $sumViews += $views;
+            $videoData = Cache::remember('bunny-billing:video:'.sha1($library.'|'.$guid), 300, function () use ($library, $guid) {
+                $video = $this->client->streamRequest('GET', 'library/'.$library.'/videos/'.$guid, [
+                    'operation' => "billing_video_details {$guid}", 'timeout' => 18,
+                ]);
+                $video = $video['data'] ?? $video;
+
+                return [
+                    'storage_bytes' => (int) ($video['storageSize'] ?? $video['StorageSize'] ?? 0),
+                    'duration_seconds' => (float) ($video['length'] ?? $video['Length'] ?? 0),
+                    'status' => $video['status'] ?? $video['Status'] ?? null,
+                    'lifetime_views' => (int) ($video['views'] ?? $video['Views'] ?? 0),
+                ];
+            });
             $videos[] = [
                 'asset_id' => $asset->id, 'video_id' => $guid,
                 'title' => $asset->title ?: $asset->original_filename ?: $guid,
                 'uploaded_at' => $asset->created_at?->toIso8601String(),
-                'views' => $views, 'amount' => null,
+                'views' => $views, 'watch_time_seconds' => $watchTime,
+                'storage_bytes' => $videoData['storage_bytes'], 'duration_seconds' => $videoData['duration_seconds'],
+                'status' => $videoData['status'], 'lifetime_views' => $videoData['lifetime_views'],
+                'amount' => null,
             ];
         }
         $settlements = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->orderByDesc('settled_at')->limit(50)->get();
@@ -70,7 +102,11 @@ class BunnyBillingController extends Controller
 
         return response()->json([
             'tenant' => ['id' => $tenant->id, 'name' => $tenant->name], 'period' => ['from' => $from, 'to' => $to],
-            'summary' => ['views' => $sumViews, 'amount' => null, 'videos_on_page' => count($videos), 'videos_total' => $total],
+            'summary' => [
+                'views' => $sumViews, 'amount' => null, 'videos_on_page' => count($videos), 'videos_total' => $total,
+                'watch_time_seconds' => array_sum(array_column($videos, 'watch_time_seconds')),
+            ],
+            'library_totals' => $libraryUsage,
             'videos' => $videos, 'page' => $page, 'per_page' => $perPage, 'pages' => (int) ceil($total / $perPage),
             'settlement_blocked' => $overlap, 'settlements' => $settlements,
         ]);
@@ -115,10 +151,25 @@ class BunnyBillingController extends Controller
 
     private function sumViews(array $chart): int
     {
-        $sum = 0;
+        return (int) round($this->sumChart($chart, ['views', 'value', 'total']));
+    }
+
+    private function sumChart(array $chart, array $keys): float
+    {
+        $sum = 0.0;
         foreach ($chart as $point) {
-            if (is_numeric($point)) $sum += (int) $point;
-            elseif (is_array($point)) $sum += (int) ($point['views'] ?? $point['value'] ?? $point['total'] ?? 0);
+            if (is_numeric($point)) {
+                $sum += (float) $point;
+                continue;
+            }
+            if (is_array($point)) {
+                foreach ($keys as $key) {
+                    if (isset($point[$key]) && is_numeric($point[$key])) {
+                        $sum += (float) $point[$key];
+                        break;
+                    }
+                }
+            }
         }
         return $sum;
     }

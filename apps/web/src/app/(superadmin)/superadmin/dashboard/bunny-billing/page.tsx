@@ -1,21 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CalendarDays, Eye, Loader2, RefreshCw, Trash2, Video } from "lucide-react";
+import { AlertCircle, CalendarDays, Clock3, Eye, HardDrive, Loader2, RefreshCw, Trash2, Video, Waves } from "lucide-react";
 import SuperAdminGuard from "@/components/auth/SuperAdminGuard";
 import { AppButton, AppPage, AppPageHeader } from "@/components/ui";
 import platformApi from "@/services/api/platform-axios";
 import { toast } from "sonner";
 
 type Tenant = { id: number; name: string; status: string; videos: number };
-type VideoRow = { asset_id: number; video_id: string; title: string; uploaded_at: string | null; views: number; amount: null };
+type VideoRow = { asset_id: number; video_id: string; title: string; uploaded_at: string | null; views: number; watch_time_seconds: number; storage_bytes: number; duration_seconds: number; status: string | null; lifetime_views: number; amount: null };
 type Settlement = { id: number; date_from: string; date_to: string; views: number; amount: string; currency: string; settled_at: string };
-type Overview = { period: { from: string; to: string }; summary: { views: number; amount: null; videos_on_page: number; videos_total: number }; videos: VideoRow[]; page: number; pages: number; settlement_blocked: boolean; settlements: Settlement[] };
+type Overview = { period: { from: string; to: string }; summary: { views: number; amount: null; videos_on_page: number; videos_total: number; watch_time_seconds: number }; library_totals: { videos: number; storage_bytes: number; bandwidth_bytes: number; encoded_bytes: number }; videos: VideoRow[]; page: number; pages: number; settlement_blocked: boolean; settlements: Settlement[] };
 
-// These filters are sent to Bunny as UTC calendar days, so derive their values
-// from UTC rather than the browser's local timezone (Cairo can be a day ahead).
 const date = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 const start = new Date(); start.setUTCDate(start.getUTCDate() - 30);
+const number = (value: number) => Number(value || 0).toLocaleString("ar-EG");
+const bytes = (value: number) => {
+  if (!value) return "—";
+  const units = ["بايت", "KB", "MB", "GB", "TB"];
+  let size = value, unit = 0;
+  while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit++; }
+  return `${size.toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ${units[unit]}`;
+};
+const duration = (value: number) => {
+  const seconds = Math.max(0, Math.floor(value || 0));
+  const hours = Math.floor(seconds / 3600), minutes = Math.floor((seconds % 3600) / 60), rest = seconds % 60;
+  return hours ? `${hours} س ${minutes} د` : minutes ? `${minutes} د ${rest} ث` : `${rest} ث`;
+};
 
 export default function BunnyBillingPage() {
   const [tenants, setTenants] = useState<Tenant[]>([]);
@@ -34,7 +45,7 @@ export default function BunnyBillingPage() {
       setTenants(data);
       setTenantId((current) => current || (data[0] ? String(data[0].id) : ""));
     } catch (error: any) {
-      toast.error(error?.message || "تعذر تحميل قائمة التينانتس");
+      toast.error(error?.response?.data?.message || error?.message || "تعذر تحميل قائمة المستأجرين");
     } finally { setLoadingTenants(false); }
   }
 
@@ -45,7 +56,7 @@ export default function BunnyBillingPage() {
       const { data } = await platformApi.get<Overview>(`/bunny-center/billing/tenants/${tenantId}`, { params: { from, to, page, per_page: 25 } });
       setOverview(data);
     } catch (error: any) {
-      toast.error(error?.message || "تعذر جلب إحصائيات Bunny للفترة");
+      toast.error(error?.response?.data?.message || error?.message || "تعذر جلب بيانات Bunny للفترة المحددة");
       setOverview(null);
     } finally { setBusy(false); }
   }
@@ -63,36 +74,55 @@ export default function BunnyBillingPage() {
   }
 
   const selected = tenants.find((tenant) => String(tenant.id) === tenantId);
+  const library = overview?.library_totals;
 
   return <SuperAdminGuard><AppPage maxWidth="full">
-    <AppPageHeader title="محاسبة Bunny" description="مشاهدات فيديوهات كل تينانت في الفترة المحددة، مباشرة من إحصائيات Bunny Stream." actions={<AppButton variant="outline" size="sm" onClick={() => { void loadTenants(); void loadOverview(); }}><RefreshCw className="h-4 w-4"/>تحديث</AppButton>} />
+    <AppPageHeader title="محاسبة Bunny" description="تفاصيل استخدام فيديوهات كل مستأجر، مع فصل بيانات Bunny الفعلية عن أي مبالغ لا يمكن نسبتها بدقة." actions={<AppButton variant="outline" size="sm" onClick={() => { void loadTenants(); void loadOverview(); }}><RefreshCw className="h-4 w-4"/>تحديث البيانات</AppButton>} />
     <div className="space-y-5">
       <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div className="grid gap-4 md:grid-cols-4">
-          <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">التينانت</span><select value={tenantId} onChange={(event) => { setTenantId(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3" disabled={loadingTenants}><option value="">{loadingTenants ? "جارٍ التحميل…" : "اختر تينانت"}</option>{tenants.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name} ({tenant.videos} فيديو)</option>)}</select></label>
+          <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">المستأجر</span><select value={tenantId} onChange={(event) => { setTenantId(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3" disabled={loadingTenants}><option value="">{loadingTenants ? "جارٍ التحميل…" : "اختر مستأجرًا"}</option>{tenants.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name} ({number(tenant.videos)} فيديو)</option>)}</select></label>
           <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">من (UTC)</span><input type="date" value={from} max={to} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3"/></label>
           <label className="space-y-1.5 text-sm"><span className="text-muted-foreground">إلى (UTC)</span><input type="date" value={to} min={from} max={date(new Date())} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-input bg-background px-3"/></label>
-          <div className="flex items-end"><AppButton variant="outline" className="w-full" onClick={() => void loadOverview()} disabled={busy || !tenantId}><CalendarDays className="h-4 w-4"/>عرض الفترة</AppButton></div>
+          <div className="flex items-end"><AppButton variant="outline" className="w-full" onClick={() => void loadOverview()} disabled={busy || !tenantId}><CalendarDays className="h-4 w-4"/>تطبيق الفترة</AppButton></div>
         </div>
       </section>
 
       <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-foreground">
-        <div className="flex items-start gap-3"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"/><p><strong>تكلفة Bunny الفعلية لكل تينانت غير متاحة من الربط الحالي.</strong> حساب Bunny مشترك، وواجهات Stream المستخدمة تعرض المشاهدات ووقت المشاهدة ولا تعرض الباندويث المفوتر أو الفاتورة موزعة حسب الفيديو. لذلك لن نحسب مبلغًا من تعريفة مشاهدة يدوية أو نقدمه على أنه فاتورة Bunny.</p></div>
+        <div className="flex items-start gap-3"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"/><p><strong>التكلفة الفردية غير متاحة من مصدر Bunny الحالي.</strong> حساب Bunny يستخدم مكتبة Stream مشتركة؛ توفر Bunny مشاهدات ووقت مشاهدة لكل فيديو، وحجم تخزين حالي لكل فيديو، لكن الباندويث والفاتورة المعروضان من المكتبة إجماليان. لن ننسب الإجمالي لمستأجر أو فيديو ولن نقدّر مبلغًا على أنه فاتورة فعلية.</p></div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2"><Metric icon={Video} label="فيديوهات التينانت" value={overview?.summary.videos_total ?? selected?.videos ?? 0}/><Metric icon={Eye} label="مشاهدات الفترة" value={overview?.summary.views ?? 0}/></div>
-
-      <section className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border p-4"><h2 className="font-semibold">فيديوهات التينانت</h2><span className="text-xs text-muted-foreground">إحصائيات Bunny حسب توقيت UTC · آخر 12 شهرًا</span></div>
-        {busy ? <div className="flex h-40 items-center justify-center text-muted-foreground"><Loader2 className="me-2 h-5 w-5 animate-spin"/>جارٍ جلب إحصائيات Bunny</div> : <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className="p-3 text-start">الفيديو</th><th className="p-3 text-start">تاريخ الرفع</th><th className="p-3 text-end">مشاهدات الفترة</th><th className="p-3 text-end">تكلفة Bunny</th><th className="p-3 text-end">إجراء</th></tr></thead><tbody>{overview?.videos.map((video) => <tr key={video.asset_id} className="border-t border-border/70"><td className="max-w-[320px] truncate p-3 font-medium" title={video.video_id}>{video.title}</td><td className="p-3 text-muted-foreground">{video.uploaded_at ? new Date(video.uploaded_at).toLocaleDateString("ar-EG") : "—"}</td><td className="p-3 text-end tabular-nums">{video.views.toLocaleString("ar-EG")}</td><td className="p-3 text-end text-muted-foreground">غير متاحة</td><td className="p-3 text-end"><button onClick={() => void deleteVideo(video)} className="rounded-md p-2 text-destructive hover:bg-destructive/10" aria-label="حذف الفيديو"><Trash2 className="h-4 w-4"/></button></td></tr>)}</tbody></table>{!overview?.videos.length && <p className="p-8 text-center text-muted-foreground">لا توجد فيديوهات مسجلة لهذا التينانت.</p>}</div>}
-        <div className="flex items-center justify-between border-t border-border p-3"><span className="text-xs text-muted-foreground">صفحة {overview?.page ?? 1} من {overview?.pages ?? 1}</span><div className="flex gap-2"><AppButton variant="outline" size="sm" disabled={page <= 1 || busy} onClick={() => setPage((value) => value - 1)}>السابق</AppButton><AppButton variant="outline" size="sm" disabled={page >= (overview?.pages ?? 1) || busy} onClick={() => setPage((value) => value + 1)}>التالي</AppButton></div></div>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between"><h2 className="font-semibold">بيانات المكتبة المشتركة</h2><span className="text-xs text-muted-foreground">إجمالي الحساب، وليس استهلاك المستأجر المحدد</span></div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Metric icon={Video} label="فيديوهات المكتبة" value={library ? number(library.videos) : "—"}/>
+          <Metric icon={HardDrive} label="التخزين الحالي" value={library ? bytes(library.storage_bytes) : "—"}/>
+          <Metric icon={Waves} label="الباندويث المسجل بالمكتبة" value={library ? bytes(library.bandwidth_bytes) : "—"}/>
+          <Metric icon={HardDrive} label="الحجم المشفّر" value={library ? bytes(library.encoded_bytes) : "—"}/>
+        </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-2 font-semibold">التسوية</h2><p className="text-sm text-muted-foreground">تسجيل التسوية المالية متوقف حتى يتوفر مصدر الفاتورة الفعلية أو استهلاك الباندويث المفوتر لكل تينانت. سجل المشاهدات وحده لا يكفي لحساب رسوم Bunny بدقة.</p></section>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between"><h2 className="font-semibold">ملخص {selected?.name ? `مستأجر ${selected.name}` : "المستأجر"}</h2><span className="text-xs text-muted-foreground">{from} — {to} · UTC</span></div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Metric icon={Video} label="فيديوهات مسجلة للمستأجر" value={overview ? number(overview.summary.videos_total) : number(selected?.videos ?? 0)}/>
+          <Metric icon={Eye} label="مشاهدات الفيديوهات في هذه الصفحة" value={overview ? number(overview.summary.views) : "—"}/>
+          <Metric icon={Clock3} label="وقت المشاهدة في هذه الصفحة" value={overview ? duration(overview.summary.watch_time_seconds) : "—"}/>
+          <Metric icon={HardDrive} label="التكلفة المنسوبة بدقة" value="غير متاحة"/>
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4"><h2 className="font-semibold">فيديوهات المستأجر</h2><span className="text-xs text-muted-foreground">المشاهدات ووقت المشاهدة للفترة · التخزين والحالة حاليان من Bunny</span></div>
+        {busy ? <div className="flex h-40 items-center justify-center text-muted-foreground"><Loader2 className="me-2 h-5 w-5 animate-spin"/>جارٍ جلب تفاصيل الفيديوهات من Bunny…</div> : <div className="overflow-x-auto"><table className="w-full min-w-[1100px] text-sm"><thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className="p-3 text-start">الفيديو</th><th className="p-3 text-start">تاريخ الرفع</th><th className="p-3 text-end">مشاهدات الفترة</th><th className="p-3 text-end">وقت المشاهدة</th><th className="p-3 text-end">مشاهدات إجمالية</th><th className="p-3 text-end">التخزين الحالي</th><th className="p-3 text-end">المدة</th><th className="p-3 text-center">الحالة</th><th className="p-3 text-end">تكلفة الفيديو</th><th className="p-3 text-end">إجراء</th></tr></thead><tbody>{overview?.videos.map((video) => <tr key={video.asset_id} className="border-t border-border/70"><td className="max-w-[260px] p-3"><div className="truncate font-medium" title={video.title}>{video.title}</div><div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground" title={video.video_id}>{video.video_id}</div></td><td className="p-3 text-muted-foreground">{video.uploaded_at ? new Date(video.uploaded_at).toLocaleDateString("ar-EG", { timeZone: "UTC" }) : "—"}</td><td className="p-3 text-end tabular-nums">{number(video.views)}</td><td className="p-3 text-end tabular-nums">{duration(video.watch_time_seconds)}</td><td className="p-3 text-end tabular-nums">{number(video.lifetime_views)}</td><td className="p-3 text-end tabular-nums">{bytes(video.storage_bytes)}</td><td className="p-3 text-end tabular-nums">{duration(video.duration_seconds)}</td><td className="p-3 text-center"><span className="rounded-full bg-muted px-2 py-1 text-xs">{video.status ?? "—"}</span></td><td className="p-3 text-end text-muted-foreground">غير متاحة</td><td className="p-3 text-end"><button onClick={() => void deleteVideo(video)} className="rounded-md p-2 text-destructive hover:bg-destructive/10" aria-label="حذف الفيديو"><Trash2 className="h-4 w-4"/></button></td></tr>)}</tbody></table>{!overview?.videos.length && <p className="p-8 text-center text-muted-foreground">لا توجد فيديوهات مسجلة لهذا المستأجر.</p>}</div>}
+        <div className="flex items-center justify-between border-t border-border p-3"><span className="text-xs text-muted-foreground">صفحة {number(overview?.page ?? 1)} من {number(overview?.pages ?? 1)} · إجمالي {number(overview?.summary.videos_total ?? selected?.videos ?? 0)} فيديو</span><div className="flex gap-2"><AppButton variant="outline" size="sm" disabled={page <= 1 || busy} onClick={() => setPage((value) => value - 1)}>السابق</AppButton><AppButton variant="outline" size="sm" disabled={page >= (overview?.pages ?? 1) || busy} onClick={() => setPage((value) => value + 1)}>التالي</AppButton></div></div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-2 font-semibold">تسوية الحساب</h2><p className="text-sm text-muted-foreground">تسجيل تسوية مالية متوقف إلى أن تتوفر فاتورة فعلية أو بيانات باندويث قابلة للتقسيم لكل مستأجر. مشاهدات الفيديو وحدها لا تكفي لاستخراج تكلفة Bunny بدقة.</p></section>
     </div>
   </AppPage></SuperAdminGuard>;
 }
 
 function Metric({ icon: Icon, label, value }: { icon: typeof Video; label: string; value: string | number }) {
-  return <div className="rounded-xl border border-border bg-card p-4"><div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><Icon className="h-4 w-4 text-primary"/>{label}</div><div className="text-xl font-semibold tabular-nums">{typeof value === "number" ? value.toLocaleString("ar-EG") : value}</div></div>;
+  return <div className="rounded-xl border border-border bg-card p-4"><div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><Icon className="h-4 w-4 text-primary"/>{label}</div><div className="text-xl font-semibold tabular-nums">{typeof value === "number" ? number(value) : value}</div></div>;
 }
