@@ -14,7 +14,7 @@ function shouldPollForProcessing(data: { data: MediaAsset[] } | undefined) {
 
 function mediaQueryKey(...key: unknown[]) {
   return [MEDIA_QUERY_KEY, isInstructorMediaWorkspace() ? "instructor" : "tenant", ...key];
-}}
+}
 
 export function useMediaAssets(params?: MediaFilterParams) {
   return useQuery({

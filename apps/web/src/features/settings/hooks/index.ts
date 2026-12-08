@@ -65,6 +65,6 @@ export function useUpdateSettingsGroup() {
         );
       }
       return qc.invalidateQueries({ queryKey: [SETTINGS_QUERY_KEY] });
-    },    },
+    },
   });
 }
