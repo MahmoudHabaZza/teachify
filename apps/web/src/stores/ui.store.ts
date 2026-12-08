@@ -3,15 +3,17 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { safeBrowserStorage } from "@/lib/safe-storage";
+import { preferenceCookieDomain } from "@/i18n/config";
 
 export type ThemeMode = "light" | "dark";
 
 function saveThemeCookie(theme: ThemeMode): void {
   if (typeof document === "undefined") return;
 
-  document.cookie = `teachify-theme=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${
-    window.location.protocol === "https:" ? "; Secure" : ""
-  }`;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  const domain = preferenceCookieDomain();
+  document.cookie = `teachify-theme=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  document.cookie = `teachify-theme=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${domain}${secure}`;
 }
 
 /**
@@ -72,9 +74,11 @@ export const useUiStore = create<UiState>()(
               ? "dark"
               : currentState.theme;
         const theme =
-          storedTheme === "dark" || storedTheme === "light"
-            ? storedTheme
-            : preferredTheme;
+          cookieTheme === "dark" || cookieTheme === "light"
+            ? cookieTheme
+            : storedTheme === "dark" || storedTheme === "light"
+              ? storedTheme
+              : preferredTheme;
 
         return { ...currentState, ...persisted, theme };
       },

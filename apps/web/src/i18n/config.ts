@@ -13,10 +13,25 @@ export function isAppLocale(value: string | undefined | null): value is AppLocal
   return !!value && (locales as readonly string[]).includes(value);
 }
 
+/** Share preferences across platform and tenant subdomains when possible. */
+export function preferenceCookieDomain(): string {
+  if (typeof window === "undefined") return "";
+
+  const baseDomain = (process.env.NEXT_PUBLIC_APP_BASE_DOMAIN ?? "").trim().toLowerCase();
+  const hostname = window.location.hostname.toLowerCase();
+  if (!baseDomain || (hostname !== baseDomain && !hostname.endsWith(`.${baseDomain}`))) return "";
+
+  return `; domain=.${baseDomain}`;
+}
+
 /** Persists the preference for server rendering; no locale prefix in URLs. */
 export function persistLocale(locale: AppLocale): void {
   if (typeof document === "undefined") return;
-  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  const domain = preferenceCookieDomain();
+  // Remove an older host-only cookie so it cannot shadow the shared cookie.
+  document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`;
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax${domain}${secure}`;
   document.documentElement.lang = locale;
   document.documentElement.dir = isRtl(locale) ? "rtl" : "ltr";
   document.documentElement.dataset.locale = locale;

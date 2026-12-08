@@ -3,14 +3,10 @@ const THEME_SCRIPT = `
   var root = document.documentElement;
   var theme = "light";
   try {
+    var cookieTheme = document.cookie.match(/(?:^|;\\s*)teachify-theme=(dark|light)(?:;|$)/);
     var stored = JSON.parse(localStorage.getItem("ui-state") || "{}");
     var storedTheme = stored && stored.state && stored.state.theme;
-    if (storedTheme === "dark" || storedTheme === "light") {
-      theme = storedTheme;
-    } else {
-      var cookieTheme = document.cookie.match(/(?:^|;\\s*)teachify-theme=(dark|light)(?:;|$)/);
-      theme = cookieTheme ? cookieTheme[1] : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    }
+    theme = cookieTheme ? cookieTheme[1] : (storedTheme === "dark" || storedTheme === "light" ? storedTheme : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   } catch (e) {
     theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
@@ -18,7 +14,12 @@ const THEME_SCRIPT = `
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   try {
-    document.cookie = "teachify-theme=" + theme + "; Path=/; Max-Age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+    var baseDomain = ${JSON.stringify(process.env.NEXT_PUBLIC_APP_BASE_DOMAIN ?? "")}.toLowerCase();
+    var host = location.hostname.toLowerCase();
+    var domain = baseDomain && (host === baseDomain || host.endsWith("." + baseDomain)) ? "; Domain=." + baseDomain : "";
+    var secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = "teachify-theme=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+    document.cookie = "teachify-theme=" + theme + "; Path=/; Max-Age=31536000; SameSite=Lax" + domain + secure;
   } catch (e) {}
 })();
 `;
