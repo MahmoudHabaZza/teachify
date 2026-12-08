@@ -14,6 +14,7 @@ import {
 import { routes } from "@/constants/routes";
 import { getAboutIcon } from "@/features/about-page/icons";
 import { usePublicAboutPage } from "@/features/about-page/hooks";
+import { DEFAULT_ABOUT_PAGE } from "@/features/about-page/types";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
 
 export type PublicNavLink = {
@@ -50,6 +51,7 @@ const mobileBaseNavLinks: PublicNavLink[] = [
 export function usePublicNavLinks(): PublicNavLink[] {
   const { tenant } = useActiveTenant();
   const { data: aboutPage } = usePublicAboutPage();
+  const aboutNav = aboutPage?.enabled ? aboutPage : DEFAULT_ABOUT_PAGE;
 
   const hasServices = tenant?.feature_flags?.has_services ?? false;
   const hasInstructors = tenant?.feature_flags?.has_instructors ?? false;
@@ -64,9 +66,7 @@ export function usePublicNavLinks(): PublicNavLink[] {
       ...(hasInstructors
         ? [{ label: "المدربون", href: "/instructors", icon: Users }]
         : []),
-      ...(aboutPage?.enabled
-        ? [{ label: aboutPage.navLabel, href: routes.publicAbout, icon: getAboutIcon(aboutPage.navIcon) }]
-        : []),
+      { label: aboutNav.navLabel, href: routes.publicAbout, icon: getAboutIcon(aboutNav.navIcon) },
     ],
     [hasServices, hasInstructors, aboutPage],
   );
