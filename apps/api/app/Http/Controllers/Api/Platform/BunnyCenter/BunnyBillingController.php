@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 class BunnyBillingController extends Controller
@@ -58,6 +59,16 @@ class BunnyBillingController extends Controller
         $query = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)->where('tenant_id', $tenant->id)->where('provider', 'bunny')
             ->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id');
         $total = (clone $query)->count();
+        $videoGuids = (clone $query)->get(['external_id', 'bunny_video_id'])
+            ->mapWithKeys(fn ($asset) => [(string) ($asset->bunny_video_id ?: $asset->external_id) => true])->all();
+        $delivery = $this->deliveryCosts($settings, $from, $to);
+        $tenantDeliveryBytes = 0;
+        $tenantDeliveryAmount = 0.0;
+        foreach ($videoGuids as $guid => $_) {
+            $bytes = (int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0);
+            $tenantDeliveryBytes += $bytes;
+            $tenantDeliveryAmount += $bytes / 1_000_000_000 * (float) ($delivery['price_per_gb'] ?? 0);
+        }
         $assets = $query->orderByDesc('id')->forPage($page, $perPage)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename', 'created_at']);
         $videos = [];
         $sumViews = 0;
@@ -94,7 +105,10 @@ class BunnyBillingController extends Controller
                 'views' => $views, 'watch_time_seconds' => $watchTime,
                 'storage_bytes' => $videoData['storage_bytes'], 'duration_seconds' => $videoData['duration_seconds'],
                 'status' => $videoData['status'], 'lifetime_views' => $videoData['lifetime_views'],
-                'amount' => null,
+                'delivery_bytes' => (int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0),
+                'delivery_amount_usd' => $delivery['available']
+                    ? round(((int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0)) / 1_000_000_000 * (float) $delivery['price_per_gb'], 8)
+                    : null,
             ];
         }
         $settlements = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->orderByDesc('settled_at')->limit(50)->get();
@@ -103,12 +117,24 @@ class BunnyBillingController extends Controller
         return response()->json([
             'tenant' => ['id' => $tenant->id, 'name' => $tenant->name], 'period' => ['from' => $from, 'to' => $to],
             'summary' => [
-                'views' => $sumViews, 'amount' => null, 'videos_on_page' => count($videos), 'videos_total' => $total,
+                'views' => $sumViews, 'amount' => $delivery['available'] ? round($tenantDeliveryAmount, 8) : null,
+                'delivery_bytes' => $delivery['available'] ? $tenantDeliveryBytes : null,
+                'amount_currency' => 'USD', 'videos_on_page' => count($videos), 'videos_total' => $total,
                 'watch_time_seconds' => array_sum(array_column($videos, 'watch_time_seconds')),
             ],
             'library_totals' => $libraryUsage,
+            'delivery_billing' => [
+                'available' => $delivery['available'],
+                'reason' => $delivery['reason'],
+                'tier' => $delivery['tier'],
+                'price_per_gb' => $delivery['price_per_gb'],
+                'measured_from' => $delivery['measured_from'],
+                'measured_to' => $delivery['measured_to'],
+                'library_monthly_traffic_bytes' => $delivery['library_monthly_traffic_bytes'],
+                'source' => 'Bunny CDN request logs (bytesSent)',
+            ],
             'videos' => $videos, 'page' => $page, 'per_page' => $perPage, 'pages' => (int) ceil($total / $perPage),
-            'settlement_blocked' => $overlap, 'settlements' => $settlements,
+            'settlement_blocked' => $overlap || ! $delivery['available'], 'settlements' => $settlements,
         ]);
     }
 
@@ -147,6 +173,116 @@ class BunnyBillingController extends Controller
             throw ValidationException::withMessages(['from' => 'Bunny يحتفظ بإحصائيات المشاهدة لمدة سنة فقط؛ اختر تاريخًا ضمن آخر 12 شهرًا.']);
         }
         return [$data['from'], $data['to']];
+    }
+
+    /**
+     * Stream statistics report views and watch time, not billed delivery bytes.
+     * Bunny's CDN log API exposes bytes actually sent and the video GUID in each
+     * request path, but retains only a rolling three-day window.
+     *
+     * @return array{available: bool, reason: ?string, tier: ?string, price_per_gb: ?float, measured_from: ?string, measured_to: ?string, library_monthly_traffic_bytes: ?int, bytes_by_video: array<string, int>}
+     */
+    private function deliveryCosts(\App\Models\PlatformBunnySetting $settings, string $from, string $to): array
+    {
+        $empty = [
+            'available' => false, 'reason' => 'Bunny delivery logs are unavailable for this period.',
+            'tier' => null, 'price_per_gb' => null, 'measured_from' => null, 'measured_to' => null,
+            'library_monthly_traffic_bytes' => null, 'bytes_by_video' => [],
+        ];
+        if (blank($settings->api_key)) {
+            $empty['reason'] = 'Bunny account API key is required to query delivery logs.';
+            return $empty;
+        }
+
+        $now = Carbon::now('UTC');
+        $measuredFrom = Carbon::parse($from, 'UTC')->startOfDay();
+        $measuredTo = Carbon::parse($to, 'UTC')->addDay()->startOfDay()->min($now);
+        if ($measuredFrom->lt($now->copy()->subHours(71)) || $measuredTo->lte($measuredFrom)
+            || $measuredTo->diffInSeconds($measuredFrom) > 71 * 3600
+            || $measuredFrom->month !== $measuredTo->copy()->subSecond()->month) {
+            $empty['reason'] = 'Bunny retains raw delivery logs for three days. Choose dates within the current month and the latest 71 hours.';
+            return $empty;
+        }
+
+        $cacheKey = 'bunny-billing:delivery:'.sha1($settings->library_id.'|'.$measuredFrom->toIso8601String().'|'.$measuredTo->toIso8601String());
+        try {
+            $result = Cache::remember($cacheKey, 60, function () use ($settings, $measuredFrom, $measuredTo) {
+                $libraryResponse = Http::withHeader('AccessKey', (string) $settings->api_key)
+                    ->timeout(15)->get('https://api.bunny.net/videolibrary/'.urlencode((string) $settings->library_id));
+                if (! $libraryResponse->successful()) {
+                    throw new \RuntimeException('Bunny Core API could not return the video library billing settings.');
+                }
+                $library = $libraryResponse->json();
+                $pullZoneId = $library['PullZoneId'] ?? null;
+                if (! $pullZoneId) {
+                    throw new \RuntimeException('Bunny did not return a Pull Zone for this Stream library.');
+                }
+
+                $bytesByVideo = [];
+                $offset = 0;
+                $hasMore = true;
+                $pageCount = 0;
+                while ($hasMore && $pageCount < 20) {
+                    $response = Http::withHeader('AccessKey', (string) $settings->api_key)->timeout(25)->get(
+                        'https://logging.bunnycdn.com/v2/pullzones/'.urlencode((string) $pullZoneId).'/logs',
+                        [
+                            'from' => $measuredFrom->toIso8601String(), 'to' => $measuredTo->toIso8601String(),
+                            'limit' => 10000, 'offset' => $offset,
+                        ],
+                    );
+                    if (! $response->successful()) {
+                        throw new \RuntimeException($response->json('error.message') ?: 'Bunny delivery logs could not be read.');
+                    }
+                    $payload = $response->json();
+                    foreach (($payload['data'] ?? []) as $row) {
+                        $path = (string) ($row['path'] ?? '');
+                        if (preg_match('~(?:^|/)([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})(?:/|$)~i', $path, $match)) {
+                            $guid = strtolower($match[1]);
+                            $bytesByVideo[$guid] = ($bytesByVideo[$guid] ?? 0) + max(0, (int) ($row['bytesSent'] ?? 0));
+                        }
+                    }
+                    $pagination = $payload['pagination'] ?? [];
+                    $hasMore = (bool) ($pagination['hasMore'] ?? false);
+                    $returned = count($payload['data'] ?? []);
+                    $offset += $returned;
+                    $pageCount++;
+                    if ($returned === 0) $hasMore = false;
+                }
+                if ($hasMore) {
+                    throw new \RuntimeException('Bunny returned more than 200,000 delivery log rows; narrow the date range.');
+                }
+
+                $monthlyTraffic = max(0, (int) ($library['TrafficUsage'] ?? 0));
+                $tier = (int) ($library['PullZoneType'] ?? 0) === 1 ? 'volume' : 'standard';
+                $pricePerGb = $tier === 'volume'
+                    ? ($monthlyTraffic < 500_000_000_000_000 ? 0.005 : ($monthlyTraffic < 1_000_000_000_000_000 ? 0.004 : ($monthlyTraffic < 2_000_000_000_000_000 ? 0.002 : null)))
+                    : null;
+
+                return [
+                    'bytes_by_video' => $bytesByVideo, 'tier' => $tier, 'price_per_gb' => $pricePerGb,
+                    'library_monthly_traffic_bytes' => $monthlyTraffic,
+                ];
+            });
+
+            if ($result['price_per_gb'] === null) {
+                $empty['reason'] = ($result['tier'] ?? null) === 'standard'
+                    ? 'This library uses Standard delivery. Bunny prices vary by viewer region; regional log pricing is required before a reliable total can be shown.'
+                    : 'The library monthly Volume usage is above the published price tiers. Contact Bunny for the applicable rate.';
+                $empty['tier'] = $result['tier'] ?? null;
+                $empty['library_monthly_traffic_bytes'] = $result['library_monthly_traffic_bytes'] ?? null;
+                return $empty;
+            }
+
+            return [
+                'available' => true, 'reason' => null, 'tier' => $result['tier'], 'price_per_gb' => $result['price_per_gb'],
+                'measured_from' => $measuredFrom->toIso8601String(), 'measured_to' => $measuredTo->toIso8601String(),
+                'library_monthly_traffic_bytes' => $result['library_monthly_traffic_bytes'], 'bytes_by_video' => $result['bytes_by_video'],
+            ];
+        } catch (\Throwable $exception) {
+            report($exception);
+            $empty['reason'] = 'Bunny could not provide complete delivery logs for this period. No charge was estimated.';
+            return $empty;
+        }
     }
 
     private function sumViews(array $chart): int
