@@ -8,7 +8,8 @@ export type { AppLocale } from "./config";
 /** Reads the persisted language preference without touching URL routes. */
 export async function getLocaleFromCookie() {
   const cookieStore = await cookies();
-  const value = cookieStore.get(LOCALE_COOKIE)?.value;
+  // Prefer the newest value if old host-only and shared-domain cookies coexist.
+  const value = cookieStore.getAll(LOCALE_COOKIE).at(-1)?.value;
   return isAppLocale(value) ? value : defaultLocale;
 }
 

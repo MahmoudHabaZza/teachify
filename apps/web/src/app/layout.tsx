@@ -130,7 +130,9 @@ export default async function RootLayout({
   const serverHostname = headersList.get("x-hostname") ?? "";
   const savedTheme = headersList
     .get("cookie")
-    ?.match(/(?:^|;\s*)teachify-theme=(dark|light)(?:;|$)/)?.[1];
+    ?.match(/(?:^|;\s*)teachify-theme=(dark|light)(?=;|$)/g)
+    ?.at(-1)
+    ?.split("=")[1];
   const initialTheme = savedTheme === "dark" ? "dark" : "light";
   const tenantContextRaw = headersList.get("x-tenant-context");
   let tenantContext = null;

@@ -29,8 +29,11 @@ export function persistLocale(locale: AppLocale): void {
   if (typeof document === "undefined") return;
   const secure = window.location.protocol === "https:" ? "; secure" : "";
   const domain = preferenceCookieDomain();
-  // Remove an older host-only cookie so it cannot shadow the shared cookie.
+  // Clear both scopes so stale host-only or shared-domain values cannot win.
   document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`;
+  if (domain) {
+    document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0; samesite=lax${domain}${secure}`;
+  }
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax${domain}${secure}`;
   document.documentElement.lang = locale;
   document.documentElement.dir = isRtl(locale) ? "rtl" : "ltr";
