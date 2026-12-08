@@ -20,6 +20,31 @@ export interface HeroIcons {
 }
 
 export type HeroBgStyle = "math" | "arabic" | "english" | "geomatics";
+export type HeroDesign = "classic" | "geomatics";
+
+export interface GeomaticsHeroCopy {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  project: string;
+  location: string;
+  coordinate: string;
+  layer1: string;
+  layer2: string;
+  layer3: string;
+}
+
+export const DEFAULT_GEOMATICS_COPY: GeomaticsHeroCopy = {
+  eyebrow: "من قلب البيانات إلى قرار أوضح",
+  headline: "افهم المكان، واكتشف ما وراء الخريطة",
+  description: "تعلّم نظم المعلومات الجغرافية والمساحة الرقمية عبر تطبيقات واقعية ومشروعات تبني خبرتك خطوة بخطوة.",
+  project: "تحليل عمراني تفاعلي",
+  location: "القاهرة · مصر",
+  coordinate: "30.0444° N  31.2357° E",
+  layer1: "المرئيات الفضائية",
+  layer2: "نموذج الارتفاعات",
+  layer3: "الطرق والمرافق",
+};
 
 export interface HeroBgStyleOption {
   value: HeroBgStyle;
@@ -69,9 +94,16 @@ export interface HeroSettings {
   badge1Text: string;
   badge2Text: string;
   isActive: boolean;
+  design?: HeroDesign;
+  geomatics?: GeomaticsHeroCopy;
   socialLinks: HeroSocialLinks;
   icons: HeroIcons;
   bgStyle: HeroBgStyle;
+}
+
+export interface NormalizedHeroSettings extends HeroSettings {
+  design: HeroDesign;
+  geomatics: GeomaticsHeroCopy;
 }
 
 export const DEFAULT_HERO: HeroSettings = {
@@ -82,6 +114,8 @@ export const DEFAULT_HERO: HeroSettings = {
   badge1Text: "معلم محترف",
   badge2Text: "خبرة 20+ سنة",
   isActive: true,
+  design: "classic",
+  geomatics: DEFAULT_GEOMATICS_COPY,
   socialLinks: {
     facebook: "",
     youtube: "",
@@ -100,12 +134,13 @@ export const DEFAULT_HERO: HeroSettings = {
 };
 
 type HeroSettingsInput = {
-  [K in keyof Omit<HeroSettings, "socialLinks" | "icons">]?: HeroSettings[K] | null;
+  [K in keyof Omit<HeroSettings, "socialLinks" | "icons" | "geomatics">]?: HeroSettings[K] | null;
 } & {
   socialLinks?: Partial<Record<keyof HeroSocialLinks, string | null>> | null;
   icons?: Partial<
     Record<keyof HeroIcons, { label?: string | null; visible?: boolean | null } | null>
   > | null;
+  geomatics?: Partial<GeomaticsHeroCopy> | null;
 };
 
 /**
@@ -113,7 +148,7 @@ type HeroSettingsInput = {
  * still return `null` for older saved rows. Normalize once here so the editor
  * never feeds null into a controlled input or loses a nested default.
  */
-export function normalizeHeroSettings(value?: HeroSettingsInput | null): HeroSettings {
+export function normalizeHeroSettings(value?: HeroSettingsInput | null): NormalizedHeroSettings {
   const social = value?.socialLinks ?? {};
   const icons = value?.icons ?? {};
   const icon = (key: keyof HeroIcons): HeroIconConfig => ({
@@ -129,6 +164,11 @@ export function normalizeHeroSettings(value?: HeroSettingsInput | null): HeroSet
     badge1Text: value?.badge1Text ?? DEFAULT_HERO.badge1Text,
     badge2Text: value?.badge2Text ?? DEFAULT_HERO.badge2Text,
     isActive: value?.isActive ?? DEFAULT_HERO.isActive,
+    design: value?.design === "geomatics" ? "geomatics" : "classic",
+    geomatics: {
+      ...DEFAULT_GEOMATICS_COPY,
+      ...(value?.geomatics && typeof value.geomatics === "object" ? value.geomatics : {}),
+    },
     bgStyle: value?.bgStyle ?? DEFAULT_HERO.bgStyle,
     socialLinks: {
       facebook: social.facebook ?? DEFAULT_HERO.socialLinks.facebook,
