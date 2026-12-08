@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { useSettingsGroup, useUpdateSettingsGroup } from "@/features/settings/hooks";
 import {
+  normalizeStudentFieldConfig,
   resolveStudentFieldConfig,
   STUDENT_FIELD_KEYS,
   STUDENT_FIELD_LABELS,
