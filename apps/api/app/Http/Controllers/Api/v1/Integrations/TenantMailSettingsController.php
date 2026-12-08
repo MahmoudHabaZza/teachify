@@ -111,7 +111,19 @@ class TenantMailSettingsController extends Controller
         $smtp = false;
         if ($complete) {
             try {
-                app(TenantMailService::class)->verifyTransport($tenant);
+                $mailService = app(TenantMailService::class);
+                $mailService->verifyTransport($tenant);
+
+                $recipient = $request->user()?->email;
+                if (filled($recipient)) {
+                    $tenantName = $tenant->name ?: 'Techify';
+                    $mailService->sendHtml(
+                        $tenant,
+                        $recipient,
+                        'اختبار إعدادات البريد - '.$tenantName,
+                        '<div dir="rtl" style="font-family:Arial,sans-serif;padding:20px">تم اختبار إعدادات البريد بنجاح. إعدادات SMTP تعمل ويمكن إرسال الرسائل من '.$tenantName.'.</div>',
+                    );
+                }
                 $smtp = true;
             } catch (Throwable $e) {
                 $raw = strtolower($e->getMessage());
@@ -123,12 +135,15 @@ class TenantMailSettingsController extends Controller
 
         $configured = $complete && $smtp;
 
+        $deliverability = $this->deliverabilityShape($tenant, $mail);
+
         return response()->json([
             'data' => [
                 'configured' => $configured,
                 'smtp' => $smtp,
                 'status' => $configured ? 'active' : 'inactive',
                 'error' => $error,
+                'deliverability' => $deliverability,
             ],
         ]);
     }
@@ -161,5 +176,53 @@ class TenantMailSettingsController extends Controller
         $auth = app(TenantAuthorizationService::class);
         $ok = $user && ($auth->hasRole($user, $tenant, 'tenant_owner') || $auth->hasRole($user, $tenant, 'admin'));
         abort_unless($ok, 403, 'Forbidden.');
+    }
+
+    private function deliverabilityShape($tenant, array $mail): array
+    {
+        $fromAddress = (string) ($mail['from_address'] ?? '');
+        $domain = strtolower(trim((string) substr(strrchr($fromAddress, '@') ?: '', 1)));
+
+        if ($domain === '') {
+            $domain = strtolower((string) ($tenant->getDefaultDomain() ?: '')); 
+        }
+
+        $txt = function_exists('dns_get_record')
+            ? @dns_get_record($domain, DNS_TXT)
+            : [];
+        $dmarc = function_exists('dns_get_record')
+            ? @dns_get_record('_dmarc.'.$domain, DNS_TXT)
+            : [];
+
+        $values = array_values(array_filter(array_map(function (array $record): string {
+            $entries = $record['entries'] ?? [];
+            return is_array($entries) ? implode('', $entries) : '';
+        }, $txt)));
+        $dmarcValues = array_values(array_filter(array_map(function (array $record): string {
+            $entries = $record['entries'] ?? [];
+            return is_array($entries) ? implode('', $entries) : '';
+        }, $dmarc)));
+
+        $spfRecord = collect($values)->first(fn (string $value) => str_starts_with($value, 'v=spf1'));
+        $dmarcRecord = collect($dmarcValues)->first(fn (string $value) => str_starts_with($value, 'v=DMARC1'));
+        $spfGoogle = $spfRecord && str_contains(strtolower($spfRecord), 'include:_spf.google.com');
+
+        $warnings = [];
+        if (! $spfRecord) {
+            $warnings[] = 'لا يوجد سجل SPF للنطاق '.$domain.'.';
+        } elseif (! $spfGoogle && $this->isGmailHost($mail['host'] ?? null)) {
+            $warnings[] = 'سجل SPF لا يتضمن Google لإرسال Gmail SMTP.';
+        }
+        if (! $dmarcRecord) {
+            $warnings[] = 'لا يوجد سجل DMARC للنطاق '.$domain.'.';
+        }
+
+        return [
+            'domain' => $domain,
+            'spf' => (bool) $spfRecord,
+            'spfGoogle' => (bool) $spfGoogle,
+            'dmarc' => (bool) $dmarcRecord,
+            'warnings' => $warnings,
+        ];
     }
 }

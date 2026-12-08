@@ -329,6 +329,7 @@ export function CoursePaymentPage({ slug, initialCourse }: CoursePaymentPageProp
           router.replace(`/courses/${slug}`);
         }}
         onSuccess={() => setLoginDismissed(true)}
+        notice="الرجاء تسجيل الدخول أو إنشاء حساب أولاً للمتابعة"
       />
     </main>
   );

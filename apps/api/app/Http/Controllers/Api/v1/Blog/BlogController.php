@@ -95,7 +95,7 @@ class BlogController extends Controller
 
     public function manageIndex(Request $request): JsonResponse
     {
-        $writer = $this->writer($request);
+        $writer = $this->writer($request, 'blog.view');
         $query = $this->postsForWriter($writer)
             ->with('author.user')
             ->latest('updated_at');
@@ -131,7 +131,7 @@ class BlogController extends Controller
 
     public function manageShow(Request $request, BlogPost $post): JsonResponse
     {
-        $writer = $this->writer($request);
+        $writer = $this->writer($request, 'blog.view');
         $this->assertPostAccessible($post, $writer);
         $post->load('author.user');
 
@@ -140,7 +140,7 @@ class BlogController extends Controller
 
     public function uploadImage(Request $request): JsonResponse
     {
-        $this->writer($request);
+        $this->writer($request, ['blog.create', 'blog.update']);
 
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,image/avif', 'max:10240'],
@@ -173,7 +173,7 @@ class BlogController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $writer = $this->writer($request);
+        $writer = $this->writer($request, 'blog.create');
         $validated = $this->validatePost($request);
         $validated['slug'] = $this->uniqueSlug(($validated['slug'] ?? null) ?: $validated['title']);
         if ($validated['status'] === 'published' && empty($validated['published_at'])) {
@@ -189,7 +189,7 @@ class BlogController extends Controller
 
     public function update(Request $request, BlogPost $post): JsonResponse
     {
-        $writer = $this->writer($request);
+        $writer = $this->writer($request, 'blog.update');
         $this->assertPostAccessible($post, $writer);
         $validated = $this->validatePost($request, $post);
         $validated['slug'] = $this->uniqueSlug(($validated['slug'] ?? null) ?: $validated['title'], $post);
@@ -203,7 +203,7 @@ class BlogController extends Controller
 
     public function destroy(Request $request, BlogPost $post): JsonResponse
     {
-        $writer = $this->writer($request);
+        $writer = $this->writer($request, 'blog.delete');
         $this->assertPostAccessible($post, $writer);
         $post->delete();
 
@@ -211,7 +211,7 @@ class BlogController extends Controller
     }
 
     /** @return array{membership: TenantUser, isAdmin: bool} */
-    private function writer(Request $request): array
+    private function writer(Request $request, string|array $requiredPermission): array
     {
         $tenant = currentTenant();
         $this->feature->ensureEnabled($tenant);
@@ -219,9 +219,10 @@ class BlogController extends Controller
         abort_unless($membership && $membership->status === 'active', 403);
 
         $isAdmin = $this->authorization->hasAnyRole($request->user(), $tenant, ['tenant_owner', 'admin', 'tenant_admin']);
-        $isInstructor = $membership->is_instructor
-            || $membership->roles()->where('roles.slug', 'instructor')->exists();
-        abort_unless($isAdmin || $isInstructor, 403, 'Only tenant administrators and instructors can manage blog posts.');
+        $hasPermission = is_array($requiredPermission)
+            ? $this->authorization->hasAnyPermission($request->user(), $tenant, $requiredPermission)
+            : $this->authorization->hasPermission($request->user(), $tenant, $requiredPermission);
+        abort_unless($isAdmin || $hasPermission, 403, 'This action is not allowed for the current role.');
 
         return ['membership' => $membership, 'isAdmin' => $isAdmin];
     }

@@ -381,7 +381,7 @@ export function PublicNavbar() {
       setLoginOpen(false);
       setStudentRegistered(state);
       queryClient.invalidateQueries({ queryKey: STUDENT_PROFILE_QUERY_KEY });
-      router.push("/student/dashboard");
+      router.replace("/student/dashboard");
     },
     [queryClient, router],
   );
@@ -405,12 +405,16 @@ export function PublicNavbar() {
       setAuthUser(response.user as any);
 
       const state = { name: response.user.name, token: response.access_token, refreshToken: response.refresh_token, avatar: response.user.avatar ?? null };
-      localStorage.setItem("public-register-state", JSON.stringify(state));
+      try {
+        localStorage.setItem("public-register-state", JSON.stringify(state));
+      } catch {
+        // Keep the authenticated session and dashboard redirect even if storage is unavailable.
+      }
 
       setRegisterOpen(false);
       setStudentRegistered(state);
       queryClient.invalidateQueries({ queryKey: STUDENT_PROFILE_QUERY_KEY });
-      router.push("/student/dashboard");
+      router.replace("/student/dashboard");
     },
     [setAuthTokens, setAuthUser, setTenantContext, queryClient, router],
   );

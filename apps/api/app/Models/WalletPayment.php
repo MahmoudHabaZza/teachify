@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\Payments\PaymentLogUpdated;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,10 @@ class WalletPayment extends Model
     public const STATUS_PAID = 'paid';
     public const STATUS_FAILED = 'failed';
     public const STATUS_EXPIRED = 'expired';
+
+    public const TYPE_COURSE_PURCHASE = 'course_purchase';
+
+    public const TYPE_WALLET_TOPUP = 'wallet_topup';
 
     protected $fillable = [
         'tenant_id',
@@ -45,9 +50,50 @@ class WalletPayment extends Model
         ];
     }
 
+    /**
+     * Broadcast a compact signal whenever a payment appears or changes state.
+     * The tenant dashboard uses it to refresh the payment log instantly;
+     * broadcasting is a no-op when no Reverb/Pusher driver is configured.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (self $payment): void {
+            $payment->broadcastLogUpdate();
+        });
+
+        static::updated(function (self $payment): void {
+            if ($payment->wasChanged(['status', 'amount', 'paid_at', 'provider_reference'])) {
+                $payment->broadcastLogUpdate();
+            }
+        });
+    }
+
+    private function broadcastLogUpdate(): void
+    {
+        if ($this->tenant_id === null) {
+            return;
+        }
+
+        PaymentLogUpdated::dispatch(
+            (int) $this->tenant_id,
+            (int) $this->id,
+            $this->reference,
+            $this->status,
+            $this->payment_type,
+            (float) $this->amount,
+            $this->currency,
+            $this->paid_at?->toIso8601String(),
+        );
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
     }
 
     public function wallet(): BelongsTo
@@ -58,6 +104,11 @@ class WalletPayment extends Model
     public function tenantUser(): BelongsTo
     {
         return $this->belongsTo(TenantUser::class, 'tenant_user_id');
+    }
+
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
     }
 
     public function transactions(): HasMany

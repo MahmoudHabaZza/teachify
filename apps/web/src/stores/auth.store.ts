@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { safeBrowserStorage } from "@/lib/safe-storage";
 import { addApiRequestContextReader } from "@/services/api/request-context";
 import type { AuthUser } from "@/types/auth.types";
 
@@ -58,7 +59,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-state",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeBrowserStorage),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

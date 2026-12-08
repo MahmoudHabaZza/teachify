@@ -36,7 +36,7 @@ function readRequestContext() {
   }
 }
 
-const PUBLIC_ENDPOINTS = ["/tenant/by-domain", "/public/news", "/public/services", "/public/hero", "/public/about", "/auth/login", "sanctum/csrf-cookie", "/auth/refresh", "/health", "/tenant/auth/login", "/tenant/auth/refresh", "/tenant/auth/forgot-password", "/tenant/auth/reset-password"];
+const PUBLIC_ENDPOINTS = ["/tenant/by-domain", "/public/news", "/public/services", "/public/hero", "/public/about", "/public/translate", "/auth/login", "sanctum/csrf-cookie", "/auth/refresh", "/health", "/tenant/auth/login", "/tenant/auth/refresh", "/tenant/auth/forgot-password", "/tenant/auth/reset-password"];
 
 function isPublicEndpoint(url?: string): boolean {
   if (!url) return false;

@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Exceptions\UploadSessionGoneException;
 use App\Models\MediaAsset;
 use App\Models\MediaUploadChunk;
 use App\Models\MediaUploadSession;
@@ -83,7 +84,9 @@ class ResumableUploadService
             'uploaded_chunks' => [],
             'completed' => false,
             'status' => 'active',
-            'expires_at' => now()->addMinutes(120),
+            // 24h by default (configurable) instead of the old 120-minute
+            // deadline that killed multi-hour large-video uploads halfway.
+            'expires_at' => now()->addMinutes($this->sessionTtlMinutes()),
         ])->save();
 
         $intent = [
@@ -203,10 +206,15 @@ class ResumableUploadService
             );
 
             // Lightweight touch of the session row (no JSON read-modify-write).
+            // Renewing expires_at on every confirmed chunk gives the client a
+            // SLIDING window: an upload that is still making progress can run
+            // for as long as it needs, while an abandoned one is still reclaimed
+            // by the GC once it goes idle.
             MediaUploadSession::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
                 ->where('id', $session->id)
                 ->update([
                     'status' => 'active',
+                    'expires_at' => now()->addMinutes($this->sessionTtlMinutes()),
                     'updated_at' => now(),
                 ]);
         }, 4);
@@ -225,6 +233,7 @@ class ResumableUploadService
             'chunk_index' => $chunkIndex,
             'received_bytes' => $receivedBytes,
             'uploaded_chunks' => $uploaded,
+            'expires_at' => $session->expires_at?->toISOString(),
         ];
     }
 
@@ -236,7 +245,14 @@ class ResumableUploadService
      */
     public function resume(MediaUploadSession $session): array
     {
-        $this->assertAccessible($session);
+        $this->assertOwnership($session);
+
+        // Resume is itself proof of activity: renew a still-present session even
+        // if its old TTL elapsed, so a refresh/close/reopen can continue from
+        // the exact chunk bitmap instead of starting a 700 MB upload over.
+        // If the GC already purged it, route-model binding returns 404 and the
+        // client creates a fresh session automatically.
+        $this->renewSession($session);
 
         // Use the actual chunk records from the database for the authoritative
         // bitmap, not the session's potentially stale uploaded_chunks column.
@@ -268,6 +284,7 @@ class ResumableUploadService
             'next_chunk' => $nextChunk,
             'total_chunks' => $total,
             'completed' => $session->completed,
+            'expires_at' => $session->expires_at?->toISOString(),
         ];
     }
 
@@ -280,7 +297,7 @@ class ResumableUploadService
      */
     public function finalize(Request $request, MediaUploadSession $session): array
     {
-        $this->assertAccessible($session);
+        $this->assertOwnership($session);
 
         if ($session->completed) {
             // Idempotent: a repeated finalize returns the already-finalized asset.
@@ -290,11 +307,9 @@ class ResumableUploadService
             ];
         }
 
-        if ($session->isExpired()) {
-            throw ValidationException::withMessages([
-                'session' => ['This upload session has expired. Please start a new upload.'],
-            ]);
-        }
+        // All chunks are already on disk at this point; never throw away a
+        // multi-hour upload just because finalize arrived after the old TTL.
+        $this->renewSession($session);
 
         $total = $session->total_chunks;
         $chunks = $session->chunks()->orderBy('chunk_index')->get();
@@ -677,7 +692,10 @@ class ResumableUploadService
         for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
             try {
                 $client = new GuzzleClient([
-                    'timeout' => 600,
+                    // A 700 MB file can take well over 10 minutes to reach
+                    // Bunny from a slow server. Keep the per-attempt window
+                    // generous and bounded by the queue job's timeout.
+                    'timeout' => max(600, (int) config('media.resumable_bunny_push_timeout_seconds', 1800)),
                     'connect_timeout' => 30,
                     'retry' => false,
                 ]);
@@ -842,9 +860,11 @@ class ResumableUploadService
      *
      * @return int Number of sessions purged.
      */
-    public function garbageCollect(int $sessionGraceMinutes = 1440, int $stuckChunkMinutes = 180): int
+    public function garbageCollect(int $sessionGraceMinutes = 1440, int $stuckChunkMinutes = 1440): int
     {
         $purged = 0;
+        $sessionGraceMinutes = max(60, $sessionGraceMinutes);
+        $stuckChunkMinutes = max(60, $stuckChunkMinutes);
 
         $expired = MediaUploadSession::query()
             ->withoutGlobalScope(TenantScope::class)
@@ -861,14 +881,18 @@ class ResumableUploadService
             $purged += 1;
         }
 
-        // Chunks uploaded but never finalized and sitting longer than the
-        // stuck threshold also get reclaimed.
+        // A session whose *last confirmed chunk* is old is abandoned, but a
+        // session that is still receiving chunks must never be purged. The old
+        // per-chunk check deleted healthy sessions whose first chunks were more
+        // than 3 hours old — exactly the large-video case. Use session-level
+        // inactivity instead.
         $stuck = MediaUploadSession::query()
             ->withoutGlobalScope(TenantScope::class)
             ->where('completed', false)
-            ->where('status', 'active')
-            ->whereHas('chunks', function ($q) use ($stuckChunkMinutes) {
-                $q->where('updated_at', '<', now()->subMinutes($stuckChunkMinutes));
+            ->whereIn('status', ['draft', 'active', 'paused', 'failed'])
+            ->where('updated_at', '<', now()->subMinutes($stuckChunkMinutes))
+            ->whereDoesntHave('chunks', function ($q) use ($stuckChunkMinutes) {
+                $q->where('updated_at', '>=', now()->subMinutes($stuckChunkMinutes));
             })
             ->get();
 
@@ -974,7 +998,7 @@ class ResumableUploadService
     /**
      * @throws \Illuminate\Auth\Access\AuthorizationException
      */
-    private function assertAccessible(MediaUploadSession $session): void
+    private function assertOwnership(MediaUploadSession $session): void
     {
         $tenant = currentTenant();
         $user = currentTenantUser();
@@ -987,12 +1011,47 @@ class ResumableUploadService
             && $session->created_by_tenant_user_id !== $user->id) {
             abort(403, 'You do not own this upload session.');
         }
+    }
+
+    /**
+     * A chunk PUT / finalize against an expired session can never be completed:
+     * the GC may already have removed its staged bytes. Return a machine-readable
+     * 410 so the client starts a fresh session instead of retrying a dead one
+     * until it fails at 50%.
+     */
+    private function assertAccessible(MediaUploadSession $session): void
+    {
+        $this->assertOwnership($session);
 
         if ($session->isExpired() && ! $session->completed) {
-            throw ValidationException::withMessages([
-                'session' => ['This upload session has expired.'],
-            ]);
+            throw new UploadSessionGoneException('This upload session has expired. Please start a new upload.');
         }
+    }
+
+    /** Extend the sliding TTL for a session that is still being used. */
+    private function renewSession(MediaUploadSession $session): void
+    {
+        if ($session->completed) {
+            return;
+        }
+
+        $now = now();
+        MediaUploadSession::withoutGlobalScope(TenantScope::class)
+            ->where('id', $session->id)
+            ->update([
+                'expires_at' => $now->copy()->addMinutes($this->sessionTtlMinutes()),
+                'updated_at' => $now,
+            ]);
+
+        $session->forceFill([
+            'expires_at' => $now->copy()->addMinutes($this->sessionTtlMinutes()),
+            'updated_at' => $now,
+        ]);
+    }
+
+    private function sessionTtlMinutes(): int
+    {
+        return max(60, (int) config('media.resumable_session_ttl_minutes', 1440));
     }
 
     private function resolveStorageZone(Tenant $tenant, string $service): ?string

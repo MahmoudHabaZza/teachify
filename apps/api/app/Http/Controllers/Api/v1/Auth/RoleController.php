@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Support\Pagination;
+use App\Support\DefaultRolePermissions;
+use App\Services\Authorization\PermissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +21,7 @@ class RoleController extends Controller
         Gate::authorize('viewAny', Role::class);
 
         $query = Role::query()
-            ->with('permissions')
+            ->with(['permissions' => fn ($query) => $query->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())])
             ->where('tenant_id', currentTenant()->id);
 
         if ($search = $request->string('search')) {
@@ -40,13 +42,16 @@ class RoleController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['sometimes', 'string', 'max:255', 'alpha_dash:ascii'],
+            'slug' => ['sometimes', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique('roles', 'slug')->where('tenant_id', currentTenant()->id)],
             'permission_ids' => ['sometimes', 'array'],
-            'permission_ids.*' => ['integer', Rule::exists('permissions', 'id')],
+            'permission_ids.*' => ['integer', Rule::exists('permissions', 'id')->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())],
         ]);
 
         if (! array_key_exists('slug', $validated)) {
             $validated['slug'] = Str::slug($validated['name']);
+            if ($validated['slug'] === '') {
+                $validated['slug'] = 'staff-'.Str::lower(Str::random(10));
+            }
         }
 
         $role = Role::create([
@@ -59,9 +64,11 @@ class RoleController extends Controller
             $role->permissions()->sync($validated['permission_ids']);
         }
 
+        app(\App\Repositories\RolePermissionRepository::class)->clearMatrixCache(currentTenant()->id);
+
         return response()->json([
             'message' => 'Role created.',
-            'role' => $role->load('permissions'),
+            'role' => $role->load(['permissions' => fn ($query) => $query->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())]),
         ], 201);
     }
 
@@ -71,7 +78,7 @@ class RoleController extends Controller
         Gate::authorize('view', $role);
 
         return response()->json([
-            'role' => $role->load('permissions'),
+            'role' => $role->load(['permissions' => fn ($query) => $query->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())]),
         ]);
     }
 
@@ -82,20 +89,22 @@ class RoleController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'slug' => ['sometimes', 'string', 'max:255', 'alpha_dash:ascii'],
+            'slug' => ['sometimes', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique('roles', 'slug')->where('tenant_id', currentTenant()->id)->ignore($role->id)],
             'permission_ids' => ['sometimes', 'array'],
-            'permission_ids.*' => ['integer', Rule::exists('permissions', 'id')],
+            'permission_ids.*' => ['integer', Rule::exists('permissions', 'id')->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())],
         ]);
 
         $role->fill(collect($validated)->only(['name', 'slug'])->all())->save();
 
         if (array_key_exists('permission_ids', $validated)) {
             $role->permissions()->sync($validated['permission_ids']);
+            app(PermissionService::class)->clearAllUserCaches(currentTenant()->id);
         }
+        app(\App\Repositories\RolePermissionRepository::class)->clearMatrixCache(currentTenant()->id);
 
         return response()->json([
             'message' => 'Role updated.',
-            'role' => $role->refresh()->load('permissions'),
+            'role' => $role->refresh()->load(['permissions' => fn ($query) => $query->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())]),
         ]);
     }
 
@@ -109,14 +118,22 @@ class RoleController extends Controller
         }
 
         $role->delete();
+        app(PermissionService::class)->clearAllUserCaches(currentTenant()->id);
+        app(\App\Repositories\RolePermissionRepository::class)->clearMatrixCache(currentTenant()->id);
 
         return response()->json(['message' => 'Role deleted.']);
     }
 
     public function permissions(): JsonResponse
     {
+        app(\App\Services\Authorization\TenantAuthorizationService::class)->authorize(request()->user(), currentTenant(), 'permissions.manage');
+        DefaultRolePermissions::ensurePermissionRecords(currentTenant());
+        app(\App\Repositories\RolePermissionRepository::class)->clearMatrixCache(currentTenant()->id);
+
         return response()->json([
-            'permissions' => Permission::query()->orderBy('name')->get(),
+            'permissions' => Permission::query()
+                ->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())
+                ->orderBy('name')->get(),
         ]);
     }
 }

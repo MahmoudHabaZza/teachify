@@ -49,6 +49,9 @@ export default async function CoursesPage({
     teacherId: firstParam(sp.instructor_id) || undefined,
     pricing: (firstParam(sp.pricing_type) as CatalogPricingFilter) || undefined,
     sort: (firstParam(sp.sort) as CatalogSort) || undefined,
+    educationalStageId: firstParam(sp.educational_stage_id)
+      ? Number(firstParam(sp.educational_stage_id))
+      : undefined,
   };
   const initialPage = Math.max(1, Number(firstParam(sp.page)) || 1);
 

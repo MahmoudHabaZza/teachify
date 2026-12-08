@@ -73,6 +73,7 @@ export interface CatalogFilters {
   teacherId?: string;
   pricing?: CatalogPricingFilter;
   sort?: CatalogSort;
+  educationalStageId?: number | string;
 }
 
 export interface StudentEnrolledCourse {

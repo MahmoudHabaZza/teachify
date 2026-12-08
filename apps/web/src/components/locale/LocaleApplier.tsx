@@ -4,12 +4,28 @@ import { useEffect, useRef } from "react";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 import { translateUiText } from "@/i18n/translate";
+import {
+  getAutoTranslation,
+  hasArabic,
+  queueAutoTranslation,
+  subscribeAutoTranslation,
+} from "@/i18n/auto-translate";
 
 const TEXT_ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"] as const;
-const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA"]);
+const SKIP_TAGS = new Set([
+  "SCRIPT",
+  "STYLE",
+  "NOSCRIPT",
+  "TEXTAREA",
+  "CODE",
+  "PRE",
+  "KBD",
+  "SAMP",
+]);
 
 type TextNodeMap = WeakMap<Text, string>;
 type AttributeMap = WeakMap<Element, Map<string, string>>;
+type TitleState = { original: string; translated: string | null };
 
 function withWhitespace(original: string, replacement: string): string {
   const leading = original.match(/^\s*/)?.[0] ?? "";
@@ -17,29 +33,89 @@ function withWhitespace(original: string, replacement: string): string {
   return `${leading}${replacement}${trailing}`;
 }
 
+function isEditable(element: Element): boolean {
+  const editable = element.closest("[contenteditable]");
+  if (!editable) return false;
+  return editable.getAttribute("contenteditable") !== "false";
+}
+
 function shouldSkip(node: Node): boolean {
   const element = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
   if (!element) return true;
   if (SKIP_TAGS.has(element.tagName)) return true;
+  if (isEditable(element)) return true;
   return !!element.closest("[data-i18n-ignore]");
 }
 
 /**
  * Applies the English dictionary to UI copy that is authored inline across
- * the existing component tree. Arabic is always restored from the captured
- * originals, so switching back is lossless.
+ * the existing component tree, then asks the API to translate tenant content
+ * (courses, posts, services, settings...) that is only authored in Arabic.
+ * Arabic is always restored from the captured originals, so switching back is
+ * lossless.
  */
 export function LocaleApplier() {
   const locale = useLocale();
   const pathname = usePathname();
   const textOriginals = useRef<TextNodeMap>(new WeakMap());
   const attributeOriginals = useRef<AttributeMap>(new WeakMap());
+  const titleState = useRef<TitleState | null>(null);
   const applying = useRef(false);
   const pending = useRef(false);
-  const frame = useRef<number | null>(null);
+  const frame = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
+
+    const unresolved = new Set<string>();
+
+    /**
+     * Dictionary first (fast, curated). If the string still contains Arabic,
+     * use a cached machine translation or queue it for the API.
+     */
+    const resolveText = (original: string): string => {
+      const translated = translateUiText(original, locale);
+      if (locale !== "en" || !hasArabic(translated)) return translated;
+
+      const auto = getAutoTranslation(original);
+      if (auto) return auto;
+
+      const trimmed = original.trim();
+      if (trimmed) unresolved.add(trimmed);
+      return translated;
+    };
+
+    const applyTitle = () => {
+      const current = document.title;
+      if (!current) return;
+
+      const stored = titleState.current;
+
+      if (locale !== "en") {
+        if (stored?.translated && current === stored.translated) {
+          document.title = stored.original;
+        }
+        titleState.current = null;
+        return;
+      }
+
+      if (stored?.translated && current === stored.translated) return;
+
+      const source =
+        stored && (current === stored.original || current === stored.translated)
+          ? stored.original
+          : current;
+
+      const translated = resolveText(source);
+      titleState.current = {
+        original: source,
+        translated: translated !== source ? translated : null,
+      };
+
+      if (translated !== source) {
+        document.title = translated;
+      }
+    };
 
     const apply = () => {
       frame.current = null;
@@ -55,7 +131,7 @@ export function LocaleApplier() {
             const textNode = node as Text;
             const original = textOriginals.current.get(textNode) ?? textNode.nodeValue ?? "";
             if (original.trim()) {
-              const translated = translateUiText(original, locale);
+              const translated = resolveText(original);
               const next = translated !== original ? withWhitespace(original, translated) : original;
               if (textNode.nodeValue !== next) textNode.nodeValue = next;
               if (!textOriginals.current.has(textNode)) textOriginals.current.set(textNode, original);
@@ -77,12 +153,19 @@ export function LocaleApplier() {
             if (!current) continue;
             const original = stored.get(attribute) ?? current;
             stored.set(attribute, original);
-            const next = translateUiText(original, locale);
+            const next = resolveText(original);
             if (element.getAttribute(attribute) !== next) element.setAttribute(attribute, next);
           }
         }
+
+        applyTitle();
       } finally {
         applying.current = false;
+      }
+
+      if (unresolved.size > 0) {
+        queueAutoTranslation(unresolved);
+        unresolved.clear();
       }
 
       // A mutation that landed while we were walking the DOM must not be
@@ -99,7 +182,7 @@ export function LocaleApplier() {
         return;
       }
       if (frame.current !== null) return;
-      frame.current = window.setTimeout(apply, 0);
+      frame.current = setTimeout(apply, 0);
     };
 
     const observer = new MutationObserver(schedule);
@@ -111,11 +194,15 @@ export function LocaleApplier() {
       attributeFilter: [...TEXT_ATTRIBUTES],
     });
 
+    // Re-run as soon as a batch of API translations arrives.
+    const unsubscribe = subscribeAutoTranslation(schedule);
+
     schedule();
 
     return () => {
       observer.disconnect();
-      if (frame.current !== null) window.clearTimeout(frame.current);
+      unsubscribe();
+      if (frame.current !== null) clearTimeout(frame.current);
       frame.current = null;
     };
   }, [locale, pathname]);

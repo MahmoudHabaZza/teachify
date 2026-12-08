@@ -30,6 +30,10 @@ class PublicCourseController extends Controller
             ->with(['primaryInstructor.user', 'instructors.membership.user', 'tags', 'categories'])
             ->withCount(['enrollments', 'sections', 'lessons']);
 
+        if ($stageId = $request->integer('educational_stage_id')) {
+            $query->where('educational_stage_id', $stageId);
+        }
+
         if ($instructorId = $request->integer('instructor_id')) {
             $query->where(function (Builder $q) use ($instructorId): void {
                 $q->where('primary_instructor_tenant_user_id', $instructorId)

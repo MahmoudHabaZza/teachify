@@ -4,7 +4,9 @@ namespace App\Repositories;
 
 use App\Models\Permission;
 use App\Models\Role;
+use App\Support\DefaultRolePermissions;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 
 class RolePermissionRepository
 {
@@ -12,7 +14,9 @@ class RolePermissionRepository
     {
         $role = Role::query()->with('permissions')->findOrFail($roleId);
 
-        return $role->permissions->pluck('slug')->all();
+        return $role->permissions
+            ->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())
+            ->pluck('slug')->all();
     }
 
     public function getRoleMatrix(int $tenantId): array
@@ -24,7 +28,9 @@ class RolePermissionRepository
                 ->orderBy('name')
                 ->get();
 
-            $permissions = Permission::query()->orderBy('name')->get();
+            $permissions = Permission::query()
+                ->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())
+                ->orderBy('name')->get();
 
             $matrix = [];
 
@@ -59,7 +65,20 @@ class RolePermissionRepository
             ->where('tenant_id', $tenantId)
             ->firstOrFail();
 
-        $role->permissions()->sync($permissionIds);
+        $allowedIds = Permission::query()
+            ->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())
+            ->whereIn('id', $permissionIds)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (count($allowedIds) !== count(array_unique($permissionIds))) {
+            throw ValidationException::withMessages([
+                'permission_ids' => ['One or more selected permissions are unavailable.'],
+            ]);
+        }
+
+        $role->permissions()->sync($allowedIds);
 
         $this->clearMatrixCache($tenantId);
     }
@@ -76,7 +95,9 @@ class RolePermissionRepository
             ->where('tenant_id', $tenantId)
             ->firstOrFail();
 
-        $permissionIds = $source->permissions()->pluck('permissions.id')->all();
+        $permissionIds = $source->permissions()
+            ->whereIn('permissions.slug', DefaultRolePermissions::allPermissionSlugs())
+            ->pluck('permissions.id')->all();
 
         $target->permissions()->sync($permissionIds);
 

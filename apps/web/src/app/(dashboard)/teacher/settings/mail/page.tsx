@@ -66,7 +66,12 @@ export default function MailSettingsPage() {
     mutationFn: async () => (await api.post("/tenant/mail-settings/test")).data,
     onSuccess: (res) => {
       if (res?.data?.configured) {
-        toast.success("الاتصال بـ SMTP يعمل بشكل صحيح");
+        const warnings = res?.data?.deliverability?.warnings;
+        if (Array.isArray(warnings) && warnings.length) {
+          toast.warning(`الإرسال يعمل، لكن تحسين التسليم مطلوب: ${warnings.join(" ")}`);
+        } else {
+          toast.success("الاتصال بـ SMTP يعمل بشكل صحيح");
+        }
       } else {
         toast.error(res?.data?.error || "الإعدادات غير مكتملة — راجع الحقول وكلمة المرور");
       }

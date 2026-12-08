@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { publicCourseService } from "@/features/public-course/services";
@@ -12,6 +12,7 @@ import {
 } from "@/features/public-course/hooks";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
 import { resolveStudentAccessToken } from "@/services/api/tenant-student-fetch";
+import { CATALOG_ENROLLED_KEY } from "@/features/course-catalog/constants";
 
 function paymentSessionTag(): string {
   const token = resolveStudentAccessToken();
@@ -22,6 +23,7 @@ function paymentSessionTag(): string {
 
 function CoursePaymentResult() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const qc = useQueryClient();
   const { tenant } = useActiveTenant();
   const reference = searchParams.get("reference");
@@ -55,14 +57,20 @@ function CoursePaymentResult() {
   // the student checked enrollment just before paying (2-minute staleTime).
   useEffect(() => {
     if (isPaid && payment?.courseSlug) {
-      qc.setQueryData(enrollmentQueryKey(payment.courseSlug), {
+      const courseSlug = payment.courseSlug;
+      qc.setQueryData(enrollmentQueryKey(courseSlug), {
         enrolled: true,
         enrollment: null,
       });
-      qc.invalidateQueries({ queryKey: courseDetailQueryKey(payment.courseSlug) });
+      qc.invalidateQueries({ queryKey: courseDetailQueryKey(courseSlug) });
+      qc.invalidateQueries({ queryKey: [CATALOG_ENROLLED_KEY, "enrolled"] });
       qc.invalidateQueries({ queryKey: ["wallet"] });
+      const redirectTimer = window.setTimeout(() => {
+        router.replace(`/courses/${encodeURIComponent(courseSlug)}`);
+      }, 1500);
+      return () => window.clearTimeout(redirectTimer);
     }
-  }, [isPaid, payment?.courseSlug, qc]);
+  }, [isPaid, payment?.courseSlug, qc, router]);
 
   return (
     <main className="mx-auto flex min-h-[65vh] max-w-xl items-center justify-center px-4 py-12">

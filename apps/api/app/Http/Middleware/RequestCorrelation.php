@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * Assigns a correlation id to every API request, echoes it back in the
@@ -33,11 +34,17 @@ class RequestCorrelation
         Log::withContext(['request_id' => $id]);
 
         $start = microtime(true);
-        $response = $next($request);
+        try {
+            $response = $next($request);
+        } catch (Throwable $exception) {
+            $this->logPwaAuthFailure($request, null, get_class($exception));
+            throw $exception;
+        }
         $durationMs = (microtime(true) - $start) * 1000;
 
         $this->enrichContext($request);
         $this->logSlowRequest($request, $response, $durationMs);
+        $this->logPwaAuthFailure($request, $response->getStatusCode());
 
         $response->headers->set(
             config('observability.request_id_header', 'X-Request-Id'),
@@ -45,6 +52,49 @@ class RequestCorrelation
         );
 
         return $response;
+    }
+
+    private function logPwaAuthFailure(Request $request, ?int $status, ?string $exceptionClass = null): void
+    {
+        if (strtolower((string) $request->header('X-App-Mode')) !== 'pwa' || ! $this->isPublicAuthPath($request)) {
+            return;
+        }
+
+        if ($exceptionClass === null && ($status === null || $status < 400)) {
+            return;
+        }
+
+        try {
+            Log::warning('pwa.auth.request_failed', [
+                'request_id' => Correlation::id(),
+                'method' => $request->method(),
+                'path' => $request->path(),
+                'status' => $status,
+                'exception_class' => $exceptionClass,
+            ]);
+        } catch (Throwable) {
+            // Diagnostics must never change the response from the auth endpoint.
+        }
+    }
+
+    private function isPublicAuthPath(Request $request): bool
+    {
+        $path = '/'.$request->path();
+
+        foreach ([
+            '/public/register',
+            '/public/auth/google',
+            '/public/auth/google/complete',
+            '/public/email-verification/verify',
+            '/public/email-verification/resend',
+            '/tenant/auth/login',
+        ] as $suffix) {
+            if (str_ends_with($path, $suffix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function resolveRequestId(Request $request): string

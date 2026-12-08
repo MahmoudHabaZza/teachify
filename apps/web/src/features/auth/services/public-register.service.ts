@@ -1,5 +1,7 @@
 import api from "@/services/api/axios";
 
+const AUTH_REQUEST_TIMEOUT_MS = 45_000;
+
 export interface PublicRegisterPayload {
   name: string;
   email: string;
@@ -94,23 +96,23 @@ export function isVerificationRequired(data: unknown): data is PublicVerificatio
 
 export const publicRegisterService = {
   async register(payload: PublicRegisterPayload): Promise<PublicRegisterResult> {
-    const { data } = await api.post<PublicRegisterResult>("/public/register", payload);
+    const { data } = await api.post<PublicRegisterResult>("/public/register", payload, { timeout: AUTH_REQUEST_TIMEOUT_MS });
     return data;
   },
   async googleAuthenticate(payload: { access_token: string; phone?: string }): Promise<GoogleAuthResponse> {
-    const { data } = await api.post<GoogleAuthResponse>("/public/auth/google", payload);
+    const { data } = await api.post<GoogleAuthResponse>("/public/auth/google", payload, { timeout: AUTH_REQUEST_TIMEOUT_MS });
     return data;
   },
   async googleComplete(payload: { completion_token: string; phone: string; email_notifications_enabled?: boolean }): Promise<PublicRegisterResponse> {
-    const { data } = await api.post<PublicRegisterResponse>("/public/auth/google/complete", payload);
+    const { data } = await api.post<PublicRegisterResponse>("/public/auth/google/complete", payload, { timeout: AUTH_REQUEST_TIMEOUT_MS });
     return data;
   },
   async verifyEmail(payload: { email?: string; code?: string; token?: string }): Promise<PublicRegisterResponse> {
-    const { data } = await api.post<PublicRegisterResponse>("/public/email-verification/verify", payload);
+    const { data } = await api.post<PublicRegisterResponse>("/public/email-verification/verify", payload, { timeout: AUTH_REQUEST_TIMEOUT_MS });
     return data;
   },
   async resendVerification(payload: { email: string }): Promise<PublicVerificationRequiredResponse> {
-    const { data } = await api.post<PublicVerificationRequiredResponse>("/public/email-verification/resend", payload);
+    const { data } = await api.post<PublicVerificationRequiredResponse>("/public/email-verification/resend", payload, { timeout: AUTH_REQUEST_TIMEOUT_MS });
     return data;
   },
 };

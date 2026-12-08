@@ -12,14 +12,15 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { StudioButton } from "@/components/studio/primitives/StudioButton";
-import { StudioDropdown } from "@/components/studio/overlays/StudioDropdown";
 import { AppNotificationBellLive } from "@/components/ui/AppNotificationBellLive";
 import { LocaleSwitcher } from "@/components/locale/LocaleSwitcher";
 import { useUiStore } from "@/stores/ui.store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
-import { useLogout } from "@/hooks/useAuthMutations";
-import { useRouter } from "next/navigation";
+import { isInstructorWorkspacePath } from "@/lib/workspace-mode";
+import { InstructorHeaderUserMenu } from "@/features/instructors/InstructorHeaderUserMenu";
+import { TenantHeaderUserMenu } from "./TenantHeaderUserMenu";
+import { usePathname } from "next/navigation";
 
 const headerMotion = {
   initial: { y: -16, opacity: 0 },
@@ -34,8 +35,8 @@ export function WorkspaceHeader() {
   const mobileMenuOpen = useWorkspaceStore((s) => s.mobileMenuOpen);
   const setMobileMenuOpen = useWorkspaceStore((s) => s.setMobileMenuOpen);
   const { tenant } = useActiveTenant();
-  const router = useRouter();
-  const logout = useLogout();
+  const pathname = usePathname();
+  const instructorMode = isInstructorWorkspacePath(pathname);
 
   const tenantName = tenant?.name ?? "مساحة العمل";
 
@@ -103,7 +104,9 @@ export function WorkspaceHeader() {
         </StudioButton>
 
         {/* Notifications */}
-        <AppNotificationBellLive viewAllHref="/dashboard/notifications" />
+        <AppNotificationBellLive
+          viewAllHref={instructorMode ? "/instructor/notifications" : "/dashboard/notifications"}
+        />
 
         {/* Language */}
         <LocaleSwitcher compact />
@@ -123,36 +126,7 @@ export function WorkspaceHeader() {
         </StudioButton>
 
         {/* User menu */}
-        <StudioDropdown
-          trigger={
-            <button
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-studio-navbar-contrast text-studio-navbar text-sm font-semibold transition-all"
-              aria-label="القائمة الشخصية"
-            >
-              <span aria-hidden="true">U</span>
-            </button>
-          }
-          onSelect={(item) => {
-            if (item.value === "profile") {
-              router.push("/teacher/profile");
-            } else if (item.value === "settings") {
-              router.push("/teacher/settings");
-            } else if (item.value === "dashboard") {
-              router.push("/student/dashboard");
-            } else if (item.value === "logout") {
-              logout.mutate();
-            }
-          }}
-          items={[
-            { value: "profile", label: "الملف الشخصي", icon: <Search className="h-4 w-4" /> },
-            { value: "settings", label: "الإعدادات", icon: <Search className="h-4 w-4" /> },
-            { separator: true },
-            { value: "dashboard", label: "لوحة التحكم", icon: <GraduationCap className="h-4 w-4" /> },
-            { separator: true },
-            { value: "logout", label: "تسجيل الخروج", danger: true, icon: <Search className="h-4 w-4" /> },
-          ]}
-          align="end"
-        />
+        {instructorMode ? <InstructorHeaderUserMenu /> : <TenantHeaderUserMenu />}
 
         {/* Mobile menu toggle */}
         <StudioButton

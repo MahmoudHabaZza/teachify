@@ -4,6 +4,7 @@ use App\Models\CommunityCategory;
 use App\Models\CommunityChannel;
 use App\Models\CommunityThread;
 use App\Models\Tenant;
+use App\Services\Authorization\AuthorizationService;
 use App\Services\Community\CommunityAccessService;
 use App\Services\Community\CommunityParticipantService;
 use Illuminate\Support\Facades\Broadcast;
@@ -116,6 +117,21 @@ Broadcast::channel('notifications.tenant.{tenantId}.user.{membershipId}', functi
     $membership = app(App\Services\Auth\TenantMembershipService::class)->activeMembership($user, $tenant);
 
     return $membership !== null && $membership->id === $membershipId;
+});
+
+/**
+ * Tenant-wide payment log updates. Only members holding payments.view may
+ * subscribe, so payment references and customer data never leave the
+ * authorized finance team.
+ */
+Broadcast::channel('payments.tenant.{tenantId}', function ($user, int $tenantId) {
+    $tenant = Tenant::query()->whereKey($tenantId)->first();
+
+    if (! $tenant || ! communityAuthorize($tenant, $user)) {
+        return false;
+    }
+
+    return app(AuthorizationService::class)->hasPermission($user, 'payments.view', $tenant);
 });
 
 Broadcast::channel('presence-community.tenant.{tenantId}', function ($user, int $tenantId) {

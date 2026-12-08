@@ -43,13 +43,41 @@ interface FormData {
   city: string;
 }
 
+const REGISTRATION_FIELD_LABELS: Record<string, string> = {
+  name: "اسم الطالب",
+  email: "البريد الإلكتروني",
+  phone: "رقم الهاتف",
+  parent_phone: "رقم هاتف ولي الأمر",
+  password: "كلمة المرور",
+  password_confirmation: "تأكيد كلمة المرور",
+  tenant: "الأكاديمية",
+};
+
+function normalizePhoneInput(value: string): string {
+  return value
+    .replace(/[٠-٩۰-۹]/g, (digit) => {
+      const code = digit.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    })
+    .replace(/[\u00a0\u202f\u2007]/g, " ")
+    .trim();
+}
+
+function withRequestReference(message: string, requestId?: string): string {
+  return requestId ? `${message} (Request reference: ${requestId})` : message;
+}
+
+function isValidPhone(value: string): boolean {
+  return /^\+?[0-9][0-9\s().-]{5,23}[0-9]$/.test(normalizePhoneInput(value));
+}
+
 
 function validateField(name: string, value: string, allData: FormData): string {
   switch (name) {
     case "name": {
       if (!value.trim()) return "اسم الطالب مطلوب";
       const parts = value.trim().split(/\s+/);
-      if (parts.length < 4) return "الأسم يجب ان يكون رباعي, أو اكثر";
+      if (parts.length < 2) return "اكتب الاسم الأول واسم العائلة على الأقل.";
       return "";
     }
     case "email":
@@ -58,11 +86,11 @@ function validateField(name: string, value: string, allData: FormData): string {
       return "";
     case "phone":
       if (!value.trim()) return "رقم الهاتف مطلوب";
-      if (!/^[\d+\s()-]{7,20}$/.test(value.trim())) return "رقم الهاتف غير صحيح";
+      if (!isValidPhone(value)) return "أدخل رقم هاتف صحيحًا مع مفتاح الدولة عند الحاجة.";
       return "";
     case "parent_phone":
       if (!value.trim()) return "";
-      if (!/^[\d+\s()-]{7,20}$/.test(value.trim())) return "رقم الهاتف غير صحيح";
+      if (!isValidPhone(value)) return "أدخل رقم هاتف صحيحًا مع مفتاح الدولة عند الحاجة.";
       return "";
     case "password": {
       if (!value) return "كلمة المرور مطلوبة";
@@ -111,6 +139,8 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
   });
 
   const registerMutation = usePublicRegister();
+  const resetRegisterMutation = registerMutation.reset;
+  const registerFailed = registerMutation.isError;
   const googleClientId = useTenantStore((s) => s.googleClientId);
   const googleEnabled = Boolean(googleClientId?.trim());
   const storedFields = useTenantStore((s) => s.studentFields);
@@ -139,6 +169,7 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
 
   const handleChange = useCallback(
     (fieldName: string, value: string) => {
+      if (registerFailed) resetRegisterMutation();
       setForm((prev) => ({ ...prev, [fieldName]: value }));
       if (touched[fieldName]) {
         validateAndUpdate(fieldName, value);
@@ -150,7 +181,7 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
         validateAndUpdate("password_confirmation", form.password_confirmation);
       }
     },
-    [touched, form, validateAndUpdate],
+    [touched, form, validateAndUpdate, registerFailed, resetRegisterMutation],
   );
 
   const handleBlur = useCallback(
@@ -162,7 +193,13 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
     [form, validateAndUpdate],
   );
 
-  const hasErrors = Object.keys(errors).length > 0;
+  const registrationApiError = registerMutation.error as {
+    message?: string;
+    status?: number;
+    fieldErrors?: Record<string, string[]>;
+    requestId?: string;
+  } | null;
+  const registrationServerErrors = Object.entries(registrationApiError?.fieldErrors ?? {});
 
   const isFullAuthResponse = (data: GoogleAuthResponse): data is PublicRegisterResponse =>
     !!data.access_token && !!data.user && !!data.tenant && !!data.membership;
@@ -190,9 +227,9 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
       }
       setGoogleError("تعذر إكمال تسجيل الدخول عبر Google.");
     } catch (err: unknown) {
-      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]> };
+      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]>; requestId?: string };
       const fieldMsg = apiErr?.fieldErrors?.phone?.[0] || apiErr?.fieldErrors?.google?.[0];
-      setGoogleError(fieldMsg || apiErr?.message || "تعذر تسجيل الدخول عبر Google.");
+      setGoogleError(withRequestReference(fieldMsg || apiErr?.message || "تعذر تسجيل الدخول عبر Google.", apiErr?.requestId));
     } finally {
       setGoogleBusy(false);
     }
@@ -220,9 +257,9 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
       });
       onSuccess(data);
     } catch (err: unknown) {
-      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]> };
+      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]>; requestId?: string };
       const fieldMsg = apiErr?.fieldErrors?.phone?.[0] || apiErr?.fieldErrors?.completion_token?.[0];
-      setGoogleError(fieldMsg || apiErr?.message || "تعذر إكمال التسجيل عبر Google.");
+      setGoogleError(withRequestReference(fieldMsg || apiErr?.message || "تعذر إكمال التسجيل عبر Google.", apiErr?.requestId));
     } finally {
       setGoogleBusy(false);
     }
@@ -243,9 +280,9 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
       const data = await publicRegisterService.verifyEmail({ email: verificationEmail, code });
       onSuccess(data);
     } catch (err: unknown) {
-      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]> };
+      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]>; requestId?: string };
       const fieldMsg = apiErr?.fieldErrors?.code?.[0] || apiErr?.fieldErrors?.token?.[0] || apiErr?.fieldErrors?.email?.[0];
-      setVerificationError(fieldMsg || apiErr?.message || "تعذر تفعيل البريد الإلكتروني.");
+      setVerificationError(withRequestReference(fieldMsg || apiErr?.message || "تعذر تفعيل البريد الإلكتروني.", apiErr?.requestId));
     } finally {
       setVerifying(false);
     }
@@ -260,9 +297,9 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
       const res = await publicRegisterService.resendVerification({ email: verificationEmail });
       setResentMessage(res.message || "تم إرسال رمز تفعيل جديد.");
     } catch (err: unknown) {
-      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]> };
+      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]>; requestId?: string };
       const fieldMsg = apiErr?.fieldErrors?.email?.[0];
-      setVerificationError(fieldMsg || apiErr?.message || "تعذر إعادة إرسال رمز التفعيل.");
+      setVerificationError(withRequestReference(fieldMsg || apiErr?.message || "تعذر إعادة إرسال رمز التفعيل.", apiErr?.requestId));
     } finally {
       setResending(false);
     }
@@ -271,6 +308,7 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
+      registerMutation.reset();
 
       const allTouched: Record<string, boolean> = {};
       const allErrors: FormErrors = {};
@@ -288,11 +326,11 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
         name: form.name.trim(),
         email: form.email.trim(),
         email_notifications_enabled: !!form.email_notifications_enabled,
-        phone: form.phone.trim(),
+        phone: normalizePhoneInput(form.phone),
         password: form.password,
         password_confirmation: form.password_confirmation,
       };
-      if (studentFields.parent_phone && form.parent_phone.trim()) payload.parent_phone = form.parent_phone.trim();
+      if (studentFields.parent_phone && form.parent_phone.trim()) payload.parent_phone = normalizePhoneInput(form.parent_phone);
       if (studentFields.gender && form.gender) payload.gender = form.gender;
       if (studentFields.study_type && form.study_type) payload.study_type = form.study_type;
       if (studentFields.nationality && form.nationality.trim()) payload.nationality = form.nationality.trim();
@@ -555,13 +593,15 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
                     </div>
                   </form>
                 ) : (
-                <form onSubmit={handleSubmit} className="space-y-3">
+                <form onSubmit={handleSubmit} className="space-y-3" noValidate>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-foreground/80">
                       اسم الطالب <span className="text-destructive">*</span>
                     </label>
                     <input
                       type="text"
+                      autoComplete="name"
+                      autoCapitalize="words"
                       value={form.name}
                       onChange={(e) => handleChange("name", e.target.value)}
                       onBlur={() => handleBlur("name")}
@@ -579,6 +619,10 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
                     <input
                       type="email"
                       dir="ltr"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       value={form.email}
                       onChange={(e) => handleChange("email", e.target.value)}
                       onBlur={() => handleBlur("email")}
@@ -628,6 +672,8 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
                       <input
                         type="tel"
                         dir="ltr"
+                        inputMode="tel"
+                        autoComplete="tel"
                         value={form.phone}
                         onChange={(e) => handleChange("phone", e.target.value)}
                         onBlur={() => handleBlur("phone")}
@@ -644,6 +690,8 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
                         <input
                           type="tel"
                           dir="ltr"
+                          inputMode="tel"
+                          autoComplete="tel-national"
                           value={form.parent_phone}
                           onChange={(e) => handleChange("parent_phone", e.target.value)}
                           onBlur={() => handleBlur("parent_phone")}
@@ -780,15 +828,35 @@ export function PublicRegisterCard({ open, onClose, onSuccess }: PublicRegisterC
                   </div>
                   )}
 
-                  {registerMutation.isError && !hasErrors && (
+                  {registerMutation.isError && (
                     <motion.div
                       initial={{ opacity: 0, y: -4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/20 px-4 py-3"
+                      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:bg-red-950/20"
+                      role="alert"
+                      aria-live="polite"
                     >
-                      <p className="text-sm text-red-600 dark:text-red-400">
-                        {(registerMutation.error as { message?: string })?.message ?? "حدث خطأ أثناء التسجيل. حاول مرة أخرى."}
+                      <p className="text-sm font-medium text-red-700 dark:text-red-300">
+                        {registrationApiError?.status === 0
+                          ? "الاتصال بالخادم غير مستقر. يمكنك إعادة المحاولة بنفس البريد والرقم؛ لن يُنشأ الحساب مرتين."
+                          : registrationServerErrors.length
+                            ? "راجع البيانات التالية ثم حاول مرة أخرى:"
+                            : registrationApiError?.message ?? "تعذر إنشاء الحساب الآن. حاول مرة أخرى بعد قليل."}
                       </p>
+                      {registrationApiError?.requestId && (
+                        <p className="mt-1 text-[11px] text-red-600/80 dark:text-red-400/80" dir="ltr">
+                          Request reference: {registrationApiError.requestId}
+                        </p>
+                      )}
+                      {registrationServerErrors.length > 0 && (
+                        <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-red-600 dark:text-red-400">
+                          {registrationServerErrors.flatMap(([field, messages]) => messages.map((message, index) => (
+                            <li key={`${field}-${index}`}>
+                              {REGISTRATION_FIELD_LABELS[field] ? `${REGISTRATION_FIELD_LABELS[field]}: ` : ""}{message}
+                            </li>
+                          )))}
+                        </ul>
+                      )}
                     </motion.div>
                   )}
 

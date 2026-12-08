@@ -67,9 +67,11 @@ class FawaterkWebhookController extends Controller
         ));
 
         if ($status === 'paid') {
-            $invoiceId = (string) ($payload['invoice_id'] ?? $payment->provider_invoice_id ?? '');
+            $isV3 = isset($payload['transaction_key']);
+            $invoiceId = (string) ($payload['transaction_key'] ?? $payload['invoice_id'] ?? $payment->provider_invoice_key ?? $payment->provider_invoice_id ?? '');
+            $expectedGatewayId = $isV3 ? $payment->provider_invoice_key : $payment->provider_invoice_id;
             if ($invoiceId === ''
-                || ($payment->provider_invoice_id !== null && $invoiceId !== (string) $payment->provider_invoice_id)) {
+                || ($expectedGatewayId !== null && $invoiceId !== (string) $expectedGatewayId)) {
                 return response()->json(['message' => 'Payment mismatch'], 422);
             }
 
@@ -84,7 +86,7 @@ class FawaterkWebhookController extends Controller
                 return response()->json(['message' => $exception->getMessage()], 502);
             }
 
-            $invoiceAmount = $invoice['total'] ?? $invoice['amount'] ?? $invoice['invoice_amount'] ?? null;
+            $invoiceAmount = $invoice['total'] ?? $invoice['paidAmount'] ?? $invoice['amount'] ?? $invoice['invoice_amount'] ?? null;
             $invoiceCurrency = $this->normalizeCurrency((string) (
                 $invoice['currency'] ?? $invoice['paidCurrency'] ?? ''
             ));
@@ -149,8 +151,15 @@ class FawaterkWebhookController extends Controller
             }
         }
 
-        $invoiceId = $payload['invoice_id'] ?? null;
-        $invoiceKey = $payload['invoice_key'] ?? null;
+        $invoiceId = $payload['invoice_id'] ?? $payload['transaction_id'] ?? null;
+        $invoiceKey = $payload['invoice_key'] ?? $payload['transaction_key'] ?? null;
+
+        if (isset($payload['transaction_key'])) {
+            return (clone $query)
+                ->where('provider_invoice_key', (string) $payload['transaction_key'])
+                ->orderByDesc('id')
+                ->first();
+        }
 
         if ($invoiceId === null && $invoiceKey === null) {
             return null;

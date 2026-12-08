@@ -14,6 +14,9 @@ import { stagesKeys } from "@/features/homepage/educational-stages/keys";
 import { stagesServerService } from "@/features/homepage/educational-stages/server-services";
 import { communitySectionKeys } from "@/features/homepage/community/keys";
 import { communitySectionServerService } from "@/features/homepage/community/server-services";
+import { serviceServerService } from "@/features/services/server-services";
+import { servicesKeys } from "@/features/services/keys";
+import type { ServiceRecord } from "@/features/services/types";
 import { getQueryClient } from "@/lib/get-query-client";
 import { routes } from "@/constants/routes";
 import {
@@ -42,6 +45,11 @@ const PublicCommunitySection = dynamic(
   { ssr: true }
 );
 
+const PublicServicesSection = dynamic(
+  () => import("@/features/homepage/services/PublicServicesSection").then((m) => m.PublicServicesSection),
+  { ssr: true }
+);
+
 function SectionFallback({ className }: { className?: string }) {
   return (
     <section className={`relative w-full overflow-hidden py-12 sm:py-16 lg:py-24 ${className ?? ""}`} dir="rtl">
@@ -52,19 +60,28 @@ function SectionFallback({ className }: { className?: string }) {
   );
 }
 
-function getHomeSectionsData() {
+function getHomeSectionsData(includeServices: boolean) {
   return Promise.all([
     whyChooseUsServerService.getPublicWhyChooseUs(),
     stagesServerService.getPublicStages(),
     stagesServerService.getPublicStagesStats(),
     communitySectionServerService.getPublicCommunitySection(),
+    includeServices
+      ? serviceServerService.getPublicServices()
+      : Promise.resolve<ServiceRecord[]>([]),
   ]);
 }
 
 type HomeSectionsData = Awaited<ReturnType<typeof getHomeSectionsData>>;
 
-async function HomeSections({ data }: { data: Promise<HomeSectionsData> }) {
-  const [whyChooseUs, stages, stageStats, communitySection] = await data;
+async function HomeSections({
+  data,
+  tenantName,
+}: {
+  data: Promise<HomeSectionsData>;
+  tenantName?: string;
+}) {
+  const [whyChooseUs, stages, stageStats, communitySection, services] = await data;
   const queryClient = getQueryClient();
 
   if (whyChooseUs) {
@@ -77,12 +94,20 @@ async function HomeSections({ data }: { data: Promise<HomeSectionsData> }) {
     queryClient.setQueryData(stagesKeys.statsAll, stageStats);
   }
   queryClient.setQueryData(communitySectionKeys.public, communitySection);
+  if (services.length > 0) {
+    queryClient.setQueryData(servicesKeys.public, services);
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <Suspense fallback={<SectionFallback />}>
         <WhyChooseUsOrbit />
       </Suspense>
+      {services.length > 0 && (
+        <Suspense fallback={<SectionFallback />}>
+          <PublicServicesSection services={services} tenantName={tenantName} />
+        </Suspense>
+      )}
       <Suspense fallback={<SectionFallback />}>
         <EducationalStagesSection />
       </Suspense>
@@ -122,12 +147,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function HomePage() {
-  const sectionsData = getHomeSectionsData();
-  const [hero, tenant, origin] = await Promise.all([
-    heroServerService.getPublicHero(),
-    getTenantSeoContext(),
-    getRequestOrigin(),
-  ]);
+  const tenantPromise = getTenantSeoContext();
+  const heroPromise = heroServerService.getPublicHero();
+  const originPromise = getRequestOrigin();
+
+  // Resolve the tenant first so the catalogue is only fetched for storefronts
+  // where the services section is actually enabled. The hero request keeps
+  // running in parallel while the tenant resolves.
+  const tenant = await tenantPromise;
+  const sectionsData = getHomeSectionsData(tenant?.feature_flags?.has_services === true);
+
+  const [hero, origin] = await Promise.all([heroPromise, originPromise]);
 
   // Start fetching the above-the-fold teacher portrait while React streams the
   // rest of the page. HeroTeacherPhoto uses this exact URL in its first render.
@@ -145,7 +175,7 @@ async function HomePage() {
       <JsonLd data={webSiteJsonLd(tenant, origin)} />
       <HeroSection initialHero={hero} />
       <Suspense fallback={<SectionFallback className="min-h-[900px]" />}>
-        <HomeSections data={sectionsData} />
+        <HomeSections data={sectionsData} tenantName={tenant?.name} />
       </Suspense>
     </HydrationBoundary>
   );

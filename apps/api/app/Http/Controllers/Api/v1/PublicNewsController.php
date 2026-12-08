@@ -33,6 +33,7 @@ class PublicNewsController extends Controller
         $values = $setting?->values ?? [];
 
         $ticker = [
+            'layout' => $values['ticker']['layout'] ?? 'ticker',
             'enabled' => $values['ticker']['enabled'] ?? true,
             'direction' => $values['ticker']['direction'] ?? 'rtl',
             'speed' => $values['ticker']['speed'] ?? 60,
@@ -42,6 +43,25 @@ class PublicNewsController extends Controller
             'bgColor' => $values['ticker']['bgColor'] ?? null,
             'textColor' => $values['ticker']['textColor'] ?? null,
             'accentColor' => $values['ticker']['accentColor'] ?? null,
+            'topbar' => [
+                'enabled' => $values['ticker']['topbar']['enabled'] ?? true,
+                'phone' => $values['ticker']['topbar']['phone'] ?? '',
+                'email' => $values['ticker']['topbar']['email'] ?? '',
+                'address' => $values['ticker']['topbar']['address'] ?? '',
+                'message' => $values['ticker']['topbar']['message'] ?? '',
+                'socials' => [
+                    'facebook' => $values['ticker']['topbar']['socials']['facebook'] ?? '',
+                    'instagram' => $values['ticker']['topbar']['socials']['instagram'] ?? '',
+                    'youtube' => $values['ticker']['topbar']['socials']['youtube'] ?? '',
+                    'whatsapp' => $values['ticker']['topbar']['socials']['whatsapp'] ?? '',
+                    'x' => $values['ticker']['topbar']['socials']['x'] ?? '',
+                    'tiktok' => $values['ticker']['topbar']['socials']['tiktok'] ?? '',
+                    'telegram' => $values['ticker']['topbar']['socials']['telegram'] ?? '',
+                    'linkedin' => $values['ticker']['topbar']['socials']['linkedin'] ?? '',
+                    'snapchat' => $values['ticker']['topbar']['socials']['snapchat'] ?? '',
+                    'threads' => $values['ticker']['topbar']['socials']['threads'] ?? '',
+                ],
+            ],
         ];
 
         $hero = [

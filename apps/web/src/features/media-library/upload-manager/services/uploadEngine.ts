@@ -4,6 +4,7 @@ import { useUploadManagerStore } from "../store";
 import { uploadGuard } from "./uploadGuard";
 import { hashPool } from "./hashPool";
 import { networkMonitor } from "./networkMonitor";
+import { isSessionGoneError, responseSaysSessionGone } from "./uploadSessionErrors";
 import { sessionStore } from "../persistence/sessionStore";
 import { buildUploadItem } from "../utils/files";
 import {
@@ -16,6 +17,7 @@ import {
   UPLOAD_ETA_SHOW_MAX_SECONDS,
   UPLOAD_PERMISSION,
   UPLOAD_SESSION_TTL,
+  UPLOAD_SESSION_RESTART_MAX,
   UPLOAD_SYNC_TAG,
   CHUNK_MAX_RETRIES,
   CHUNK_PARALLEL_DEFAULT,
@@ -41,7 +43,7 @@ import type {
   UploadStatus,
 } from "../types";
 import { libraryForType } from "../../constants";
-import type { MediaLibrary, MediaType } from "../../types";
+import type { MediaLibrary, MediaType, UploadIntent } from "../../types";
 
 interface ActiveXhr {
   xhr: XMLHttpRequest;
@@ -81,6 +83,8 @@ interface ItemRuntime {
   uploadedBytes: number;
   /** AbortController for the finalize request, so cancellation works during processing. */
   finalizeAbort: AbortController | null;
+  /** How many dead backend sessions we already replaced for this item. */
+  sessionRestarts: number;
 }
 
 function statusOf(id: string): UploadStatus | undefined {
@@ -96,6 +100,7 @@ class UploadExecutorError extends Error {
       | "abort"
       | "offline"
       | "checksum"
+      | "session"
       | "unknown",
     public status?: number,
     message?: string,
@@ -138,10 +143,34 @@ function buildErrorMessage(type: UploadErrorType, status?: number): string {
       return "الملف غير صالح";
     case "checksum":
       return "فشل التحقق من سلامة الملف (SHA-256)";
+    case "session":
+      return "انتهت جلسة الرفع — سيتم تجديدها تلقائياً";
     case "cancelled":
       return "تم إلغاء الرفع";
     default:
       return "حدث خطأ غير متوقع أثناء الرفع";
+  }
+}
+
+function getResponseHeader(xhr: XMLHttpRequest, name: string): string | null {
+  try {
+    return xhr.getResponseHeader?.(name) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Read the sliding expiry echoed by a successful chunk PUT, when present. */
+function readExpiresAt(xhr: XMLHttpRequest): number | null {
+  if (typeof xhr.responseText !== "string" || xhr.responseText.length === 0) return null;
+  try {
+    const parsed = JSON.parse(xhr.responseText) as { data?: { expires_at?: string } };
+    const raw = parsed?.data?.expires_at;
+    if (!raw) return null;
+    const ms = Date.parse(raw);
+    return Number.isFinite(ms) ? ms : null;
+  } catch {
+    return null;
   }
 }
 
@@ -220,7 +249,14 @@ class UploadEngine {
   }
 
   private patchSession(session: UploadSession): void {
-    session.updatedAt = Date.now();
+    const now = Date.now();
+    session.updatedAt = now;
+    // Keep the local TTL in step with the backend's sliding 24h window. A
+    // multi-hour upload that is still progressing must stay recoverable after
+    // a refresh, not be pruned from IndexedDB at a fixed time from its start.
+    if (session.status !== "completed" && session.expiresAt <= now) {
+      session.expiresAt = now + UPLOAD_SESSION_TTL;
+    }
     const runtime = this.runtimes.get(session.sessionId);
     sessionStore.saveSession(session, runtime?.chunks ?? [], runtime?.blob ?? new Blob()).catch(() => {});
   }
@@ -354,6 +390,7 @@ class UploadEngine {
       lastUploadedBytes: 0,
       uploadedBytes: 0,
       finalizeAbort: null,
+      sessionRestarts: 0,
     };
     this.runtimes.set(item.id, runtime);
 
@@ -421,40 +458,11 @@ class UploadEngine {
     });
 
     try {
-      // Reuse an already-created backend session (refresh/crash recovery or a
-      // retried run) instead of opening a brand-new one on the server. This is
-      // what lets us upload only the chunks the backend is still missing.
-      let intent: Awaited<ReturnType<typeof mediaLibraryService.createResumableIntent>>;
-      if (runtime.session.remoteSessionId != null) {
-        intent = {
-          sessionId: runtime.session.remoteSessionId,
-          uploadUrl: `media-library/upload/resumable/${runtime.session.remoteSessionId}/chunk`,
-          uploadMethod: "PUT",
-          headers: {},
-          asset: null,
-          expiresAt: runtime.session.expiresAt
-            ? new Date(runtime.session.expiresAt).toISOString()
-            : null,
-        };
-      } else {
-        intent = await mediaLibraryService.createResumableIntent({
-          library,
-          type: mapTypeToApi(runtime.session.category),
-          original_filename: runtime.session.filename,
-          mime_type: runtime.session.mime,
-          size_bytes: runtime.session.size,
-          folder_id: runtime.session.folderId ?? undefined,
-          upload_id: runtime.session.uploadId,
-          total_chunks: runtime.session.totalChunks,
-          service: uploadService,
-        });
-      }
-
-      runtime.session.remoteSessionId = intent.sessionId;
-      runtime.session.uploadUrl = intent.uploadUrl;
-      runtime.session.uploadMethod = intent.uploadMethod;
-      runtime.session.headers = intent.headers;
-      this.patchSession(runtime.session);
+      // Reuse a live backend session (refresh/crash recovery or a retry) so only
+      // the chunks the server is still missing are re-uploaded. If that session
+      // expired or was reclaimed by GC, replace it transparently instead of
+      // retrying a dead session until the item fails halfway.
+      const intent = await this.ensureRemoteSession(id, runtime);
 
       if (intent.uploadUrl) {
         await this.uploadChunks(id, runtime);
@@ -479,6 +487,11 @@ class UploadEngine {
           if (err instanceof DOMException && err.name === "AbortError") {
             return; // cancelled during processing — already cleaned up
           }
+          if (isSessionGoneError(err)) {
+            // All chunks were delivered but the session died before finalize.
+            // Restart it and re-upload rather than reporting a false failure.
+            throw new UploadExecutorError("session", 410);
+          }
           throw err;
         } finally {
           runtime.finalizeAbort = null;
@@ -495,6 +508,165 @@ class UploadEngine {
     } catch (err) {
       this.handleError(id, err as UploadExecutorError);
     }
+  }
+
+  /** Open a fresh backend upload session for this file. */
+  private createIntent(runtime: ItemRuntime): Promise<UploadIntent> {
+    const session = runtime.session;
+    const library = session.library ?? libraryForType(session.category);
+
+    return mediaLibraryService.createResumableIntent({
+      library,
+      type: mapTypeToApi(session.category),
+      original_filename: session.filename,
+      mime_type: session.mime,
+      size_bytes: session.size,
+      folder_id: session.folderId ?? undefined,
+      upload_id: session.uploadId,
+      total_chunks: session.totalChunks,
+      service: library === "videos" ? "stream" : "storage",
+    });
+  }
+
+  /**
+   * Resolve the backend session before sending any chunk:
+   *  - no session yet        -> create one
+   *  - live session          -> reconcile its bitmap and renew its TTL
+   *  - expired/purged session-> create a new one and re-send the missing chunks
+   */
+  private async ensureRemoteSession(id: string, runtime: ItemRuntime): Promise<UploadIntent> {
+    const session = runtime.session;
+
+    if (session.remoteSessionId == null) {
+      const intent = await this.createIntent(runtime);
+      this.applyIntent(id, runtime, intent);
+      return intent;
+    }
+
+    const remoteId = session.remoteSessionId;
+    try {
+      const status = await mediaLibraryService.resumeResumable(remoteId);
+      // The server's chunk rows are authoritative after a refresh/crash.
+      this.reconcileChunkBitmap(id, runtime, status.completedChunks ?? []);
+      if (status.expiresAt) {
+        const parsed = Date.parse(status.expiresAt);
+        if (Number.isFinite(parsed)) session.expiresAt = parsed;
+      }
+      const intent: UploadIntent = {
+        sessionId: remoteId,
+        uploadUrl: `media-library/upload/resumable/${remoteId}/chunk`,
+        uploadMethod: session.uploadMethod || "PUT",
+        headers: session.headers ?? {},
+        expiresAt: status.expiresAt ?? null,
+      };
+      this.applyIntent(id, runtime, intent);
+      return intent;
+    } catch (err) {
+      if (!isSessionGoneError(err)) {
+        // Transient failure (offline, 5xx): keep local progress and let the
+        // chunks themselves renew/revalidate the session when they are sent.
+        const intent: UploadIntent = {
+          sessionId: remoteId,
+          uploadUrl: `media-library/upload/resumable/${remoteId}/chunk`,
+          uploadMethod: session.uploadMethod || "PUT",
+          headers: session.headers ?? {},
+          expiresAt: session.expiresAt ? new Date(session.expiresAt).toISOString() : null,
+        };
+        this.applyIntent(id, runtime, intent);
+        return intent;
+      }
+
+      // Session expired or its chunks were GC'd: nothing can be resumed from
+      // it. Start over on the server while keeping the already hashed blobs.
+      const intent = await this.restartRemoteSession(id, runtime);
+      this.applyIntent(id, runtime, intent);
+      return intent;
+    }
+  }
+
+  /** Replace a dead backend session and reset only its server-side progress. */
+  private async restartRemoteSession(id: string, runtime: ItemRuntime): Promise<UploadIntent> {
+    const session = runtime.session;
+    session.remoteSessionId = null;
+    session.uploadUrl = null;
+    session.headers = {};
+    session.status = "active";
+    session.completedChunks = 0;
+    session.failedChunks = 0;
+    session.currentChunk = 0;
+    runtime.sessionRestarts += 1;
+
+    for (const chunk of runtime.chunks) {
+      // Keep the hash: the bytes did not change, only their server destination.
+      chunk.status = "pending";
+      chunk.retryCount = 0;
+      chunk.uploadedAt = null;
+    }
+
+    runtime.chunkLoaded.clear();
+    runtime.uploadedBytes = 0;
+    runtime.lastUploadedBytes = 0;
+    runtime.speedSamples = [];
+    runtime.uploadStartedAt = null;
+
+    this.patchSession(session);
+    this.setItem(id, {
+      progress: 0,
+      uploadedChunks: 0,
+      speed: 0,
+      eta: null,
+      error: null,
+      warning: session.size > 5 * 1024 * 1024
+        ? { type: "large", message: "ملف كبير الحجم" }
+        : null,
+    });
+    toast.info("تم تجديد جلسة الرفع", {
+      description: "انتهت الجلسة السابقة على الخادم — سيُكمل الرفع تلقائياً من البداية بأجزاء أكبر.",
+    });
+
+    return this.createIntent(runtime);
+  }
+
+  /** Trust the backend bitmap over local optimistic state after recovery. */
+  private reconcileChunkBitmap(id: string, runtime: ItemRuntime, completed: number[]): void {
+    const confirmed = new Set(completed);
+    for (const chunk of runtime.chunks) {
+      if (confirmed.has(chunk.index)) {
+        chunk.status = "uploaded";
+        chunk.uploadedAt = chunk.uploadedAt ?? Date.now();
+      } else if (chunk.status === "uploaded") {
+        // Locally marked complete but the server never stored it.
+        chunk.status = "pending";
+        chunk.retryCount = 0;
+        chunk.uploadedAt = null;
+      }
+    }
+
+    runtime.chunkLoaded.clear();
+    this.trackCompletedBytes(runtime);
+    runtime.lastUploadedBytes = runtime.uploadedBytes;
+
+    const session = runtime.session;
+    session.completedChunks = runtime.chunks.filter((c) => c.status === "uploaded").length;
+    session.failedChunks = 0;
+    session.currentChunk =
+      runtime.chunks.find((c) => c.status !== "uploaded")?.index ?? session.totalChunks;
+    this.patchSession(session);
+    this.setItem(id, { uploadedChunks: session.completedChunks });
+  }
+
+  private applyIntent(id: string, runtime: ItemRuntime, intent: UploadIntent): void {
+    const session = runtime.session;
+    session.remoteSessionId = intent.sessionId;
+    session.uploadUrl = intent.uploadUrl;
+    session.uploadMethod = intent.uploadMethod || "PUT";
+    session.headers = intent.headers ?? {};
+    if (intent.expiresAt) {
+      const parsed = Date.parse(intent.expiresAt);
+      if (Number.isFinite(parsed)) session.expiresAt = parsed;
+    }
+    this.patchSession(session);
+    this.setItem(id, { uploadedChunks: session.completedChunks });
   }
 
   private completeItem(id: string, runtime: ItemRuntime, assetId: number | null, cdnUrl: string | null): void {
@@ -607,6 +779,11 @@ class UploadEngine {
           // Stop everything; the engine will pause the item.
           throw execErr;
         }
+        if (execErr.kind === "session") {
+          // Retrying a dead session can never succeed. Let handleError replace
+          // the whole session instead of burning the per-chunk retry budget.
+          throw execErr;
+        }
         attempt += 1;
         chunk.retryCount = attempt;
         this.updateChunk(runtime, chunk, { status: "failed", retryCount: attempt });
@@ -693,17 +870,27 @@ class UploadEngine {
         runtime.items.delete(chunk.chunkId);
         disposeWatchdog();
         if (xhr.status >= 200 && xhr.status < 300) {
+          // The backend returns a sliding expiry after every confirmed chunk.
+          // Keep the persisted local TTL aligned with it.
+          const expiresAt = readExpiresAt(xhr);
+          if (expiresAt) session.expiresAt = expiresAt;
           resolve();
         } else if (xhr.status === 0) {
           reject(new UploadExecutorError("network"));
         } else if (xhr.status === 413) {
           reject(new UploadExecutorError("server", xhr.status, "Chunk too large"));
-        } else if (xhr.status === 404) {
-          // A 404 is treated as a normal retryable server error: the engine
-          // retries the SAME chunk against the SAME session (idempotent chunk
-          // writes) rather than silently dropping the session and recreating a
-          // brand-new backend asset, which would duplicate the media record.
-          reject(new UploadExecutorError("server", xhr.status));
+        } else if (
+          xhr.status === 404 ||
+          xhr.status === 410 ||
+          (xhr.status === 422 &&
+            responseSaysSessionGone(
+              xhr.responseText,
+              getResponseHeader(xhr, "X-Upload-Session-Error"),
+            ))
+        ) {
+          // 404 means GC removed the session; 410 is the explicit expired
+          // response. Both require a new session, not more retries.
+          reject(new UploadExecutorError("session", xhr.status));
         } else {
           reject(new UploadExecutorError("server", xhr.status));
         }
@@ -946,6 +1133,30 @@ class UploadEngine {
       return;
     }
 
+    if (err.kind === "session") {
+      // Replace the dead session once and requeue; never fail a large upload
+      // just because its server-side session crossed an expiry/GC boundary.
+      if (runtime && runtime.sessionRestarts < UPLOAD_SESSION_RESTART_MAX) {
+        void this.restartAndRequeue(id, runtime);
+      } else {
+        this.setItem(id, {
+          status: "failed",
+          error: {
+            type: "session",
+            message: "تعذر تجديد جلسة الرفع. أعد المحاولة من مدير الرفع.",
+            retryable: false,
+            code: err.status,
+          },
+          speed: 0,
+          eta: null,
+          finishedAt: Date.now(),
+        });
+        this.emitSettled();
+        this.broadcast("upload-failed");
+      }
+      return;
+    }
+
     const type: UploadErrorType =
       err.kind === "network"
         ? "network"
@@ -1011,6 +1222,20 @@ class UploadEngine {
     toast.error("فشل رفع الملف", { description: `${current.filename}: ${message}` });
   }
 
+  /** Recover from a dead session, then let the queue continue automatically. */
+  private async restartAndRequeue(id: string, runtime: ItemRuntime): Promise<void> {
+    try {
+      const intent = await this.restartRemoteSession(id, runtime);
+      this.applyIntent(id, runtime, intent);
+      this.setItem(id, { status: "queued", error: null, retryAt: null, retryCount: 0 });
+      this.processQueue();
+    } catch (err) {
+      // Creating the replacement session is itself a network operation; treat
+      // that failure as an ordinary retryable error.
+      this.handleError(id, new UploadExecutorError("network", undefined, String(err)));
+    }
+  }
+
   /* ----------------------------- Controls ----------------------------- */
 
   pause(id: string): void {
@@ -1052,7 +1277,13 @@ class UploadEngine {
 
   retry(id: string): void {
     const runtime = this.runtimes.get(id);
+    const item = useUploadManagerStore.getState().items[id];
     if (runtime) {
+      if (item?.error?.type === "session") {
+        // A manual retry after an exhausted session recovery starts clean.
+        runtime.session.remoteSessionId = null;
+        runtime.sessionRestarts = 0;
+      }
       // reset failed chunks back to pending with a fresh retry budget
       for (const chunk of runtime.chunks) {
         if (chunk.status === "failed") {
@@ -1141,24 +1372,17 @@ class UploadEngine {
     const records = await sessionStore.loadAll();
     let recovered = 0;
 
-    const reconciliations: Promise<void>[] = [];
-
     for (const record of records) {
       if (record.session.status === "completed" || record.session.status === "expired") {
         continue;
       }
       recovered += 1;
       this.hydrateFromRecord(record);
-      // Briefly show "recovering" while we reconcile with the server.
+      // Briefly show "recovering" before the queue starts. `run()` now performs
+      // the authoritative server reconciliation (and renews the session TTL)
+      // via ensureRemoteSession(), including handling an expired/purged one.
       this.setItem(record.session.sessionId, { status: "recovering" });
-      if (record.session.remoteSessionId != null) {
-        reconciliations.push(this.reconcileWithServer(record.session.sessionId, record.session.remoteSessionId));
-      }
     }
-
-    // Ask the backend which chunks it already holds so we only (re)upload the
-    // missing ones after a refresh, crash or closed tab.
-    await Promise.allSettled(reconciliations);
 
     // Transition all recovering items to queued so processQueue picks them up.
     const state = useUploadManagerStore.getState();
@@ -1175,30 +1399,6 @@ class UploadEngine {
     }
     this.processQueue();
     return recovered;
-  }
-
-  /** Reconcile local chunk state with the backend's uploaded-chunk bitmap. */
-  private async reconcileWithServer(localId: string, remoteSessionId: number): Promise<void> {
-    try {
-      const res = await mediaLibraryService.resumeResumable(remoteSessionId);
-      const runtime = this.runtimes.get(localId);
-      if (!runtime) return;
-
-      const completed = new Set<number>(res.completedChunks ?? []);
-      for (const chunk of runtime.chunks) {
-        if (completed.has(chunk.index)) {
-          chunk.status = "uploaded";
-          chunk.uploadedAt = chunk.uploadedAt ?? Date.now();
-        }
-      }
-      runtime.session.completedChunks = runtime.chunks.filter((c) => c.status === "uploaded").length;
-      runtime.session.currentChunk =
-        runtime.chunks.find((c) => c.status !== "uploaded")?.index ?? runtime.session.totalChunks;
-      this.patchSession(runtime.session);
-    } catch {
-      // Backend authoritative state unavailable — rely on the local IndexedDB
-      // record and let the engine re-upload any not-yet-confirmed chunks.
-    }
   }
 
   private hydrateFromRecord(record: PersistedUploadRecord): void {
@@ -1220,6 +1420,7 @@ class UploadEngine {
       lastUploadedBytes: 0,
       uploadedBytes: 0,
       finalizeAbort: null,
+      sessionRestarts: 0,
     };
     this.runtimes.set(session.sessionId, runtime);
 

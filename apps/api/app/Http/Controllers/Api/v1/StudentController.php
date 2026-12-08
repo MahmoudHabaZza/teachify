@@ -11,6 +11,7 @@ use App\Models\TenantUser;
 use App\Models\User;
 use App\Services\Instructors\InstructorMembershipGuard;
 use App\Services\AvatarGenerator;
+use App\Services\Auth\GoogleAccountUnlinker;
 use App\Services\Auth\InvitationService;
 use App\Support\Pagination;
 use App\Support\StudentFields;
@@ -349,8 +350,10 @@ class StudentController extends Controller
         ], 201);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
+        $validated = $request->validate(['ban' => ['sometimes', 'boolean']]);
+        $ban = (bool) ($validated['ban'] ?? false);
         $tenantId = currentTenant()->id;
 
         $membership = TenantUser::query()
@@ -359,7 +362,15 @@ class StudentController extends Controller
             ->whereHas('roles', fn ($q) => $q->where('slug', 'student'))
             ->firstOrFail();
 
-        $membership->delete();
+        $user = $membership->user()->withTrashed()->first();
+        DB::transaction(function () use ($membership, $user, $ban): void {
+            $membership->deletion_banned = $ban;
+            $membership->save();
+            $membership->delete();
+            if ($user && ! $ban) {
+                app(GoogleAccountUnlinker::class)->unlinkIfOrphaned($user);
+            }
+        });
 
         return response()->json([
             'message' => 'تم حذف الطالب بنجاح.',
@@ -371,15 +382,39 @@ class StudentController extends Controller
         $validated = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['required', 'integer'],
+            'ban' => ['sometimes', 'boolean'],
         ]);
+        $ban = (bool) ($validated['ban'] ?? false);
 
         $tenantId = currentTenant()->id;
 
-        $deleted = TenantUser::query()
+        $memberships = TenantUser::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('id', $validated['ids'])
             ->whereHas('roles', fn ($q) => $q->where('slug', 'student'))
-            ->delete();
+            ->get(['id', 'user_id']);
+
+        $deleted = $memberships->count();
+        if ($deleted > 0) {
+            DB::transaction(function () use ($tenantId, $memberships, $ban): void {
+                TenantUser::query()
+                    ->where('tenant_id', $tenantId)
+                    ->whereIn('id', $memberships->pluck('id'))
+                    ->update(['deletion_banned' => $ban]);
+
+                TenantUser::query()
+                    ->where('tenant_id', $tenantId)
+                    ->whereIn('id', $memberships->pluck('id'))
+                    ->delete();
+
+                if (! $ban) {
+                    $users = User::withTrashed()->whereIn('id', $memberships->pluck('user_id')->unique())->get();
+                    foreach ($users as $user) {
+                        app(GoogleAccountUnlinker::class)->unlinkIfOrphaned($user);
+                    }
+                }
+            });
+        }
 
         return response()->json([
             'message' => "تم حذف {$deleted} طالب بنجاح.",

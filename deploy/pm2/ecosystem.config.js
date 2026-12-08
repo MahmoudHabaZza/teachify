@@ -83,7 +83,7 @@ module.exports = {
       script: "artisan",
       interpreter: "php",
       args:
-        "queue:work --queue=bunny,bunny-high --sleep=3 --tries=3 --timeout=120 --max-time=3600 --max-jobs=1000",
+        "queue:work --queue=bunny,bunny-high --sleep=3 --tries=3 --timeout=7200 --max-time=14400 --max-jobs=1000",
       cwd: "./apps/api",
       instances: 1,
       exec_mode: "fork",

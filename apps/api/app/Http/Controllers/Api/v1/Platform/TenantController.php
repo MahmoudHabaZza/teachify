@@ -217,7 +217,7 @@ class TenantController extends Controller
         $tenant->update($validated);
 
         if ($isDisablingInstructors) {
-            $instructorFeatures->disable($tenant, $instructorDisableMode);
+            $instructorFeatures->disable($tenant, $instructorDisableMode, $featureFlags ?? []);
         } elseif ($featureFlags !== null) {
             $tenant->feature_flags = array_merge($tenant->feature_flags ?? [], $featureFlags);
             $tenant->save();

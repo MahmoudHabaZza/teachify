@@ -18,7 +18,10 @@ class AnalyticsPolicy
 
     public function viewTenantAnalytics(TenantUser $viewer, Tenant $tenant): bool
     {
-        return $this->isTenantOperator($viewer, $tenant);
+        return $viewer->tenant_id === $tenant->id
+            && $viewer->status === 'active'
+            && ($this->isTenantOperator($viewer, $tenant)
+                || $this->authorization->hasPermission($viewer->user, $tenant, 'analytics.view'));
     }
 
     public function viewCourseAnalytics(TenantUser $viewer, Tenant $tenant, Course $course): bool
@@ -27,7 +30,8 @@ class AnalyticsPolicy
             return false;
         }
 
-        if ($this->isTenantOperator($viewer, $tenant)) {
+        if ($this->isTenantOperator($viewer, $tenant)
+            || $this->authorization->hasPermission($viewer->user, $tenant, 'analytics.view')) {
             return true;
         }
 
@@ -43,6 +47,7 @@ class AnalyticsPolicy
         }
 
         return $this->isTenantOperator($viewer, $tenant)
+            || $this->authorization->hasPermission($viewer->user, $tenant, 'analytics.view')
             || (
                 $viewer->id === $learner->id
                 && $this->authorization->hasRole($viewer->user, $tenant, 'student')

@@ -28,6 +28,7 @@ import { useActiveTenant } from "@/hooks/useActiveTenant";
 import { formatNumber } from "@/lib/format";
 import type { ServiceRecord } from "./types";
 import { PRIMARY, SECONDARY, initials, tint, whatsappLink } from "./ui";
+import { servicesKeys } from "./keys";
 import { ServicesShowcase3D } from "./ServicesShowcase3D";
 
 type Service = ServiceRecord;
@@ -585,7 +586,7 @@ export function ServicesPage() {
     error: queryError,
     refetch,
   } = useQuery<Service[]>({
-    queryKey: ["public-services"],
+    queryKey: servicesKeys.public,
     queryFn: async () => {
       const { data } = await api.get<{ services?: Service[] }>("/public/services");
       return data.services ?? [];

@@ -22,6 +22,9 @@ import { PurchaseCourseModal } from "./PurchaseCourseModal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useCurrentUser } from "@/hooks/useAuthStatus";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
+import { AppDialog, AppDialogContent, AppDialogDescription, AppDialogFooter, AppDialogHeader, AppDialogTitle } from "@/components/ui/AppDialog";
+import { useAuthStore } from "@/stores/auth.store";
+import { useTenantStore } from "@/stores/tenant.store";
 import { isFileLesson } from "../utils";
 import type { PublicCourse, PublicCourseLesson } from "../types";
 
@@ -30,6 +33,10 @@ const PublicLoginCard = dynamic(
     import("@/features/auth/components/PublicLoginCard").then(
       (m) => m.PublicLoginCard,
     ),
+  { ssr: false },
+);
+const PublicRegisterCard = dynamic(
+  () => import("@/features/auth/components/PublicRegisterCard").then((m) => m.PublicRegisterCard),
   { ssr: false },
 );
 
@@ -65,9 +72,15 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
   const router = useRouter();
   const { isAuthenticated } = useCurrentUser();
   const { tenant } = useActiveTenant();
+  const setAuthTokens = useAuthStore((state) => state.setTokens);
+  const setAuthUser = useAuthStore((state) => state.setUser);
+  const setTenantContext = useTenantStore((state) => state.setTenantContext);
   const [lockedModalOpen, setLockedModalOpen] = useState(false);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
+  const [authPromptOpen, setAuthPromptOpen] = useState(false);
+  const [enrollAfterLogin, setEnrollAfterLogin] = useState(false);
   const [activeLesson, setActiveLesson] = useState<PublicCourseLesson | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
 
@@ -81,11 +94,11 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
 
   const handleEnroll = useCallback(() => {
     if (isEnrolled) {
-      router.push("/student/dashboard");
       return;
     }
     if (!isAuthenticated) {
-      setLoginOpen(true);
+      setEnrollAfterLogin(true);
+      setAuthPromptOpen(true);
       return;
     }
     if (
@@ -105,16 +118,11 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
 
   const handleLoginSuccess = useCallback(() => {
     setLoginOpen(false);
-    if (
-      course?.pricingType !== "free"
-      && tenant?.feature_flags?.has_wallet === false
-      && tenant.feature_flags.has_regional_pricing === true
-    ) {
-      router.push(`/courses/${slug}/checkout`);
-      return;
+    if (enrollAfterLogin) {
+      setEnrollAfterLogin(false);
+      setPurchaseModalOpen(true);
     }
-    setPurchaseModalOpen(true);
-  }, [course?.pricingType, router, slug, tenant]);
+  }, [enrollAfterLogin]);
 
   const handleLockedClick = useCallback(() => {
     if (!isEnrolled) {
@@ -262,13 +270,58 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
         open={purchaseModalOpen}
         onClose={() => setPurchaseModalOpen(false)}
         course={course}
+        onAuthRequired={() => setAuthPromptOpen(true)}
       />
 
       <PublicLoginCard
         open={loginOpen}
         onClose={() => setLoginOpen(false)}
         onSuccess={handleLoginSuccess}
+        notice="الرجاء تسجيل الدخول أو إنشاء حساب أولاً للمتابعة"
       />
+      <PublicRegisterCard
+        open={registerOpen}
+        onClose={() => setRegisterOpen(false)}
+        onSuccess={(response) => {
+          setAuthTokens(response.access_token, response.refresh_token);
+          setTenantContext({
+            tenant: { ...response.tenant, feature_flags: response.feature_flags ?? null } as any,
+            membership: response.membership as any,
+            roles: response.roles as any,
+            permissions: response.permissions as any,
+            abilities: response.abilities as any,
+            navigation: response.navigation as any,
+          });
+          setAuthUser(response.user as any);
+          try {
+            localStorage.setItem("public-register-state", JSON.stringify({
+              name: response.user.name,
+              token: response.access_token,
+              refreshToken: response.refresh_token,
+              avatar: response.user.avatar ?? null,
+            }));
+            window.dispatchEvent(new Event("public-auth-updated"));
+          } catch {
+            // Keep the authenticated session and dashboard redirect if storage is unavailable.
+          }
+          setRegisterOpen(false);
+          handleLoginSuccess();
+        }}
+      />
+      <AppDialog open={authPromptOpen} onOpenChange={setAuthPromptOpen}>
+        <AppDialogContent className="max-w-md rounded-2xl">
+          <AppDialogHeader className="text-center">
+            <AppDialogTitle className="text-xl">سجّل دخولك للمتابعة</AppDialogTitle>
+            <AppDialogDescription className="text-base leading-7">
+              يُرجى تسجيل الدخول أو إنشاء حساب أولاً حتى تتمكن من الاشتراك في هذه الدورة.
+            </AppDialogDescription>
+          </AppDialogHeader>
+          <AppDialogFooter className="flex-col-reverse gap-2 sm:flex-col sm:gap-2">
+            <button type="button" className="w-full rounded-xl bg-[var(--brand-primary)] px-5 py-3 font-semibold text-white" onClick={() => { setAuthPromptOpen(false); setLoginOpen(true); }}>تسجيل الدخول</button>
+            <button type="button" className="w-full rounded-xl border border-border px-5 py-3 font-semibold" onClick={() => { setAuthPromptOpen(false); setRegisterOpen(true); }}>إنشاء حساب جديد</button>
+          </AppDialogFooter>
+        </AppDialogContent>
+      </AppDialog>
     </div>
   );
 }

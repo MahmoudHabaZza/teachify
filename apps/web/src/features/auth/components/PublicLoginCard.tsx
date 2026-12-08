@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 interface PublicLoginCardProps {
   open: boolean;
   onClose: () => void;
+  notice?: string;
   onSuccess: (response: {
     name: string;
     avatar?: string | null;
@@ -42,7 +43,7 @@ function isPhone(value: string) {
   return /^[\d+\s()-]{7,20}$/.test(value.trim());
 }
 
-export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardProps) {
+export function PublicLoginCard({ open, onClose, notice, onSuccess }: PublicLoginCardProps) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -117,7 +118,7 @@ export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardPro
     validateAndUpdate(field, value);
   };
 
-  const completeLogin = useCallback(async (loginResult: LoginResponse) => {
+  const completeLogin = useCallback(async (loginResult: LoginResponse, redirectImmediately = false) => {
     setAuthTokens(loginResult.access_token, loginResult.refresh_token);
     setAuthUser(loginResult.user);
 
@@ -139,21 +140,31 @@ export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardPro
       permissions: context.permissions, abilities: context.abilities, navigation: context.navigation,
     });
 
-    localStorage.setItem("public-register-state", JSON.stringify({
+    try {
+      localStorage.setItem("public-register-state", JSON.stringify({
+        name: loginResult.user.name,
+        token: loginResult.access_token,
+        refreshToken: loginResult.refresh_token,
+        avatar: loginResult.user.avatar ?? null,
+      }));
+      window.dispatchEvent(new Event("public-auth-updated"));
+    } catch {
+      // Authentication and navigation must still complete if browser storage is unavailable.
+    }
+
+    const response = {
       name: loginResult.user.name,
+      avatar: loginResult.user.avatar ?? null,
       token: loginResult.access_token,
       refreshToken: loginResult.refresh_token,
-      avatar: loginResult.user.avatar ?? null,
-    }));
-    window.dispatchEvent(new Event("public-auth-updated"));
+    };
+    if (redirectImmediately) {
+      onSuccess(response);
+      return;
+    }
 
     setDone(true);
-    setTimeout(() => onSuccess({
-      name: loginResult.user.name,
-      avatar: loginResult.user.avatar ?? null,
-      token: loginResult.access_token,
-      refreshToken: loginResult.refresh_token,
-    }), 900);
+    setTimeout(() => onSuccess(response), 900);
   }, [onSuccess, setAuthTokens, setAuthUser, setTenantContext]);
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
@@ -177,7 +188,7 @@ export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardPro
       const loginResult = await authService.login(payload as any);
       await completeLogin(loginResult);
     } catch (err: unknown) {
-      const apiErr = err as { status?: number; message?: string; fieldErrors?: Record<string, string[]> };
+      const apiErr = err as { status?: number; message?: string; fieldErrors?: Record<string, string[]>; requestId?: string };
       const status = apiErr?.status ?? 0;
       if (apiErr?.fieldErrors) {
         const flat: FormErrors = {};
@@ -188,7 +199,8 @@ export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardPro
         }
         setErrors((p) => ({ ...p, ...flat }));
       }
-      setApiError(apiErr?.message || ERROR_MESSAGES[status] || "حدث خطأ غير متوقع. حاول مرة أخرى.");
+      const message = apiErr?.message || ERROR_MESSAGES[status] || "حدث خطأ غير متوقع. حاول مرة أخرى.";
+      setApiError(apiErr?.requestId ? `${message} (Request reference: ${apiErr.requestId})` : message);
     } finally {
       setIsPending(false);
     }
@@ -215,14 +227,15 @@ export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardPro
         return;
       }
       if (isFullAuthResponse(data)) {
-        await completeLogin(data as unknown as LoginResponse);
+        await completeLogin(data as unknown as LoginResponse, true);
         return;
       }
       setGoogleError("تعذر إكمال تسجيل الدخول عبر Google.");
     } catch (err: unknown) {
-      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]> };
+      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]>; requestId?: string };
       const fieldMsg = apiErr?.fieldErrors?.phone?.[0] || apiErr?.fieldErrors?.google?.[0];
-      setGoogleError(fieldMsg || apiErr?.message || "تعذر تسجيل الدخول عبر Google.");
+      const message = fieldMsg || apiErr?.message || "تعذر تسجيل الدخول عبر Google.";
+      setGoogleError(apiErr?.requestId ? `${message} (Request reference: ${apiErr.requestId})` : message);
     } finally {
       setGoogleBusy(false);
     }
@@ -242,11 +255,12 @@ export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardPro
         phone,
         email_notifications_enabled: googleEmailNotifications,
       });
-      await completeLogin(data as unknown as LoginResponse);
+      await completeLogin(data as unknown as LoginResponse, true);
     } catch (err: unknown) {
-      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]> };
+      const apiErr = err as { message?: string; fieldErrors?: Record<string, string[]>; requestId?: string };
       const fieldMsg = apiErr?.fieldErrors?.phone?.[0] || apiErr?.fieldErrors?.completion_token?.[0];
-      setGoogleError(fieldMsg || apiErr?.message || "تعذر إكمال التسجيل عبر Google.");
+      const message = fieldMsg || apiErr?.message || "تعذر إكمال التسجيل عبر Google.";
+      setGoogleError(apiErr?.requestId ? `${message} (Request reference: ${apiErr.requestId})` : message);
     } finally {
       setGoogleBusy(false);
     }
@@ -281,6 +295,7 @@ export function PublicLoginCard({ open, onClose, onSuccess }: PublicLoginCardPro
                     </div>
                     <h2 className="text-base font-bold text-foreground">تسجيل الدخول</h2>
                     <p className="mt-1 text-xs text-muted-foreground/60">سجّل الدخول بالبريد الإلكتروني أو رقم الهاتف</p>
+                    {notice && <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">{notice}</p>}
                   </div>
 
                   {googleEnabled && (

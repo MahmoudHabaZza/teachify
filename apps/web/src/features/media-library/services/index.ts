@@ -480,6 +480,7 @@ export const mediaLibraryService = {
     nextChunk: number | null;
     totalChunks: number;
     completed: boolean;
+    expiresAt: string | null;
   }> {
     const { data } = await api.get(`/media-library/upload/resumable/${sessionId}/resume`);
     const d = data.data ?? {};
@@ -490,6 +491,7 @@ export const mediaLibraryService = {
       nextChunk: d.next_chunk ?? null,
       totalChunks: d.total_chunks ?? 0,
       completed: Boolean(d.completed),
+      expiresAt: d.expires_at ?? null,
     };
   },
 

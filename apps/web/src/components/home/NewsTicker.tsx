@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { Megaphone, ArrowLeft, ChevronUp, ChevronDown } from "lucide-react";
+import { Megaphone, ArrowLeft, ChevronUp, ChevronDown, Mail, Phone, MapPin } from "lucide-react";
 import { usePlatformBranding } from "@/hooks/usePlatformBranding";
 import { useBrandColors } from "@/hooks/useBrandColors";
 import { usePublicNews } from "@/features/homepage/news/hooks";
 import { resolveTicker, contrastText, darkenHex } from "@/features/homepage/news/utils";
+import { DEFAULT_TICKER, TOPBAR_SOCIAL_PLATFORMS } from "@/features/homepage/news/types";
 import type { NewsItem } from "@/features/homepage/news/types";
 import { cn } from "@/lib/cn";
+import { NewsTickerLoading } from "@/components/home/NewsTickerLoading";
 
 function NewsChip({
   item,
@@ -49,9 +51,11 @@ function NewsChip({
 export function NewsTicker({
   className,
   collapsible = true,
+  configOverride,
 }: {
   className?: string;
   collapsible?: boolean;
+  configOverride?: Partial<import("@/features/homepage/news/types").TickerConfig>;
 }) {
   const platformBranding = usePlatformBranding();
   const { data, isLoading } = usePublicNews();
@@ -73,7 +77,20 @@ export function NewsTicker({
         accent_color: platformBranding.accentColor,
       }
     : null;
-  const resolved = resolveTicker(data?.ticker, branding);
+  const resolved = resolveTicker({
+    ...data?.ticker,
+    ...configOverride,
+    topbar: {
+      ...DEFAULT_TICKER.topbar,
+      ...data?.ticker?.topbar,
+      ...configOverride?.topbar,
+      socials: {
+        ...DEFAULT_TICKER.topbar.socials,
+        ...data?.ticker?.topbar?.socials,
+        ...configOverride?.topbar?.socials,
+      },
+    },
+  }, branding);
   const { config } = resolved;
   const items = useMemo(() => data?.items ?? [], [data]);
 
@@ -191,8 +208,52 @@ export function NewsTicker({
     return () => observer.disconnect();
   }, [mounted]);
 
-  if (isLoading || !enabled) {
+  if (isLoading) {
+    return <NewsTickerLoading />;
+  }
+
+  if (!enabled) {
     return null;
+  }
+
+  if (config.layout === "topbar") {
+    const topbar = config.topbar;
+    if (!topbar?.enabled) return null;
+    const topBg = primary;
+    const topText = contrastText(topBg);
+    const contact = [
+      topbar.phone && { href: `tel:${topbar.phone}`, label: topbar.phone, Icon: Phone },
+      topbar.email && { href: `mailto:${topbar.email}`, label: topbar.email, Icon: Mail },
+      topbar.address && { href: undefined, label: topbar.address, Icon: MapPin },
+    ].filter((item): item is { href: string | undefined; label: string; Icon: typeof Phone } => Boolean(item));
+    const socialLinks = TOPBAR_SOCIAL_PLATFORMS
+      .map((platform) => ({ ...platform, href: topbar.socials?.[platform.key]?.trim() ?? "" }))
+      .filter((platform) => platform.href.startsWith("https://") || platform.href.startsWith("http://"));
+    return (
+      <div className={cn("w-full border-b border-black/5", className)} style={{ backgroundColor: topBg, color: topText }}>
+        <div className="mx-auto flex min-h-10 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-1 px-4 py-2 text-xs sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            {contact.map(({ href, label, Icon }) => {
+              const content = <><Icon className="h-3.5 w-3.5 shrink-0" /><span>{label}</span></>;
+              return href ? <a key={label} href={href} className="inline-flex items-center gap-1.5 opacity-90 transition-opacity hover:opacity-100">{content}</a> : <span key={label} className="inline-flex items-center gap-1.5 opacity-90">{content}</span>;
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {topbar.message && <span className="font-medium">{topbar.message}</span>}
+            {socialLinks.length > 0 && (
+              <nav className="flex items-center gap-2" aria-label="Social media">
+                {socialLinks.map(({ key, label, mark, href }) => (
+                  <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-current/30 px-1 text-[11px] font-bold leading-none opacity-90 transition-opacity hover:opacity-100">
+                    {mark}
+                  </a>
+                ))}
+              </nav>
+            )}
+            {!contact.length && !topbar.message && !socialLinks.length && <span className="opacity-75">{config.label}</span>}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const isEmpty = items.length === 0;

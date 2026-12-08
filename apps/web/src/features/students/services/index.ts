@@ -1,4 +1,5 @@
 import { api } from "@/services/api";
+import { instructorApi } from "@/features/instructors/api";
 import type {
   Student,
   StudentDetail,
@@ -81,12 +82,30 @@ function buildListParams(params?: StudentFilterParams): Record<string, string> {
 }
 
 export const studentsService = {
-  async list(params?: StudentFilterParams): Promise<{
+  async list(params?: StudentFilterParams, instructorToken?: string | null): Promise<{
     data: Student[];
     total: number;
     currentPage: number;
     lastPage: number;
   }> {
+    if (instructorToken) {
+      const query = buildListParams(params);
+      const response = await instructorApi.listStudentsAdminView(instructorToken, {
+        search: query.search,
+        status: query.status,
+        sort: query.sort,
+        sort_dir: query.sort_dir,
+        page: query.page ? Number(query.page) : undefined,
+        per_page: query.per_page ? Number(query.per_page) : undefined,
+      });
+      return {
+        data: response.data.map(formatStudent),
+        total: response.total ?? 0,
+        currentPage: response.current_page ?? 1,
+        lastPage: response.last_page ?? 1,
+      };
+    }
+
     const { data } = await api.get("/students", { params: buildListParams(params) });
     return {
       data: (data.data ?? []).map(formatStudent),
@@ -96,7 +115,19 @@ export const studentsService = {
     };
   },
 
-  async getMetrics(): Promise<StudentMetrics> {
+  async getMetrics(instructorToken?: string | null): Promise<StudentMetrics> {
+    if (instructorToken) {
+      const { data } = await instructorApi.studentMetrics(instructorToken);
+      return {
+        totalStudents: data.totalStudents ?? 0,
+        activeStudents: data.activeStudents ?? 0,
+        enrolledStudents: data.enrolledStudents ?? 0,
+        newThisMonth: data.newThisMonth ?? 0,
+        averageProgress: data.averageProgress ?? 0,
+        completionRate: data.completionRate ?? 0,
+      };
+    }
+
     const { data } = await api.get("/students/metrics");
     const m = data.data ?? data;
     return {
@@ -159,12 +190,12 @@ export const studentsService = {
     return data.invitation;
   },
 
-  async delete(id: string): Promise<void> {
-    await api.delete(`/students/${id}`);
+  async delete(id: string, ban = false): Promise<void> {
+    await api.delete(`/students/${id}`, { data: { ban } });
   },
 
-  async bulkDelete(ids: string[]): Promise<void> {
-    await api.post("/students/bulk-destroy", { ids: ids.map(Number) });
+  async bulkDelete(ids: string[], ban = false): Promise<void> {
+    await api.post("/students/bulk-destroy", { ids: ids.map(Number), ban });
   },
 
   async activate(id: string): Promise<Student> {

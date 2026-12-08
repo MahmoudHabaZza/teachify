@@ -20,6 +20,7 @@ import { CourseImageUploader } from "./CourseImageUploader";
 import { useCourseTags } from "../hooks/useCourseTags";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
 import { instructorApi, instructorApiErrorMessage } from "@/features/instructors/api";
+import { useEducationalStagesList } from "@/features/homepage/educational-stages/hooks";
 import { mediaLibraryService } from "@/features/media-library/services";
 import { compressCourseImage } from "../utils/compress-course-image";
 
@@ -52,6 +53,7 @@ const EMPTY_FORM: CreateCoursePayload = {
   thumbnailPath: null,
   visibility: "private",
   difficulty: "beginner",
+  educationalStageId: null,
   language: "ar",
   pricingType: "free",
   price: 0,
@@ -155,6 +157,8 @@ function CourseFormPanel({
 }: CourseFormPanelProps) {
   const { data: tags = [] } = useCourseTags(instructorToken);
   const { tenant } = useActiveTenant();
+  const { data: stagesData } = useEducationalStagesList(undefined, instructorToken);
+  const stages = stagesData?.data ?? [];
   const regionalPricingEnabled = tenant?.feature_flags?.has_regional_pricing === true;
   const [formData, setFormData] = useState<CreateCoursePayload>(EMPTY_FORM);
   const [countryToAdd, setCountryToAdd] = useState("");
@@ -479,7 +483,26 @@ function CourseFormPanel({
                 </AppSelect>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="form-language">اللغة</Label>
+                <Label htmlFor="form-educational-stage">المرحلة التعليمية</Label>
+    <AppSelect
+      value={formData.educationalStageId ? String(formData.educationalStageId) : ""}
+      onValueChange={(val) => updateField("educationalStageId", val ? Number(val) : null)}
+    >
+      <AppSelectTrigger id="form-educational-stage" className="h-9">
+        <AppSelectValue placeholder="اختر المرحلة (اختياري)" />
+      </AppSelectTrigger>
+      <AppSelectContent>
+        <AppSelectItem value="">بدون مرحلة</AppSelectItem>
+        {stages.map((stage: any) => (
+          <AppSelectItem key={stage.id} value={String(stage.id)}>
+            {stage.name}
+          </AppSelectItem>
+        ))}
+      </AppSelectContent>
+    </AppSelect>
+  </div>
+  <div className="space-y-2">
+    <Label htmlFor="form-language">اللغة</Label>
                 <AppSelect
                   value={formData.language}
                   onValueChange={(val) => updateField("language", val)}

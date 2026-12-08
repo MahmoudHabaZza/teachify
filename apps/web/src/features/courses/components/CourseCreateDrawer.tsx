@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { COURSE_NON_FILTER_VISIBILITY_OPTIONS, COURSE_NON_FILTER_DIFFICULTY_OPTIONS, COURSE_NON_FILTER_PRICING_OPTIONS, LANGUAGE_OPTIONS } from "../constants";
 import type { CreateCoursePayload, CourseVisibility, CourseDifficulty, PricingType } from "../types";
+import { useEducationalStagesList } from "@/features/homepage/educational-stages/hooks";
 
 interface CourseCreateDrawerProps {
   open: boolean;
@@ -43,6 +44,7 @@ function CourseCreateDrawer({
     fullDescription: "",
     visibility: "private",
     difficulty: "beginner",
+    educationalStageId: null,
     language: "ar",
     pricingType: "free",
     price: 0,
@@ -57,6 +59,8 @@ function CourseCreateDrawer({
   const updateField = useCallback(<K extends keyof CreateCoursePayload>(key: K, value: CreateCoursePayload[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
   }, []);
+  const { data: stagesData } = useEducationalStagesList();
+  const stages = stagesData?.data ?? [];
 
   const handleClose = useCallback(() => {
     onOpenChange(false);
@@ -186,7 +190,26 @@ function CourseCreateDrawer({
                   </AppSelect>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-language">اللغة</Label>
+                  <Label htmlFor="create-educational-stage">المرحلة التعليمية</Label>
+    <AppSelect
+      value={formData.educationalStageId ? String(formData.educationalStageId) : ""}
+      onValueChange={(val) => updateField("educationalStageId", val ? Number(val) : null)}
+    >
+      <AppSelectTrigger id="create-educational-stage" className="h-9">
+        <AppSelectValue placeholder="اختر المرحلة (اختياري)" />
+      </AppSelectTrigger>
+      <AppSelectContent>
+        <AppSelectItem value="">بدون مرحلة</AppSelectItem>
+        {stages.map((stage: any) => (
+          <AppSelectItem key={stage.id} value={String(stage.id)}>
+            {stage.name}
+          </AppSelectItem>
+        ))}
+      </AppSelectContent>
+    </AppSelect>
+  </div>
+  <div className="space-y-2">
+    <Label htmlFor="create-language">اللغة</Label>
                   <AppSelect
                     value={formData.language}
                     onValueChange={(val) => updateField("language", val)}

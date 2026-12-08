@@ -19,7 +19,7 @@ class DefaultRolePermissions
      */
     public static function catalog(): array
     {
-        return [
+        $catalog = [
             'tenant_owner' => [
                 'tenant.manage',
                 'education_features.manage',
@@ -109,6 +109,7 @@ class DefaultRolePermissions
                 'media.manage',
                 'recharge-codes.manage',
                 'payment-gateway.manage',
+                'payments.view',
                 'seo.view',
                 'seo.create',
                 'seo.update',
@@ -204,6 +205,7 @@ class DefaultRolePermissions
                 'media.manage',
                 'recharge-codes.manage',
                 'payment-gateway.manage',
+                'payments.view',
                 'seo.view',
                 'seo.create',
                 'seo.update',
@@ -258,6 +260,16 @@ class DefaultRolePermissions
                 'media.view',
             ],
         ];
+
+        $managedContent = [
+            'blog.view', 'blog.create', 'blog.update', 'blog.delete',
+            'services.view', 'services.create', 'services.update', 'services.delete',
+            'activity-log.view', 'audit-log.view',
+        ];
+        array_push($catalog['tenant_owner'], ...$managedContent);
+        array_push($catalog['admin'], ...$managedContent);
+
+        return $catalog;
     }
 
     /**
@@ -267,9 +279,45 @@ class DefaultRolePermissions
     {
         return collect(self::catalog())
             ->flatten()
+            ->merge(self::extendedPermissionSlugs())
             ->unique()
             ->values()
             ->all();
+    }
+
+    /** Seed the fine-grained permissions for modules surfaced in the tenant dashboard. */
+    public static function ensurePermissionRecords(?Tenant $tenant = null): void
+    {
+        $permissions = collect(self::allPermissionSlugs())->mapWithKeys(function (string $slug): array {
+            $permission = Permission::updateOrCreate(
+                ['slug' => $slug],
+                ['name' => Str::headline(str_replace('.', ' ', $slug)), 'description' => null],
+            );
+
+            return [$slug => $permission];
+        });
+
+        $tenant ??= currentTenant();
+        foreach (['tenant_owner', 'admin'] as $roleSlug) {
+            $role = Role::query()->where('tenant_id', $tenant->id)->where('slug', $roleSlug)->first();
+            if ($role) {
+                $role->permissions()->syncWithoutDetaching(
+                    $permissions->only(['blog.view', 'blog.create', 'blog.update', 'blog.delete', 'services.view', 'services.create', 'services.update', 'services.delete', 'activity-log.view', 'audit-log.view'])->pluck('id')->all(),
+                );
+            }
+        }
+
+        app(PermissionService::class)->clearAllUserCaches($tenant->id);
+    }
+
+    /** @return list<string> */
+    private static function extendedPermissionSlugs(): array
+    {
+        return [
+            'blog.view', 'blog.create', 'blog.update', 'blog.delete',
+            'services.view', 'services.create', 'services.update', 'services.delete',
+            'activity-log.view', 'audit-log.view',
+        ];
     }
 
     /**

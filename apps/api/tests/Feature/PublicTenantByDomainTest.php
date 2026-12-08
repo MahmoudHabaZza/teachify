@@ -95,6 +95,26 @@ class PublicTenantByDomainTest extends TestCase
             ->assertJsonPath('student_fields.nationality', true);
     }
 
+    public function test_by_domain_exposes_services_feature_flag(): void
+    {
+        $tenant = Tenant::factory()->create([
+            'status' => 'active',
+            'feature_flags' => ['has_services' => true],
+        ]);
+
+        TenantDomain::create([
+            'tenant_id' => $tenant->id,
+            'domain' => 'services.academy.test',
+            'type' => 'custom',
+            'status' => 'active',
+            'is_primary' => true,
+        ]);
+
+        $this->getJson('/api/v1/tenant/by-domain?domain=services.academy.test')
+            ->assertOk()
+            ->assertJsonPath('feature_flags.has_services', true);
+    }
+
     public function test_by_domain_returns_null_seo_when_no_settings_exist(): void
     {
         $tenant = Tenant::factory()->create(['status' => 'active']);

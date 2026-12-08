@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { safeBrowserStorage } from "@/lib/safe-storage";
 import type {
   PlatformAdminProfile,
   PlatformUser,
@@ -52,7 +53,7 @@ export const usePlatformAuthStore = create<PlatformAuthState>()(
     }),
     {
       name: "platform-auth",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeBrowserStorage),
       // Keep the last verified profile so transient API/network errors during
       // session bootstrap do not make the route guard discard a valid token.
       partialize: (state) => ({

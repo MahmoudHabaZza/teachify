@@ -95,6 +95,9 @@ class TenantUserController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
+        $membership = $this->service->get($id);
+        abort_if($membership->tenant_id !== currentTenant()->id, 404);
+        Gate::authorize('delete', $membership);
         $this->service->delete($id);
 
         return response()->json(['message' => 'User deleted successfully.']);

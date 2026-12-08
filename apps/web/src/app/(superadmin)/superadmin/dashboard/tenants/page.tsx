@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
+import { toast } from "sonner";
 import { Plus, RefreshCw, Download, Upload, MoreHorizontal, Trash2, RotateCcw } from "lucide-react";
 import SuperAdminGuard from "@/components/auth/SuperAdminGuard";
 import {
@@ -116,7 +117,10 @@ function TenantsPage() {
       if (selectedTenantId) {
         updateTenant.mutate(
           { id: selectedTenantId, data },
-          { onSuccess: () => setDrawerOpen(false) },
+          {
+            onSuccess: () => setDrawerOpen(false),
+            onError: (error) => toast.error(error.message || "تعذر حفظ تعديلات المؤسسة."),
+          },
         );
       }
     },

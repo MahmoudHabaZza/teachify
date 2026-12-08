@@ -49,6 +49,7 @@ class CourseResource extends JsonResource
             'deliveryMode' => $this->delivery_mode ?? 'recorded_only',
             'visibility' => $this->visibility,
             'difficulty' => $this->difficulty,
+            'educationalStageId' => $this->educational_stage_id,
             'language' => $this->language,
             'duration' => $this->duration,
             'pricingType' => $this->pricing_type,

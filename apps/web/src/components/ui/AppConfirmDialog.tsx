@@ -17,6 +17,8 @@ export interface ConfirmDialogProps {
   title: string;
   description?: string;
   confirmLabel?: string;
+  secondaryConfirmLabel?: string;
+  onSecondaryConfirm?: () => void;
   cancelLabel?: string;
   destructive?: boolean;
   loading?: boolean;
@@ -32,6 +34,8 @@ function AppConfirmDialog({
   title,
   description,
   confirmLabel = "تأكيد",
+  secondaryConfirmLabel,
+  onSecondaryConfirm,
   cancelLabel = "إلغاء",
   destructive = false,
   loading = false,
@@ -61,6 +65,11 @@ function AppConfirmDialog({
           >
             {confirmLabel}
           </AppButton>
+          {secondaryConfirmLabel && onSecondaryConfirm && (
+            <AppButton variant="destructive" loading={loading} onClick={onSecondaryConfirm}>
+              {secondaryConfirmLabel}
+            </AppButton>
+          )}
         </AppDialogFooter>
       </AppDialogContent>
     </AppDialog>

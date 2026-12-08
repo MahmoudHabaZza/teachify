@@ -45,6 +45,8 @@ import { routes } from "@/constants/routes";
 import { cn } from "@/lib/cn";
 import { useCan } from "@/hooks/useCan";
 import { useTenantContext } from "@/providers/TenantProvider";
+import { isInstructorWorkspacePath } from "@/lib/workspace-mode";
+import { InstructorSidebarNavigation } from "@/features/instructors/InstructorSidebarNavigation";
 
 const COLLAPSED_WIDTH = 68;
 const MIN_WIDTH = 220;
@@ -85,6 +87,7 @@ function LegalPageItems({
 export function WorkspaceLeftSidebar() {
   const router = useRouter();
   const pathname = usePathname();
+  const instructorMode = isInstructorWorkspacePath(pathname);
   const { activeTenant } = useTenantContext();
   const instructorsEnabled = activeTenant?.feature_flags?.has_instructors === true;
   const blogEnabled = activeTenant?.feature_flags?.has_blog === true;
@@ -218,16 +221,26 @@ export function WorkspaceLeftSidebar() {
 
           {/* Scrollable nav area */}
           <div className="flex-1 overflow-y-auto studio-scrollbar py-2">
-            {/* Workspace Switcher */}
-            <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "التبديل"} collapsed={leftSidebarCollapsed}>
-              <StudioSidebarItem
-                icon={<Layout className="h-4 w-4" />}
-                label="مساحة العمل"
-                collapsed={leftSidebarCollapsed}
-                onClick={() => handleNavigate(routes.tenantDashboard)}
-              />
-            </StudioSidebarSection>
+            {/* Workspace Switcher — tenant admin only */}
+            {!instructorMode && (
+              <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "التبديل"} collapsed={leftSidebarCollapsed}>
+                <StudioSidebarItem
+                  icon={<Layout className="h-4 w-4" />}
+                  label="مساحة العمل"
+                  collapsed={leftSidebarCollapsed}
+                  onClick={() => handleNavigate(routes.tenantDashboard)}
+                />
+              </StudioSidebarSection>
+            )}
 
+            {instructorMode ? (
+              <InstructorSidebarNavigation
+                collapsed={leftSidebarCollapsed}
+                pathname={pathname}
+                onNavigate={handleNavigate}
+              />
+            ) : (
+              <>
             {/* Navigation */}
             <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "التنقل"} collapsed={leftSidebarCollapsed}>
               <StudioSidebarItem
@@ -511,6 +524,8 @@ export function WorkspaceLeftSidebar() {
                 onClick={() => handleNavigate(routes.teacherAbout)}
               />
             </StudioSidebarSection>
+              </>
+            )}
           </div>
         </div>
     </aside>

@@ -301,9 +301,10 @@ class TenantAuthController extends Controller
             ->unique('id')
             ->values();
 
-        // Only staff memberships (owner/admin/instructor) may enter the tenant
-        // control panel. Student accounts get no dashboard access.
-        $canAccessDashboard = $roles->contains(fn ($role) => in_array($role->slug, ['tenant_owner', 'admin', 'instructor']));
+        // Custom employee roles also enter the dashboard when they grant at
+        // least one real permission. Student and parent memberships stay out.
+        $canAccessDashboard = $permissions->isNotEmpty()
+            && $roles->contains(fn ($role) => ! in_array($role->slug, ['student', 'student_parent', 'parent'], true));
 
         $response = [
             'message' => 'Authenticated.',

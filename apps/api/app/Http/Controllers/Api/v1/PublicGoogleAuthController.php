@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
 use App\Services\Auth\GoogleAuthService;
+use App\Services\Auth\GoogleAccountUnlinker;
 use App\Services\AvatarGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,9 +21,10 @@ class PublicGoogleAuthController extends Controller
 {
     private const COMPLETION_TTL_MINUTES = 15;
 
-    public function __construct(private readonly GoogleAuthService $google)
-    {
-    }
+    public function __construct(
+        private readonly GoogleAuthService $google,
+        private readonly GoogleAccountUnlinker $googleAccountUnlinker,
+    ) {}
 
     public function authenticate(Request $request): JsonResponse
     {
@@ -37,6 +39,7 @@ class PublicGoogleAuthController extends Controller
         $phone = $this->normalizePhone($validated['phone'] ?? null);
 
         $user = $this->findLinkedUser($profile['sub'], $profile['email']);
+        $user = $this->forgetDeletedTenantMembership($tenant, $user);
 
         if ($user) {
             $membership = TenantUser::query()
@@ -44,27 +47,24 @@ class PublicGoogleAuthController extends Controller
                 ->where('user_id', $user->id)
                 ->first();
 
-            $effectivePhone = $phone ?: ($membership?->phone ?: $user->phone);
-
-            if (! $effectivePhone) {
-                return $this->needsPhoneResponse($tenant, $profile, $user, $membership);
-            }
-
             if ($phone) {
                 $this->assertPhoneAvailable($tenant, $phone, $user->id);
             }
 
             $user = $this->syncGoogleUser($user, $profile);
+            // Preserve any existing contact number, but do not block Google login when none is saved.
+            $effectivePhone = $phone ?: ($membership?->phone ?: $user->phone);
             $membership = $this->ensureMembership($tenant, $user, $effectivePhone, $profile);
 
             return $this->authenticatedResponse($tenant, $user, $membership, 'تم تسجيل الدخول بنجاح.');
         }
 
-        if (! $phone) {
-            return $this->needsPhoneResponse($tenant, $profile, null, null);
+        // Google's standard profile scopes do not guarantee a phone number,
+        // and tenant membership phone is nullable. Finish OAuth without
+        // treating the optional contact field as a sign-in requirement.
+        if ($phone) {
+            $this->assertPhoneAvailable($tenant, $phone, null);
         }
-
-        $this->assertPhoneAvailable($tenant, $phone, null);
         $this->assertEmailAvailable($profile['email'], null);
 
         $user = $this->createGoogleUser($profile);
@@ -110,6 +110,7 @@ class PublicGoogleAuthController extends Controller
 
         $existingUserId = isset($payload['user_id']) ? (int) $payload['user_id'] : null;
         $user = $existingUserId ? User::query()->find($existingUserId) : $this->findLinkedUser((string) $profile['sub'], (string) $profile['email']);
+        $user = $this->forgetDeletedTenantMembership($tenant, $user);
 
         $this->assertPhoneAvailable($tenant, $phone, $user?->id);
 
@@ -140,12 +141,38 @@ class PublicGoogleAuthController extends Controller
 
     private function findLinkedUser(string $googleId, string $email): ?User
     {
-        $byGoogleId = User::query()->where('google_id', $googleId)->first();
+        $byGoogleId = User::withTrashed()->where('google_id', $googleId)->first();
         if ($byGoogleId) {
             return $byGoogleId;
         }
 
-        return User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
+        return User::withTrashed()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
+    }
+
+    private function forgetDeletedTenantMembership(Tenant $tenant, ?User $user): ?User
+    {
+        $deletedMembership = $user
+            ? TenantUser::onlyTrashed()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->first()
+            : null;
+        if (! $user || ! $deletedMembership) {
+            return $user;
+        }
+
+        if ($deletedMembership->deletion_banned) {
+            throw ValidationException::withMessages([
+                'account' => ['تم حظر هذا الحساب من الأكاديمية. يرجى التواصل مع الإدارة.'],
+            ]);
+        }
+
+        if ($this->googleAccountUnlinker->unlinkIfOrphaned($user)) {
+            return null;
+        }
+
+        if ($user->trashed()) {
+            $user->restore();
+        }
+
+        return $user;
     }
 
     private function syncGoogleUser(User $user, array $profile): User
@@ -189,7 +216,7 @@ class PublicGoogleAuthController extends Controller
         ]);
     }
 
-    private function ensureMembership(Tenant $tenant, User $user, string $phone, array $profile, ?bool $emailNotificationsEnabled = null): TenantUser
+    private function ensureMembership(Tenant $tenant, User $user, ?string $phone, array $profile, ?bool $emailNotificationsEnabled = null): TenantUser
     {
         $membership = TenantUser::query()
             ->where('tenant_id', $tenant->id)
@@ -201,7 +228,7 @@ class PublicGoogleAuthController extends Controller
         }
 
         $updates = [];
-        if (empty($membership->phone)) {
+        if (empty($membership->phone) && $phone !== null) {
             $updates['phone'] = $phone;
         }
         if (empty($membership->avatar)) {
@@ -221,21 +248,51 @@ class PublicGoogleAuthController extends Controller
         return $membership->load('roles.permissions');
     }
 
-    private function createMembership(Tenant $tenant, User $user, string $phone, array $profile, ?bool $emailNotificationsEnabled = null): TenantUser
+    private function createMembership(Tenant $tenant, User $user, ?string $phone, array $profile, ?bool $emailNotificationsEnabled = null): TenantUser
     {
         $avatar = $user->avatar ?: AvatarGenerator::generate(null, $user->id);
 
-        $membership = TenantUser::create([
-            'tenant_id' => $tenant->id,
-            'user_id' => $user->id,
-            'status' => 'active',
-            'phone' => $phone,
-            'avatar' => $avatar,
-            'joined_at' => now(),
-        ]);
+        // Google may send overlapping authenticate/complete requests (for
+        // example, when a PWA retries while the first response is delayed).
+        // The unique tenant/user key is the source of truth, so create or load
+        // the membership atomically instead of racing a SELECT followed by INSERT.
+        $membership = TenantUser::withTrashed()->firstOrCreate(
+            ['tenant_id' => $tenant->id, 'user_id' => $user->id],
+            [
+                'status' => 'active',
+                'phone' => $phone,
+                'avatar' => $avatar,
+                'joined_at' => now(),
+            ],
+        );
+
+        if ($membership->trashed()) {
+            $membership->restore();
+            $membership->deletion_banned = false;
+            $membership->status = 'active';
+            $membership->phone = $membership->phone ?: $phone;
+            $membership->joined_at = now();
+            $membership->save();
+        }
+
+        if ($membership->wasRecentlyCreated === false) {
+            $updates = [];
+            if ($membership->status !== 'active') {
+                $updates['status'] = 'active';
+            }
+            if (empty($membership->phone) && $phone !== null) {
+                $updates['phone'] = $phone;
+            }
+            if (empty($membership->avatar)) {
+                $updates['avatar'] = $avatar;
+            }
+            if ($updates !== []) {
+                $membership->fill($updates)->save();
+            }
+        }
 
         if (empty($user->avatar)) {
-            $user->avatar = $avatar;
+            $user->avatar = $membership->avatar ?: $avatar;
             $user->save();
         }
 

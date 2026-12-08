@@ -5,17 +5,17 @@ import { studentsService } from "../services";
 import { STUDENTS_QUERY_KEY } from "../constants";
 import type { StudentFilterParams, CreateStudentPayload, InviteStudentPayload } from "../types";
 
-export function useStudents(params?: StudentFilterParams) {
+export function useStudents(params?: StudentFilterParams, instructorToken?: string | null) {
   return useQuery({
-    queryKey: [STUDENTS_QUERY_KEY, "list", params],
-    queryFn: () => studentsService.list(params),
+    queryKey: [STUDENTS_QUERY_KEY, "list", instructorToken ? "instructor" : "tenant", params],
+    queryFn: () => studentsService.list(params, instructorToken),
   });
 }
 
-export function useStudentMetrics() {
+export function useStudentMetrics(instructorToken?: string | null) {
   return useQuery({
-    queryKey: [STUDENTS_QUERY_KEY, "metrics"],
-    queryFn: () => studentsService.getMetrics(),
+    queryKey: [STUDENTS_QUERY_KEY, "metrics", instructorToken ? "instructor" : "tenant"],
+    queryFn: () => studentsService.getMetrics(instructorToken),
   });
 }
 
@@ -66,7 +66,7 @@ export function useInviteStudent() {
 export function useDeleteStudent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => studentsService.delete(id),
+    mutationFn: ({ id, ban }: { id: string; ban: boolean }) => studentsService.delete(id, ban),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [STUDENTS_QUERY_KEY] });
     },
@@ -76,7 +76,7 @@ export function useDeleteStudent() {
 export function useBulkDeleteStudents() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (ids: string[]) => studentsService.bulkDelete(ids),
+    mutationFn: ({ ids, ban }: { ids: string[]; ban: boolean }) => studentsService.bulkDelete(ids, ban),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [STUDENTS_QUERY_KEY] });
     },

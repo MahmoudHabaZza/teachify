@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { User, Phone, Youtube, Facebook, Gift, MessageCircle, Star, Compass, Layers3, MapPin } from "lucide-react";
+import { User, Phone, Youtube, Facebook, Gift, MessageCircle, Star, Compass, Layers3, MapPin, Globe2, PanelsTopLeft } from "lucide-react";
 import {
   AppPage,
   AppPageHeader,
@@ -31,7 +31,9 @@ import {
   HERO_BG_STYLE_OPTIONS,
   normalizeHeroSettings,
   type HeroSettings,
+  type NormalizedHeroSettings,
   type HeroBgStyle,
+  type HeroDesign,
 } from "@/features/homepage/hero/types";
 import { HeroSection } from "@/components/home/HeroSection";
 import { toAbsoluteAssetUrl } from "@/lib/url";
@@ -39,7 +41,7 @@ import { toAbsoluteAssetUrl } from "@/lib/url";
 export default function HomepageHeroPage() {
   const { data, isLoading } = useHeroSettings();
   const updateHero = useUpdateHeroSettings();
-  const [form, setForm] = useState<HeroSettings>(() => normalizeHeroSettings());
+  const [form, setForm] = useState<NormalizedHeroSettings>(() => normalizeHeroSettings());
 
   // The query resolves after mount; the editor form must adopt the saved copy once.
   useEffect(() => {
@@ -72,6 +74,58 @@ export default function HomepageHeroPage() {
             <AppLoadingState />
           ) : (
             <div className="space-y-6">
+              <AppCard>
+                <AppCardHeader>
+                  <AppCardTitle>تصميم البطاقة التعريفية</AppCardTitle>
+                  <AppCardDescription>
+                    اختر شكل قسم الترحيب. الاختيار خاص بهذه الأكاديمية ولا يغيّر تصميم بقية المنصات.
+                  </AppCardDescription>
+                </AppCardHeader>
+                <AppCardContent>
+                  <AppRadioGroup
+                    value={form.design}
+                    onValueChange={(value) => setForm({ ...form, design: value as HeroDesign })}
+                    className="grid gap-3 md:grid-cols-2"
+                  >
+                    <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-colors ${form.design === "classic" ? "border-primary bg-primary/5" : "border-border hover:bg-accent/50"}`}>
+                      <AppRadioGroupItem value="classic" className="mt-1" />
+                      <span className="grid gap-2">
+                        <span className="flex items-center gap-2 font-bold text-foreground"><PanelsTopLeft className="h-4 w-4 text-primary" />التصميم الحالي</span>
+                        <span className="text-xs leading-5 text-muted-foreground">يحافظ على البطاقة الدائرية وكل تفاصيل ومؤثرات التصميم الموجود حالياً.</span>
+                      </span>
+                    </label>
+                    <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-colors ${form.design === "geomatics" ? "border-primary bg-primary/5" : "border-border hover:bg-accent/50"}`}>
+                      <AppRadioGroupItem value="geomatics" className="mt-1" />
+                      <span className="grid gap-2">
+                        <span className="flex items-center gap-2 font-bold text-foreground"><Globe2 className="h-4 w-4 text-secondary" />GIS وGeomatics ثلاثي الأبعاد</span>
+                        <span className="text-xs leading-5 text-muted-foreground">كرة أرضية بطبقات خرائط ومسارات مساحية وحركة هادئة، بألوان الأكاديمية وبيانات البطاقة نفسها.</span>
+                      </span>
+                    </label>
+                  </AppRadioGroup>
+                </AppCardContent>
+              </AppCard>
+
+              {form.design === "geomatics" ? (
+                <AppCard>
+                  <AppCardHeader>
+                    <AppCardTitle>محتوى واجهة GIS</AppCardTitle>
+                    <AppCardDescription>هذه الحقول مستقلة عن البطاقة التعريفية العادية وتظهر فقط عند اختيار تصميم GIS.</AppCardDescription>
+                  </AppCardHeader>
+                  <AppCardContent className="grid gap-4 md:grid-cols-2">
+                    <div><label className="mb-2 block text-sm font-medium">العبارة التعريفية</label><AppInput value={form.geomatics.eyebrow} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, eyebrow: e.target.value } })} /></div>
+                    <div><label className="mb-2 block text-sm font-medium">عنوان المشروع المعروض</label><AppInput value={form.geomatics.project} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, project: e.target.value } })} /></div>
+                    <div className="md:col-span-2"><label className="mb-2 block text-sm font-medium">العنوان الرئيسي</label><AppInput value={form.geomatics.headline} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, headline: e.target.value } })} /></div>
+                    <div className="md:col-span-2"><label className="mb-2 block text-sm font-medium">الوصف</label><AppTextarea rows={3} value={form.geomatics.description} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, description: e.target.value } })} /></div>
+                    <div><label className="mb-2 block text-sm font-medium">الموقع</label><AppInput value={form.geomatics.location} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, location: e.target.value } })} /></div>
+                    <div><label className="mb-2 block text-sm font-medium">الإحداثيات</label><AppInput dir="ltr" value={form.geomatics.coordinate} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, coordinate: e.target.value } })} /></div>
+                    <div><label className="mb-2 block text-sm font-medium">طبقة الخريطة الأولى</label><AppInput value={form.geomatics.layer1} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, layer1: e.target.value } })} /></div>
+                    <div><label className="mb-2 block text-sm font-medium">طبقة الخريطة الثانية</label><AppInput value={form.geomatics.layer2} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, layer2: e.target.value } })} /></div>
+                    <div><label className="mb-2 block text-sm font-medium">طبقة الخريطة الثالثة</label><AppInput value={form.geomatics.layer3} onChange={(e) => setForm({ ...form, geomatics: { ...form.geomatics, layer3: e.target.value } })} /></div>
+                    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4"><span className="text-sm font-medium">تفعيل القسم في الصفحة الرئيسية</span><AppSwitch checked={form.isActive} onCheckedChange={(v) => setForm({ ...form, isActive: v })} /></label>
+                  </AppCardContent>
+                </AppCard>
+              ) : (
+              <>
               <AppCard>
                 <AppCardHeader>
                   <AppCardTitle>العنوان والوصف</AppCardTitle>
@@ -255,11 +309,14 @@ export default function HomepageHeroPage() {
                 </AppCardContent>
               </AppCard>
 
+              </>
+              )}
+
               <div className="flex justify-end">
                 <AppButton
                   onClick={() => updateHero.mutate(form)}
                   loading={saving}
-                  disabled={!form.title.trim()}
+                  disabled={form.design === "geomatics" ? !form.geomatics.headline.trim() : !form.title.trim()}
                 >
                   حفظ الإعدادات
                 </AppButton>
@@ -433,7 +490,7 @@ export default function HomepageHeroPage() {
             </AppCardHeader>
             <AppCardContent>
               <div className="overflow-hidden rounded-xl border border-border">
-                <HeroSection />
+                <HeroSection initialHero={form} preview />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 المعاينة تعرض البيانات المحفوظة حالياً. عدّل المحتوى في تبويب «المحتوى» ثم احفظ.

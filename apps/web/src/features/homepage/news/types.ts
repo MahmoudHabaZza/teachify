@@ -4,7 +4,24 @@ export interface NewsItem {
   url: string | null;
 }
 
+export const TOPBAR_SOCIAL_PLATFORMS = [
+  { key: "facebook", label: "Facebook", mark: "f" },
+  { key: "instagram", label: "Instagram", mark: "◎" },
+  { key: "youtube", label: "YouTube", mark: "▶" },
+  { key: "whatsapp", label: "WhatsApp", mark: "◉" },
+  { key: "x", label: "X", mark: "𝕏" },
+  { key: "tiktok", label: "TikTok", mark: "♪" },
+  { key: "telegram", label: "Telegram", mark: "➤" },
+  { key: "linkedin", label: "LinkedIn", mark: "in" },
+  { key: "snapchat", label: "Snapchat", mark: "👻" },
+  { key: "threads", label: "Threads", mark: "@" },
+] as const;
+
+export type TopbarSocialPlatform = (typeof TOPBAR_SOCIAL_PLATFORMS)[number]["key"];
+export type TopbarSocialLinks = Record<TopbarSocialPlatform, string>;
+
 export interface TickerConfig {
+  layout: "ticker" | "topbar";
   enabled: boolean;
   direction: "rtl" | "ltr";
   speed: number;
@@ -14,6 +31,14 @@ export interface TickerConfig {
   bgColor: string | null;
   textColor: string | null;
   accentColor: string | null;
+  topbar: {
+    enabled: boolean;
+    phone: string;
+    email: string;
+    address: string;
+    message: string;
+    socials: TopbarSocialLinks;
+  };
 }
 
 export interface PublicNewsResponse {
@@ -46,6 +71,7 @@ export interface NewsInput {
 }
 
 export const DEFAULT_TICKER: TickerConfig = {
+  layout: "ticker",
   enabled: true,
   direction: "rtl",
   speed: 60,
@@ -55,4 +81,23 @@ export const DEFAULT_TICKER: TickerConfig = {
   bgColor: null,
   textColor: null,
   accentColor: null,
+  topbar: {
+    enabled: true,
+    phone: "",
+    email: "",
+    address: "",
+    message: "",
+    socials: {
+      facebook: "",
+      instagram: "",
+      youtube: "",
+      whatsapp: "",
+      x: "",
+      tiktok: "",
+      telegram: "",
+      linkedin: "",
+      snapchat: "",
+      threads: "",
+    },
+  },
 };

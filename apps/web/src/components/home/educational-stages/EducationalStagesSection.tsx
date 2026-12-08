@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { useUiStore } from "@/stores/ui.store";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
 import { usePublicStages, useStageStatsState } from "@/features/homepage/educational-stages/hooks";
 import {
@@ -76,9 +75,6 @@ export function EducationalStagesSection({
   titleEmphasis?: string;
   priorityCount?: number;
 }) {
-  const theme = useUiStore((s) => s.theme);
-  const isDark = theme === "dark";
-
   const { ref: inViewRef, inView } = useInViewOnce<HTMLElement>({
     rootMargin: "0px 0px -15% 0px",
   });
@@ -102,31 +98,18 @@ export function EducationalStagesSection({
   if (stages.length === 0 && !isLoading) return null;
   const showSkeleton = isLoading && stagesProp === undefined;
 
-  const muted = isDark ? "#A79E92" : "#6E665C";
-
   return (
     <section
       id="educational-stages"
       ref={inViewRef}
       dir="rtl"
       aria-labelledby="stages-title"
-      className="relative w-full scroll-mt-16 overflow-hidden py-16 sm:py-20 lg:py-24"
-      style={{
-        background: isDark
-          ? "linear-gradient(170deg, #0e0c14 0%, #17121c 55%, #0e0c14 100%)"
-          : "linear-gradient(170deg, #fdfbf7 0%, #f6efe3 55%, #fdfbf7 100%)",
-      }}
+      className="home-stages-scene relative w-full scroll-mt-16 overflow-hidden py-16 sm:py-20 lg:py-24"
     >
       {/* Keep the background static to avoid scroll-time repaint work. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage: isDark
-            ? "radial-gradient(rgba(255,255,255,0.035) 0.6px, transparent 0.6px)"
-            : "radial-gradient(rgba(120,80,40,0.045) 0.6px, transparent 0.6px)",
-          backgroundSize: "24px 24px",
-        }}
+        className="home-stages-dots pointer-events-none absolute inset-0"
       />
 
       <div
@@ -189,7 +172,7 @@ export function EducationalStagesSection({
         {/* ─────────────────────────  closing note  ───────────────────────── */}
         <div className="mt-12 flex flex-wrap items-center justify-center gap-3 sm:mt-16">
           <span className="h-px w-10 bg-[var(--brand-secondary)]" aria-hidden="true" />
-          <span className="font-sans text-xs font-extrabold tracking-[0.22em] sm:text-sm" style={{ color: muted }}>
+          <span className="font-sans text-xs font-extrabold tracking-[0.22em] text-muted-foreground sm:text-sm">
             {FOOTER_NOTE}
           </span>
           <span className="h-px w-10 bg-[var(--brand-primary)]" aria-hidden="true" />

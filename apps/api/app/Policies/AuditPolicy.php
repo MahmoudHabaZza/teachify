@@ -19,14 +19,18 @@ class AuditPolicy
         }
 
         return $this->isTenantOperator($viewer, $tenant)
-            || $this->authorization->hasRole($viewer->user, $tenant, 'instructor');
+            || $this->authorization->hasPermission($viewer->user, $tenant, 'audit-log.view');
     }
 
     public function viewActivityLogs(TenantUser $viewer, Tenant $tenant): bool
     {
-        // All active tenant members may view activity logs (their own view is
-        // scoped server-side; students see only their own activity).
-        return $viewer->tenant_id === $tenant->id && $viewer->status === 'active';
+        if ($viewer->tenant_id !== $tenant->id || $viewer->status !== 'active') {
+            return false;
+        }
+
+        return $this->authorization->hasRole($viewer->user, $tenant, 'student')
+            || $this->isTenantOperator($viewer, $tenant)
+            || $this->authorization->hasPermission($viewer->user, $tenant, 'activity-log.view');
     }
 
     public function viewOwnActivity(TenantUser $viewer, Tenant $tenant): bool

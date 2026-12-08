@@ -59,6 +59,7 @@ export function formatCourse(raw: any): Course {
     deliveryMode: raw.deliveryMode ?? "recorded_only",
     visibility: raw.visibility ?? "private",
     difficulty: raw.difficulty ?? "beginner",
+    educationalStageId: raw.educationalStageId ?? null,
     language: raw.language ?? "ar",
     duration: raw.duration ?? null,
     pricingType: raw.pricingType ?? "free",
@@ -169,6 +170,7 @@ export const coursesService = {
       delivery_mode: payload.deliveryMode,
       visibility: payload.visibility,
       difficulty: payload.difficulty,
+      educational_stage_id: payload.educationalStageId,
       language: payload.language,
       duration: payload.duration,
       pricing_type: payload.pricingType,
@@ -205,6 +207,7 @@ export const coursesService = {
     if (payload.deliveryMode !== undefined) body.delivery_mode = payload.deliveryMode;
     if (payload.visibility !== undefined) body.visibility = payload.visibility;
     if (payload.difficulty !== undefined) body.difficulty = payload.difficulty;
+    if (payload.educationalStageId !== undefined) body.educational_stage_id = payload.educationalStageId;
     if (payload.language !== undefined) body.language = payload.language;
     if (payload.duration !== undefined) body.duration = payload.duration;
     if (payload.pricingType !== undefined) body.pricing_type = payload.pricingType;

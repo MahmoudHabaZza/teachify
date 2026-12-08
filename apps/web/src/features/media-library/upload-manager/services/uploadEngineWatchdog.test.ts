@@ -217,7 +217,7 @@ describe("chunk transport idle watchdog", () => {
     });
 
     fakeXhr.emitProgress(512);
-    await vi.advanceTimersByTimeAsync(31_000); // > CHUNK_IDLE_TIMEOUT_MS (30s)
+    await vi.advanceTimersByTimeAsync(61_000); // > CHUNK_IDLE_TIMEOUT_MS (60s)
 
     expect(fakeXhr.aborted).toBe(true);
     expect(captured?.kind).toBe("timeout");

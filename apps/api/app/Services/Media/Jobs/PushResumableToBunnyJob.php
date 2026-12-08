@@ -27,9 +27,13 @@ class PushResumableToBunnyJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 1800;
+    /** Large videos need longer than the default 60s worker timeout. */
+    public int $timeout = 3600;
 
     public int $backoff = 60;
+
+    /** Must match the dedicated Bunny supervisor worker (default workers are too short). */
+    public string $queue = 'bunny';
 
     public int $sessionId;
 

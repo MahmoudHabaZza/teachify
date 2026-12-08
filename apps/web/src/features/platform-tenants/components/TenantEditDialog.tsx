@@ -574,7 +574,11 @@ function TenantEditDialog({ open, onOpenChange, tenantId, tenant, onSave, saving
                     checked={form.hasInstructors}
                     onChange={(event) => {
                       handleChange("hasInstructors", event.target.checked);
-                      if (event.target.checked) handleChange("instructorDisableMode", "");
+                      if (event.target.checked) {
+                        handleChange("instructorDisableMode", "");
+                      } else if (form.hasInstructors) {
+                        handleChange("instructorDisableMode", "retain");
+                      }
                     }}
                     className="mt-1 h-4 w-4"
                   />

@@ -90,6 +90,9 @@ class IdentifyTenant
             || $request->is('api/v1/payments/paypal/return')
             || $request->is('api/v1/payments/paypal/cancel')
             || $request->is('api/v1/tenant/by-domain')
+            // Automatic content translation is platform-wide and does not
+            // depend on a tenant, so it must work on the platform domain too.
+            || $request->is('api/v1/public/translate')
             || $request->is('api/v1/tenant/auth/login')
             || $request->is('api/v1/tenant/auth/refresh')
             || $request->is('api/v1/tenant/auth/forgot-password')

@@ -1,6 +1,6 @@
 import api from "@/services/api/axios";
 import { tenantStudentFetch } from "@/services/api/tenant-student-fetch";
-import type { PaymentGatewaySettings, PaymentGatewayUpdateInput, PaymentProvider } from "../types";
+import type { FawaterkPaymentMethod, PaymentGatewaySettings, PaymentGatewayUpdateInput, PaymentProvider } from "../types";
 
 export const paymentGatewayService = {
   async getSettings(): Promise<PaymentGatewaySettings> {
@@ -16,6 +16,13 @@ export const paymentGatewayService = {
       data: PaymentGatewaySettings;
     }>("/teacher/payment-gateway", payload);
     return data;
+  },
+
+  async getFawaterkMethods(): Promise<FawaterkPaymentMethod[]> {
+    const { data } = await api.get<{ data: FawaterkPaymentMethod[] }>(
+      "/teacher/payment-gateway/fawaterk/methods",
+    );
+    return data.data;
   },
 
   async getAvailableProviders(): Promise<PaymentProvider[]> {

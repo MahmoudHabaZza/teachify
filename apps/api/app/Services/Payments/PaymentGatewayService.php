@@ -115,15 +115,22 @@ class PaymentGatewayService
             ];
         }
 
-        if (empty($gateway['api_key']) || empty($gateway['secret_key'])) {
+        $hasOAuthCredentials = ! empty($gateway['client_id']) && ! empty($gateway['client_secret']);
+        if (! $hasOAuthCredentials && empty($gateway['api_key'])) {
             return null;
         }
 
         return [
             'provider' => self::PROVIDER,
             'environment' => $gateway['environment'] ?? 'test',
-            'api_key' => (string) $gateway['api_key'],
-            'secret_key' => (string) ($gateway['secret_key'] ?? ''),
+            'client_id' => (string) ($gateway['client_id'] ?? ''),
+            'client_secret' => (string) ($gateway['client_secret'] ?? ''),
+            'api_key' => (string) ($gateway['api_key'] ?? ''),
+            // Fawaterak v2 signs its callbacks with the same vendor API key.
+            // Keep honoring an older separately stored value for compatibility.
+            'secret_key' => (string) ($hasOAuthCredentials
+                ? ($gateway['api_key'] ?? '')
+                : ($gateway['secret_key'] ?? $gateway['api_key'] ?? '')),
         ];
     }
 
@@ -186,10 +193,19 @@ class PaymentGatewayService
         $settings = $this->rawSettings($tenant);
         $existing = $settings['gateways'][$provider] ?? [];
 
+        if ($provider === 'fawaterk'
+            && ! empty($values['api_key'])
+            && empty($values['client_id'])
+            && ! array_key_exists('secret_key', $values)) {
+            // The legacy field remains encrypted and synchronized for webhook
+            // verification, but new setup only needs the vendor API key.
+            $values['secret_key'] = $values['api_key'];
+        }
+
         $credentialKeys = match ($provider) {
             'paypal' => ['client_id', 'client_secret'],
             'paymob' => ['api_key', 'hmac_secret'],
-            default => ['api_key', 'secret_key'],
+            default => ['api_key', 'secret_key', 'client_id', 'client_secret'],
         };
 
         foreach ($credentialKeys as $key) {
@@ -206,7 +222,7 @@ class PaymentGatewayService
             $keys = match ($gatewayProvider) {
                 'paypal' => ['client_id', 'client_secret'],
                 'paymob' => ['api_key', 'hmac_secret'],
-                default => ['api_key', 'secret_key'],
+                default => ['api_key', 'secret_key', 'client_id', 'client_secret'],
             };
 
             foreach ($keys as $key) {
@@ -250,10 +266,13 @@ class PaymentGatewayService
                 'is_active' => (bool) (
                     ! empty($fawaterk['is_active'])
                     && ! empty($fawaterk['api_key'])
-                    && ! empty($fawaterk['secret_key'])
                 ),
+                'api_version' => ! empty($fawaterk['client_id']) && ! empty($fawaterk['client_secret']) ? 'v3' : 'v2',
                 'api_key_masked' => $this->mask((string) ($fawaterk['api_key'] ?? '')),
                 'has_api_key' => ! empty($fawaterk['api_key']),
+                'client_id_masked' => $this->mask((string) ($fawaterk['client_id'] ?? '')),
+                'has_client_id' => ! empty($fawaterk['client_id']),
+                'has_client_secret' => ! empty($fawaterk['client_secret']),
                 'has_secret_key' => ! empty($fawaterk['secret_key']),
             ],
             'paypal' => [
