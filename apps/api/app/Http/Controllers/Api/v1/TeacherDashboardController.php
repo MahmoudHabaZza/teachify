@@ -36,7 +36,7 @@ class TeacherDashboardController extends Controller
         $tenantId = $tenant->id;
         $now = now();
 
-        $filters = $this->resolveFilters($request, $now);
+        $filters = $this->resolveFilters($request, $now, $tenant->created_at);
         $from = $filters['from'];
         $to = $filters['to'];
         $prevFrom = $filters['prev_from'];
@@ -372,7 +372,7 @@ class TeacherDashboardController extends Controller
      *     days: int,
      * }
      */
-    private function resolveFilters(Request $request, Carbon $now): array
+    private function resolveFilters(Request $request, Carbon $now, ?Carbon $tenantCreatedAt = null): array
     {
         $period = $request->string('period')->toString();
         if (! in_array($period, self::PERIODS, true)) {
@@ -402,12 +402,17 @@ class TeacherDashboardController extends Controller
             $to = $now;
         }
 
-        if ($from === null) {
-            $from = $now->copy()->startOfMonth()->subMonths(11)->startOfMonth();
+        // Keep the aggregate range open for "all". The trend chart has its own
+        // rolling 12-month window below, so this does not create an unbounded chart.
+        $trendFrom = $from ?? $now->copy()->startOfMonth()->subMonths(11)->startOfMonth();
+        if ($from !== null) {
+            $to = $to->max($from);
         }
-        $to = $to->max($from);
 
-        $days = $from->copy()->startOfDay()->diffInDays($to->copy()->endOfDay()) + 1;
+        $lifetimeStart = ($tenantCreatedAt ?? $now)->copy()->startOfDay();
+        $days = $from !== null
+            ? $from->copy()->startOfDay()->diffInDays($to->copy()->endOfDay()) + 1
+            : $lifetimeStart->diffInDays($to->copy()->endOfDay()) + 1;
 
         $granularity = match (true) {
             $period === 'today' && $days <= 2 => 'hourly',
@@ -416,11 +421,11 @@ class TeacherDashboardController extends Controller
             default => 'monthly',
         };
 
-        $bucketCount = $this->bucketCount($from, $to, $granularity);
+        $bucketCount = $this->bucketCount($trendFrom, $to, $granularity);
 
         // The period immediately preceding the current one, same span.
-        $prevTo = $from->copy()->subDay()->endOfDay();
-        $prevFrom = $from->copy()->subDays($days)->startOfDay();
+        $prevTo = $from?->copy()->subDay()->endOfDay();
+        $prevFrom = $prevTo !== null ? $from->copy()->subDays($days)->startOfDay() : null;
 
         return [
             'period' => $period,
