@@ -58,6 +58,7 @@ class PublicTenantController extends Controller
                 'has_services' => (bool) ($tenant->feature_flags['has_services'] ?? false),
                 'has_wallet' => (bool) ($tenant->feature_flags['has_wallet'] ?? true),
                 'has_regional_pricing' => (bool) ($tenant->feature_flags['has_regional_pricing'] ?? false),
+                'has_projects' => (bool) ($tenant->feature_flags['has_projects'] ?? false),
                 'has_educational_stages' => (bool) ($tenant->feature_flags['has_educational_stages'] ?? true),
                 'has_educational_subjects' => (bool) ($tenant->feature_flags['has_educational_subjects'] ?? true),
             ],
