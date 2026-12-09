@@ -104,6 +104,16 @@ function scheduleFlush(): void {
   timer = setTimeout(flush, FLUSH_DELAY_MS);
 }
 
+/** Flush already queued page copy as soon as the visitor shows intent to switch. */
+export function flushAutoTranslationsNow(): void {
+  if (typeof window === "undefined" || pending.size === 0) return;
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  void flush();
+}
+
 async function flush(): Promise<void> {
   timer = null;
   if (flushing) {
