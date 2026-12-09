@@ -8,6 +8,7 @@ use App\Http\Resources\PublicCourseResource;
 use App\Models\Course;
 use App\Models\TenantUser;
 use App\Support\Pagination;
+use App\Services\Education\EducationFeatures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class PublicCourseController extends Controller
             ->with(['primaryInstructor.user', 'instructors.membership.user', 'tags', 'categories'])
             ->withCount(['enrollments', 'sections', 'lessons']);
 
-        if ($stageId = $request->integer('educational_stage_id')) {
+        if (app(EducationFeatures::class)->stagesEnabled() && ($stageId = $request->integer('educational_stage_id'))) {
             $query->where('educational_stage_id', $stageId);
         }
 

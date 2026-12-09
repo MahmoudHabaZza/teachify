@@ -55,4 +55,9 @@ class EducationFeatures
     {
         abort_unless($this->subjectsEnabled($tenant), 404, 'Subjects are not enabled for this tenant.');
     }
+
+    public function ensureStagesEnabled(?Tenant $tenant = null): void
+    {
+        abort_unless($this->stagesEnabled($tenant), 404, 'Educational stages are not enabled for this tenant.');
+    }
 }

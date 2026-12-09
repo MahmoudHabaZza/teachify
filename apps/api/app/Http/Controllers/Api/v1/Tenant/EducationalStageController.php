@@ -5,14 +5,18 @@ namespace App\Http\Controllers\Api\v1\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\EducationalStage;
 use App\Support\Pagination;
+use App\Services\Education\EducationFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class EducationalStageController extends Controller
 {
+    public function __construct(private readonly EducationFeatures $features) {}
+
     public function index(Request $request): JsonResponse
     {
+        $this->features->ensureStagesEnabled();
         Gate::authorize('stages.manage');
 
         $query = EducationalStage::query()
@@ -38,6 +42,7 @@ class EducationalStageController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->features->ensureStagesEnabled();
         Gate::authorize('stages.manage');
 
         $validated = $request->validate([
@@ -62,6 +67,7 @@ class EducationalStageController extends Controller
 
     public function show(EducationalStage $educationalStage): JsonResponse
     {
+        $this->features->ensureStagesEnabled();
         Gate::authorize('stages.manage');
         abort_if($educationalStage->tenant_id !== currentTenant()->id, 404);
 
@@ -72,6 +78,7 @@ class EducationalStageController extends Controller
 
     public function update(Request $request, EducationalStage $educationalStage): JsonResponse
     {
+        $this->features->ensureStagesEnabled();
         Gate::authorize('stages.manage');
         abort_if($educationalStage->tenant_id !== currentTenant()->id, 404);
 
@@ -94,6 +101,7 @@ class EducationalStageController extends Controller
 
     public function destroy(EducationalStage $educationalStage): JsonResponse
     {
+        $this->features->ensureStagesEnabled();
         Gate::authorize('stages.manage');
         abort_if($educationalStage->tenant_id !== currentTenant()->id, 404);
 
@@ -104,6 +112,7 @@ class EducationalStageController extends Controller
 
     public function reorder(Request $request): JsonResponse
     {
+        $this->features->ensureStagesEnabled();
         Gate::authorize('stages.manage');
 
         $validated = $request->validate([

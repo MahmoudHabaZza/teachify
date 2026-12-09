@@ -60,11 +60,11 @@ function SectionFallback({ className }: { className?: string }) {
   );
 }
 
-function getHomeSectionsData(includeServices: boolean) {
+function getHomeSectionsData(includeServices: boolean, includeStages: boolean) {
   return Promise.all([
     whyChooseUsServerService.getPublicWhyChooseUs(),
-    stagesServerService.getPublicStages(),
-    stagesServerService.getPublicStagesStats(),
+    includeStages ? stagesServerService.getPublicStages() : Promise.resolve(null),
+    includeStages ? stagesServerService.getPublicStagesStats() : Promise.resolve(null),
     communitySectionServerService.getPublicCommunitySection(),
     includeServices
       ? serviceServerService.getPublicServices()
@@ -77,9 +77,11 @@ type HomeSectionsData = Awaited<ReturnType<typeof getHomeSectionsData>>;
 async function HomeSections({
   data,
   tenantName,
+  stagesEnabled,
 }: {
   data: Promise<HomeSectionsData>;
   tenantName?: string;
+  stagesEnabled: boolean;
 }) {
   const [whyChooseUs, stages, stageStats, communitySection, services] = await data;
   const queryClient = getQueryClient();
@@ -101,16 +103,18 @@ async function HomeSections({
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <Suspense fallback={<SectionFallback />}>
-        <WhyChooseUsOrbit />
+        <WhyChooseUsOrbit stagesEnabled={stagesEnabled} />
       </Suspense>
       {services.length > 0 && (
         <Suspense fallback={<SectionFallback />}>
           <PublicServicesSection services={services} tenantName={tenantName} />
         </Suspense>
       )}
-      <Suspense fallback={<SectionFallback />}>
-        <EducationalStagesSection />
-      </Suspense>
+      {stagesEnabled && (
+        <Suspense fallback={<SectionFallback />}>
+          <EducationalStagesSection />
+        </Suspense>
+      )}
       <Suspense fallback={<SectionFallback />}>
         <PublicCommunitySection />
       </Suspense>
@@ -155,7 +159,11 @@ async function HomePage() {
   // where the services section is actually enabled. The hero request keeps
   // running in parallel while the tenant resolves.
   const tenant = await tenantPromise;
-  const sectionsData = getHomeSectionsData(tenant?.feature_flags?.has_services === true);
+  const stagesEnabled = tenant?.feature_flags?.has_educational_stages !== false;
+  const sectionsData = getHomeSectionsData(
+    tenant?.feature_flags?.has_services === true,
+    stagesEnabled,
+  );
 
   const [hero, origin] = await Promise.all([heroPromise, originPromise]);
 
@@ -175,7 +183,7 @@ async function HomePage() {
       <JsonLd data={webSiteJsonLd(tenant, origin)} />
       <HeroSection initialHero={hero} />
       <Suspense fallback={<SectionFallback className="min-h-[900px]" />}>
-        <HomeSections data={sectionsData} tenantName={tenant?.name} />
+        <HomeSections data={sectionsData} tenantName={tenant?.name} stagesEnabled={stagesEnabled} />
       </Suspense>
     </HydrationBoundary>
   );

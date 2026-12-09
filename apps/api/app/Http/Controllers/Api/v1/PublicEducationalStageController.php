@@ -6,13 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\EducationalStage;
 use App\Models\TenantSetting;
+use App\Services\Education\EducationFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class PublicEducationalStageController extends Controller
 {
+    public function __construct(private readonly EducationFeatures $features) {}
+
     public function index(): JsonResponse
     {
+        if (! $this->features->stagesEnabled()) {
+            return response()->json(['items' => [], 'section' => null]);
+        }
         $tenantId = currentTenant()->id;
 
         $items = EducationalStage::query()
@@ -44,6 +50,9 @@ class PublicEducationalStageController extends Controller
 
     public function stats(): JsonResponse
     {
+        if (! $this->features->stagesEnabled()) {
+            return response()->json(['items' => []]);
+        }
         $tenantId = currentTenant()->id;
 
         $stageIds = EducationalStage::query()
