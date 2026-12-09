@@ -192,6 +192,7 @@ export interface RecentActivityItem {
 }
 
 export interface TeacherDashboardData {
+  tenant_id: number;
   filters: DashboardFiltersInfo;
   periods: {
     current: PeriodBound;

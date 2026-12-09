@@ -246,6 +246,7 @@ class TeacherDashboardController extends Controller
             : 0.0;
 
         return response()->json([
+            'tenant_id' => (int) $tenantId,
             'filters' => [
                 'period' => $filters['period'],
                 'from' => $from?->toDateString(),

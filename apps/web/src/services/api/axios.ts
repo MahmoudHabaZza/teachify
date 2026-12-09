@@ -74,8 +74,16 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const currentTenantHost = getCurrentTenantHost();
   const isTenantLookup = config.url?.split("?")[0]?.endsWith("/tenant/by-domain") ?? false;
   const isDashboardStatsRequest = config.url?.split("?")[0]?.endsWith("/dashboard/stats") ?? false;
+  const explicitDashboardTenantId = isDashboardStatsRequest
+    ? config.headers.get(TENANT_ID_HEADER)
+    : null;
 
-  if (currentTenantHost && !isTenantLookup) {
+  if (isDashboardStatsRequest && explicitDashboardTenantId) {
+    // The dashboard query uses the hostname-resolved tenant from TenantProvider.
+    // Keep that explicit ID even on custom domains whose API proxy may resolve
+    // Host/X-Forwarded-Host differently from the public tenant bootstrap.
+    config.headers.delete(TENANT_DOMAIN_HEADER);
+  } else if (currentTenantHost && !isTenantLookup) {
     // A persisted tenant ID/domain can belong to a different academy. For all
     // requests on a tenant domain, the current hostname is the authoritative scope.
     config.headers.set(TENANT_DOMAIN_HEADER, currentTenantHost);
