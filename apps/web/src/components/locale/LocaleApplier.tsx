@@ -172,6 +172,15 @@ export function LocaleApplier() {
         applying.current = false;
       }
 
+      // The English page is initially server-rendered from Arabic source copy.
+      // Reveal it only after this synchronous pass has applied every local
+      // dictionary and cached translation, avoiding an Arabic first paint.
+      if (activeLocale === "en") {
+        document.documentElement.dataset.localeReady = "true";
+      } else {
+        delete document.documentElement.dataset.localeReady;
+      }
+
       if (unresolved.size > 0) {
         // Warm translations while the visitor is still reading Arabic. This
         // makes the next English visit use the local cache immediately.

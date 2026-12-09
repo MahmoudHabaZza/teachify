@@ -10,6 +10,13 @@ html.theme-initializing *::after {
   transition: none !important;
 }
 
+/* English UI copy is translated in-place from the local dictionary/cache
+   during LocaleApplier's first insertion effect. Keep the Arabic SSR markup
+   from flashing before that synchronous pass has completed. */
+html[data-locale="en"]:not([data-locale-ready="true"]) body {
+  visibility: hidden;
+}
+
 /* One platform-wide font: when the teacher saves a font, public headings must
    stop using the editorial display face and follow the saved tenant font too.
    The marker is set server-side and kept in sync by TenantFontProvider. */
