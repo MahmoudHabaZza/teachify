@@ -52,7 +52,8 @@ export function usePublicNavLinks(): PublicNavLink[] {
   const { data: aboutPage } = usePublicAboutPage();
 
   const hasServices = tenant?.feature_flags?.has_services ?? false;
-  const hasInstructors = tenant?.feature_flags?.has_instructors ?? false;
+  const hasInstructors = tenant?.slug !== "geo-top"
+    && (tenant?.feature_flags?.has_instructors ?? false);
 
   return useMemo(
     () => [
@@ -78,11 +79,17 @@ export function usePublicNavLinks(): PublicNavLink[] {
  * so custom about-page labels/icons stay in sync.
  */
 export function useMobileNavLinks(): PublicNavLink[] {
+  const { tenant } = useActiveTenant();
   const desktopLinks = usePublicNavLinks();
+  const showInstructorLink = tenant?.slug !== "geo-top";
 
   return useMemo(() => {
-    const links = new Map(mobileBaseNavLinks.map((link) => [link.href, link]));
+    const links = new Map(
+      mobileBaseNavLinks
+        .filter((link) => showInstructorLink || link.href !== "/instructors")
+        .map((link) => [link.href, link]),
+    );
     for (const link of desktopLinks) links.set(link.href, link);
     return Array.from(links.values());
-  }, [desktopLinks]);
+  }, [desktopLinks, showInstructorLink]);
 }
