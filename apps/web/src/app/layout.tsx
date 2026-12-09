@@ -3,6 +3,7 @@ import { Almarai, Cairo, Inter } from "next/font/google";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import "./globals.css";
+import "@/components/home/contact-topbar.css";
 import { AppProviders } from "@/providers/AppProviders";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeScript } from "@/components/ThemeScript";
