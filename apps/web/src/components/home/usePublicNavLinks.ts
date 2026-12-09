@@ -54,6 +54,7 @@ export function usePublicNavLinks(): PublicNavLink[] {
   const aboutNav = aboutPage?.enabled ? aboutPage : DEFAULT_ABOUT_PAGE;
 
   const hasServices = tenant?.feature_flags?.has_services ?? false;
+  const hasProjects = tenant?.feature_flags?.has_projects === true;
   const hasInstructors = tenant?.slug !== "geo-top"
     && (tenant?.feature_flags?.has_instructors ?? false);
   const hasEducationalStages = tenant?.feature_flags?.has_educational_stages !== false;
@@ -64,13 +65,16 @@ export function usePublicNavLinks(): PublicNavLink[] {
       ...(hasServices
         ? [{ label: "الخدمات", href: routes.publicServices, icon: BriefcaseBusiness }]
         : []),
+      ...(hasProjects
+        ? [{ label: "المشاريع", href: routes.publicProjects, icon: BriefcaseBusiness }]
+        : []),
       { label: "المدونة", href: "/blog", icon: Newspaper },
       ...(hasInstructors
         ? [{ label: "المدربون", href: "/instructors", icon: Users }]
         : []),
       { label: aboutNav.navLabel, href: routes.publicAbout, icon: getAboutIcon(aboutNav.navIcon) },
     ],
-    [hasServices, hasInstructors, hasEducationalStages, aboutPage],
+    [hasServices, hasProjects, hasInstructors, hasEducationalStages, aboutPage],
   );
 }
 

@@ -142,6 +142,7 @@ export const platformTenantsApiService = {
         ...("hasServices" in featureFlags ? { has_services: featureFlags.hasServices } : {}),
         ...("hasWallet" in featureFlags ? { has_wallet: featureFlags.hasWallet } : {}),
         ...("hasRegionalPricing" in featureFlags ? { has_regional_pricing: featureFlags.hasRegionalPricing } : {}),
+        ...("hasProjects" in featureFlags ? { has_projects: featureFlags.hasProjects } : {}),
       };
     }
     const response = await platformApi.put<{ tenant: Tenant }>(`/tenants/${id}`, payload);
