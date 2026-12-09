@@ -151,6 +151,7 @@ use App\Http\Controllers\Api\v1\StudentDashboardController;
 use App\Http\Controllers\Api\v1\StudentProfileController;
 use App\Http\Controllers\Api\v1\StudentSettingsController;
 use App\Http\Controllers\Api\v1\TeacherDashboardController;
+use App\Http\Controllers\Api\v1\TeacherPaymentHistoryController;
 use App\Http\Controllers\Api\v1\Tenant\EducationFeaturesController;
 use App\Http\Controllers\Api\v1\Tenant\EducationalStageController;
 use App\Http\Controllers\Api\v1\Tenant\NewsController;
@@ -570,6 +571,8 @@ Route::prefix('v1')->group(function () {
         Route::put('/student/settings', [StudentSettingsController::class, 'update']);
 
         // Teacher payment gateway settings
+        Route::get('/teacher/payment-history', [TeacherPaymentHistoryController::class, 'index'])
+            ->middleware('permission:payment-gateway.manage');
         Route::get('/teacher/payment-gateway', [PaymentGatewayController::class, 'show']);
         Route::put('/teacher/payment-gateway', [PaymentGatewayController::class, 'update']);
 
