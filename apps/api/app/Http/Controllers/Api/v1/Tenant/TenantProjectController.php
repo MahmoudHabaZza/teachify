@@ -147,6 +147,7 @@ class TenantProjectController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, int $tenantId, ?int $ignoreId = null): array
     {
+        $this->normalizeCompletionDate($request);
         $uniqueSlug = Rule::unique('tenant_projects', 'slug')->where('tenant_id', $tenantId);
         if ($ignoreId !== null) {
             $uniqueSlug->ignore($ignoreId);
@@ -170,10 +171,28 @@ class TenantProjectController extends Controller
             'client_name' => ['nullable', 'string', 'max:180'],
             'author_name' => ['nullable', 'string', 'max:180'],
             'project_url' => ['nullable', 'url', 'max:2048'],
-            'completed_at' => ['nullable', 'date'],
+            'completed_at' => ['nullable', 'date_format:Y-m-d'],
             'is_published' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:100000'],
         ]);
+    }
+
+    private function normalizeCompletionDate(Request $request): void
+    {
+        $value = $request->input('completed_at');
+        if (! is_string($value) || trim($value) === '') {
+            return;
+        }
+
+        $value = trim($value);
+        foreach (['!Y-m-d', '!j-n-Y', '!j/n/Y'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat($format, $value);
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                $request->merge(['completed_at' => $date->format('Y-m-d')]);
+                return;
+            }
+        }
     }
 
     private function uniqueSlug(int $tenantId, ?string $requested, string $title, ?int $ignoreId = null): string
