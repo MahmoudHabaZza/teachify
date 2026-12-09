@@ -279,6 +279,10 @@ export const useTenantStore = create<TenantState>()(
 
         return {
           activeTenant,
+          // Auth context is authoritative. Keep the persisted request hint aligned
+          // so a later request cannot use a tenant from a previous domain.
+          domain: tenant?.domain ?? null,
+          subdomain: null,
           membership,
           roles,
           permissions,

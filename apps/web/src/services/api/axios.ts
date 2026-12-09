@@ -28,6 +28,27 @@ const EMPTY_CONTEXT = {
   tenantDomain: null as string | null,
 };
 
+function getCurrentTenantHost(): string | null {
+  if (typeof window === "undefined") return null;
+
+  const hostname = window.location.hostname.toLowerCase();
+  const platformDomain = (process.env.NEXT_PUBLIC_APP_BASE_DOMAIN ?? "academy.test")
+    .toLowerCase()
+    .replace(/^www\./, "");
+  const normalizedHost = hostname.replace(/^www\./, "");
+
+  if (
+    normalizedHost === "localhost" ||
+    normalizedHost === "127.0.0.1" ||
+    normalizedHost === "::1" ||
+    normalizedHost === platformDomain
+  ) {
+    return null;
+  }
+
+  return hostname;
+}
+
 function readRequestContext() {
   try {
     return getApiRequestContext();
@@ -50,22 +71,15 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
   config.baseURL = resolveApiBaseUrl();
 
+  const currentTenantHost = getCurrentTenantHost();
+  const isTenantLookup = config.url?.split("?")[0]?.endsWith("/tenant/by-domain") ?? false;
   const isDashboardStatsRequest = config.url?.split("?")[0]?.endsWith("/dashboard/stats") ?? false;
 
-  if (!isPublic && isDashboardStatsRequest) {
-    // Resolve dashboard aggregates from the actual page host. The persisted
-    // tenant store can belong to a different academy after changing domains.
-    const currentHost = typeof window !== "undefined"
-      ? window.location.hostname
-      : tenantDomain;
-    if (currentHost) {
-      config.headers.set(TENANT_DOMAIN_HEADER, currentHost);
-      config.headers.delete(TENANT_ID_HEADER);
-    } else if (tenantId) {
-      config.headers.set(TENANT_ID_HEADER, tenantId);
-      config.headers.delete(TENANT_DOMAIN_HEADER);
-    }
-    config.headers.set("Cache-Control", "no-cache");
+  if (currentTenantHost && !isTenantLookup) {
+    // A persisted tenant ID/domain can belong to a different academy. For all
+    // requests on a tenant domain, the current hostname is the authoritative scope.
+    config.headers.set(TENANT_DOMAIN_HEADER, currentTenantHost);
+    config.headers.delete(TENANT_ID_HEADER);
   } else if (isPublic) {
     // Login and tenant-resolution endpoints still need tenant context.
     // Send the tenant ID or domain so the backend can identify the academy
@@ -90,6 +104,9 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   } else {
     config.headers.delete(TENANT_ID_HEADER);
     config.headers.delete(TENANT_DOMAIN_HEADER);
+  }
+  if (isDashboardStatsRequest) {
+    config.headers.set("Cache-Control", "no-cache");
   }
 
   // Prefer Bearer token over session cookies
