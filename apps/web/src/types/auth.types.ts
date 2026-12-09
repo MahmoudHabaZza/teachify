@@ -114,6 +114,7 @@ export interface AuthMembership {
   tenant_id?: number;
   joined_at?: string | null;
   last_accessed_at: string | null;
+  must_change_password?: boolean;
 }
 
 export interface Subscription {

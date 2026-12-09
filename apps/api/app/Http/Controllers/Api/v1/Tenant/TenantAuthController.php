@@ -148,6 +148,7 @@ class TenantAuthController extends Controller
 
         $user->password = Hash::make($request->input('password'));
         $user->save();
+        app('currentTenantMembership')->forceFill(['must_change_password' => false])->save();
 
         // Revoke all other sessions, keep the current one signed in.
         $currentToken = $request->user()->currentAccessToken();
@@ -300,11 +301,14 @@ class TenantAuthController extends Controller
             ->flatMap(fn ($role) => $role->permissions)
             ->unique('id')
             ->values();
+        $visibleRoles = $roles->reject(fn ($role) => str_starts_with($role->slug, 'member-custom-'));
 
         // Custom employee roles also enter the dashboard when they grant at
         // least one real permission. Student and parent memberships stay out.
-        $canAccessDashboard = $permissions->isNotEmpty()
-            && $roles->contains(fn ($role) => ! in_array($role->slug, ['student', 'student_parent', 'parent'], true));
+        $mustChangeStaffPassword = $membership->must_change_password
+            && $roles->contains(fn ($role) => str_starts_with($role->slug, 'member-custom-'));
+        $canAccessDashboard = $mustChangeStaffPassword || ($permissions->isNotEmpty()
+            && $roles->contains(fn ($role) => ! in_array($role->slug, ['student', 'student_parent', 'parent'], true)));
 
         $response = [
             'message' => 'Authenticated.',
@@ -342,8 +346,9 @@ class TenantAuthController extends Controller
                 'status' => $membership->status,
                 'joined_at' => $membership->joined_at,
                 'last_accessed_at' => $membership->last_accessed_at,
+                'must_change_password' => (bool) $membership->must_change_password,
             ],
-            'roles' => $roles->map(fn ($role) => [
+            'roles' => $visibleRoles->map(fn ($role) => [
                 'id' => $role->id,
                 'name' => $role->name,
                 'slug' => $role->slug,

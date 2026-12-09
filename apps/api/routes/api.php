@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\v1\Auth\CurrentUserController;
 use App\Http\Controllers\Api\v1\Auth\InvitationController;
 use App\Http\Controllers\Api\v1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\v1\Auth\RoleController;
+use App\Http\Controllers\Api\v1\Auth\StaffAccessController;
 use App\Http\Controllers\Api\v1\Auth\TenantUserController;
 use App\Http\Controllers\Api\v1\Blog\BlogController;
 use App\Http\Controllers\Api\v1\Certificates\CertificateApplicationController;
@@ -952,6 +953,19 @@ Route::prefix('v1')->group(function () {
         Route::put('/permissions/matrix', [MatrixController::class, 'update']);
         Route::post('/permissions/matrix/clone', [MatrixController::class, 'clone']);
         Route::apiResource('roles', RoleController::class);
+
+        Route::prefix('staff')->group(function (): void {
+            Route::get('/catalog', [StaffAccessController::class, 'catalog']);
+            Route::get('/members', [StaffAccessController::class, 'members']);
+            Route::post('/members', [StaffAccessController::class, 'storeMember']);
+            Route::put('/members/{id}', [StaffAccessController::class, 'updateMember'])->whereNumber('id');
+            Route::delete('/members/{id}', [StaffAccessController::class, 'destroyMember'])->whereNumber('id');
+            Route::post('/members/{id}/status', [StaffAccessController::class, 'updateMemberStatus'])->whereNumber('id');
+            Route::get('/roles', [StaffAccessController::class, 'roles']);
+            Route::post('/roles', [StaffAccessController::class, 'storeRole']);
+            Route::put('/roles/{id}', [StaffAccessController::class, 'updateRole'])->whereNumber('id');
+            Route::delete('/roles/{id}', [StaffAccessController::class, 'destroyRole'])->whereNumber('id');
+        });
 
         // Teacher students management
         Route::get('/students', [StudentController::class, 'index']);

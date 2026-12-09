@@ -32,6 +32,7 @@ import {
   Compass,
   Newspaper,
   BriefcaseBusiness,
+  UsersRound,
   Info,
   Mail,
   LogIn,
@@ -93,6 +94,7 @@ export function WorkspaceLeftSidebar() {
   const blogEnabled = activeTenant?.feature_flags?.has_blog === true;
   const servicesEnabled = activeTenant?.feature_flags?.has_services === true;
   const canManageEducationFeatures = useCan("education_features.manage");
+  const canSeeStaffManagement = useCan("users.view");
   const {
     leftSidebarOpen,
     leftSidebarWidth,
@@ -304,6 +306,7 @@ export function WorkspaceLeftSidebar() {
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardStudents)}
               />
+              {canSeeStaffManagement && <StudioSidebarItem icon={<UsersRound className="h-4 w-4" />} label={"موظفون وأدوار"} active={pathname.startsWith(routes.dashboardStaff)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardStaff)} />}
               <StudioSidebarItem
                 icon={<Award className="h-4 w-4" />}
                 label="الشهادات"

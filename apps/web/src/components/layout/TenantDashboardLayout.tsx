@@ -7,6 +7,7 @@ import { WorkspaceLeftSidebar } from "./WorkspaceLeftSidebar";
 import { WorkspaceRightInspector } from "./WorkspaceRightInspector";
 import { WorkspaceStatusBar } from "./WorkspaceStatusBar";
 import { WorkspaceGlobalSearch } from "./WorkspaceGlobalSearch";
+import { RequiredPasswordChangeGate } from "@/features/auth/components/RequiredPasswordChangeGate";
 
 interface TenantDashboardLayoutProps {
   children: React.ReactNode;
@@ -69,6 +70,7 @@ function TenantDashboardLayout({ children }: TenantDashboardLayoutProps) {
 
       {/* Global search overlay */}
       <WorkspaceGlobalSearch />
+      <RequiredPasswordChangeGate />
 
       {/* Mobile overlay: sidebar as drawer */}
       {mobileMenuOpen && (

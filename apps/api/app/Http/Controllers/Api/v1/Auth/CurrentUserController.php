@@ -19,6 +19,7 @@ class CurrentUserController extends Controller
             ->flatMap(fn ($role) => $role->permissions)
             ->unique('id')
             ->values();
+        $visibleRoles = $roles->reject(fn ($role) => str_starts_with($role->slug, 'member-custom-'));
 
         return response()->json([
             'user' => [
@@ -62,8 +63,9 @@ class CurrentUserController extends Controller
                 'status' => $membership->status,
                 'joined_at' => $membership->joined_at,
                 'last_accessed_at' => $membership->last_accessed_at,
+                'must_change_password' => (bool) $membership->must_change_password,
             ],
-            'roles' => $roles->map(fn ($role) => [
+            'roles' => $visibleRoles->map(fn ($role) => [
                 'id' => $role->id,
                 'name' => $role->name,
                 'slug' => $role->slug,
