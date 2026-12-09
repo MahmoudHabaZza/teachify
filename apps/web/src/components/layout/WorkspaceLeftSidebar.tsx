@@ -93,6 +93,7 @@ export function WorkspaceLeftSidebar() {
   const instructorsEnabled = activeTenant?.feature_flags?.has_instructors === true;
   const blogEnabled = activeTenant?.feature_flags?.has_blog === true;
   const servicesEnabled = activeTenant?.feature_flags?.has_services === true;
+  const educationalStagesEnabled = activeTenant?.feature_flags?.has_educational_stages !== false;
   const canManageEducationFeatures = useCan("education_features.manage");
   const canSeeStaffManagement = useCan("users.view");
   const {
@@ -451,6 +452,7 @@ export function WorkspaceLeftSidebar() {
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageWhyChooseUs)}
               />
+              {educationalStagesEnabled && (
               <StudioSidebarItem
                 icon={<GraduationCap className="h-4 w-4" />}
                 label="المستويات التعليمية"
@@ -459,6 +461,7 @@ export function WorkspaceLeftSidebar() {
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageEducationalStages)}
               />
+              )}
               <StudioSidebarItem
                 icon={<MessagesSquare className="h-4 w-4" />}
                 label="سكشن منتدى الطلاب"

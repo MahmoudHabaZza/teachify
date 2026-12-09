@@ -55,10 +55,11 @@ export function usePublicNavLinks(): PublicNavLink[] {
 
   const hasServices = tenant?.feature_flags?.has_services ?? false;
   const hasInstructors = tenant?.feature_flags?.has_instructors ?? false;
+  const hasEducationalStages = tenant?.feature_flags?.has_educational_stages !== false;
 
   return useMemo(
     () => [
-      ...baseNavLinks,
+      ...baseNavLinks.filter((link) => hasEducationalStages || link.scrollTarget !== "educational-stages"),
       ...(hasServices
         ? [{ label: "الخدمات", href: routes.publicServices, icon: BriefcaseBusiness }]
         : []),
@@ -68,7 +69,7 @@ export function usePublicNavLinks(): PublicNavLink[] {
         : []),
       { label: aboutNav.navLabel, href: routes.publicAbout, icon: getAboutIcon(aboutNav.navIcon) },
     ],
-    [hasServices, hasInstructors, aboutPage],
+    [hasServices, hasInstructors, hasEducationalStages, aboutPage],
   );
 }
 
@@ -81,7 +82,11 @@ export function useMobileNavLinks(): PublicNavLink[] {
   const desktopLinks = usePublicNavLinks();
 
   return useMemo(() => {
-    const links = new Map(mobileBaseNavLinks.map((link) => [link.href, link]));
+    const links = new Map(
+      mobileBaseNavLinks
+        .filter((link) => desktopLinks.some((desktopLink) => desktopLink.href === link.href))
+        .map((link) => [link.href, link]),
+    );
     for (const link of desktopLinks) links.set(link.href, link);
     return Array.from(links.values());
   }, [desktopLinks]);

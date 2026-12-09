@@ -14,9 +14,8 @@ use Illuminate\Support\Facades\DB;
  *
  * The schema is shared between tenants, so "enabling" a module means flipping
  * the tenant flag (the tables are already present from the global migrations).
- * Disabling purges only that tenant's data and detaches it from courses. The
- * educational_stages rows are deliberately kept: they also back the dynamic
- * "educational levels" section on the homepage, which is never removed.
+ * Disabling hides and blocks the module while preserving tenant data so the
+ * same content and course relationships return when the module is enabled.
  */
 class EducationFeatureToggleService
 {
@@ -48,19 +47,6 @@ class EducationFeatureToggleService
         ];
 
         DB::transaction(function () use ($tenant, $current, $next): void {
-            if ($current[EducationFeatures::STAGES] && ! $next[EducationFeatures::STAGES]) {
-                // Detach courses from stages but keep the rows that feed the
-                // dynamic homepage "educational levels" section.
-                Course::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->update(['educational_stage_id' => null]);
-
-                SeoContent::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->where('content_type', 'stage')
-                    ->forceDelete();
-            }
-
             if ($current[EducationFeatures::SUBJECTS] && ! $next[EducationFeatures::SUBJECTS]) {
                 Course::query()
                     ->where('tenant_id', $tenant->id)

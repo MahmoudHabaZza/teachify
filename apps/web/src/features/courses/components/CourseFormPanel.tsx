@@ -159,6 +159,7 @@ function CourseFormPanel({
   const { tenant } = useActiveTenant();
   const { data: stagesData } = useEducationalStagesList(undefined, instructorToken);
   const stages = stagesData?.data ?? [];
+  const stagesEnabled = tenant?.feature_flags?.has_educational_stages !== false;
   const regionalPricingEnabled = tenant?.feature_flags?.has_regional_pricing === true;
   const [formData, setFormData] = useState<CreateCoursePayload>(EMPTY_FORM);
   const [countryToAdd, setCountryToAdd] = useState("");
@@ -483,6 +484,7 @@ function CourseFormPanel({
                 </AppSelect>
               </div>
               <div className="space-y-2">
+                {stagesEnabled && <>
                 <Label htmlFor="form-educational-stage">المرحلة التعليمية</Label>
     <AppSelect
       value={formData.educationalStageId ? String(formData.educationalStageId) : ""}
@@ -500,6 +502,7 @@ function CourseFormPanel({
         ))}
       </AppSelectContent>
     </AppSelect>
+                </>}
   </div>
   <div className="space-y-2">
     <Label htmlFor="form-language">اللغة</Label>

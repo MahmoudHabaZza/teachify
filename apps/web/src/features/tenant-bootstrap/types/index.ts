@@ -74,6 +74,7 @@ export interface TenantByDomainResponse {
     has_services?: boolean;
     has_wallet?: boolean;
     has_regional_pricing?: boolean;
+    has_educational_stages?: boolean;
   } | null;
   branding: TenantBranding;
   /** Platform-level brand colors (the "platform colors" field). Distinct from

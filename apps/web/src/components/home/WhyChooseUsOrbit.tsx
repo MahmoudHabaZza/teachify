@@ -511,7 +511,7 @@ function JourneyRibbon({ ink, muted, hairline }: { ink: string; muted: string; h
    start column, mastery-ring core panel on
    the end column, student-path ribbon below.
    ─────────────────────────────────────── */
-export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings }) {
+export function WhyChooseUsOrbit({ settings, stagesEnabled = true }: { settings?: WhyChooseUsSettings; stagesEnabled?: boolean }) {
   const { data } = usePublicWhyChooseUs();
   const src = settings ?? data ?? DEFAULT_WHY_CHOOSE_US;
 
@@ -595,7 +595,7 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
               {subtitle}
             </p>
 
-            <div className="wcu-anim-rise mt-8" style={{ ["--wcu-d" as string]: "0.18s" }}>
+            {stagesEnabled && <div className="wcu-anim-rise mt-8" style={{ ["--wcu-d" as string]: "0.18s" }}>
               <a
                 href="#educational-stages"
                 onClick={(e) => {
@@ -624,7 +624,7 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
                   />
                 </span>
               </a>
-            </div>
+            </div>}
           </div>
 
           {/* Counter anchor — real feature count, editorial ledger styling */}
