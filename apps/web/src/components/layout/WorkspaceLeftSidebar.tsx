@@ -23,6 +23,7 @@ import {
   GraduationCap,
   TicketCheck,
   CreditCard,
+  ReceiptText,
   ImageIcon,
   Search,
   ClipboardCheck,
@@ -95,6 +96,7 @@ export function WorkspaceLeftSidebar() {
   const servicesEnabled = activeTenant?.feature_flags?.has_services === true;
   const educationalStagesEnabled = activeTenant?.feature_flags?.has_educational_stages !== false;
   const canManageEducationFeatures = useCan("education_features.manage");
+  const canManagePaymentGateway = useCan("payment-gateway.manage");
   const canSeeStaffManagement = useCan("users.view");
   const {
     leftSidebarOpen,
@@ -395,6 +397,15 @@ export function WorkspaceLeftSidebar() {
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate("/teacher/settings/payment-gateway")}
               />
+              {canManagePaymentGateway && (
+                <StudioSidebarItem
+                  icon={<ReceiptText className="h-4 w-4" />}
+                  label="سجل المدفوعات"
+                  active={pathname.startsWith(routes.dashboardPaymentHistory)}
+                  collapsed={leftSidebarCollapsed}
+                  onClick={() => handleNavigate(routes.dashboardPaymentHistory)}
+                />
+              )}
             
               <StudioSidebarItem
                 icon={<MessageSquare className="h-4 w-4" />}
