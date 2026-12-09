@@ -31,10 +31,11 @@ const FEATURES: Array<{
 }> = [
   {
     key: "has_educational_stages",
-    label: "??????? ?????????",
-    description: "????? ?????? ??????? ????????? ?????? ????????? ?????? ?? ?????? ???????? ?????? ????????.",
+    label: "المستويات التعليمية",
+    description:
+      "إدارة المستويات التعليمية وربطها بالمحتوى. إيقافها يخفي أقسامها وصفحاتها مؤقتًا.",
     disableWarning:
-      "???? ????? ????? ?????? ??????? ????????? ?????? ?????? ????????. ???? ?????? ??????? ?????? ????????? ??????? ?????? ??? ????? ???????.",
+      "ستُخفى أقسام وصفحات المستويات التعليمية مؤقتًا، مع الاحتفاظ بالبيانات والروابط لإعادتها عند التفعيل.",
   },
   {
     key: "has_educational_subjects",
@@ -42,13 +43,13 @@ const FEATURES: Array<{
     description:
       "إنشاء المواد التعليمية وربطها بالكورسات واستخدامها في الفلاتر.",
     disableWarning:
-      "سيتم حذف كل المواد التعليمية لهذا التنانت نهائياً، وإلغاء ربط الكورسات بها، وحذف محتوى SEO المرتبط بها.",
+      "ستُخفى المواد التعليمية مؤقتًا مع الاحتفاظ بها وبروابطها بالكورسات، وستعود عند إعادة التفعيل.",
   },
 ];
 
 export default function EducationFeaturesSettingsPage() {
   const canManage = useCan("education_features.manage");
-  const { data, isLoading, isError, refetch } = useEducationFeatures();
+  const { data, isPending, isError, refetch } = useEducationFeatures();
   const update = useUpdateEducationFeatures();
   const [draft, setDraft] = useState<Partial<EducationFeatureFlags>>({});
 
@@ -56,13 +57,23 @@ export default function EducationFeaturesSettingsPage() {
     return (
       <AppErrorState
         title="غير مسموح"
-        description="ليس لديك صلاحية إعدادات الميزات التعليمية."
+        description="ليس لديك صلاحية إدارة إعدادات الميزات التعليمية."
       />
     );
   }
 
-  if (isLoading) return <AppLoadingState />;
-  if (isError || !data) return <AppErrorState onRetry={() => refetch()} />;
+  if (isPending) {
+    return <AppLoadingState label="جارٍ تحميل إعدادات التعليم..." />;
+  }
+  if (isError || !data) {
+    return (
+      <AppErrorState
+        title="تعذر تحميل الإعدادات"
+        description="تعذر جلب إعدادات الميزات التعليمية. تحقق من اتصالك ثم أعد المحاولة."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   const form: EducationFeatureFlags = { ...data, ...draft };
 
@@ -79,8 +90,8 @@ export default function EducationFeaturesSettingsPage() {
   return (
     <AppPage maxWidth="xl">
       <AppPageHeader
-        title="ميزات المنصة"
-        description="فعّل أو ألغِ الميزات التعليمية المناسبة لهذه الأكاديمية."
+        title="الميزات التعليمية"
+        description="فعّل أو أوقف المستويات والمواد التعليمية لهذه الأكاديمية. الإيقاف يخفيها مؤقتًا ويحفظ بياناتها لإعادتها عند التفعيل."
       />
       <AppDivider className="mb-8" />
 
@@ -101,6 +112,7 @@ export default function EducationFeaturesSettingsPage() {
                   </div>
                   <AppSwitch
                     checked={enabled}
+                    disabled={update.isPending}
                     onCheckedChange={(value) =>
                       setDraft((prev) => ({ ...prev, [feature.key]: value }))
                     }
@@ -122,7 +134,7 @@ export default function EducationFeaturesSettingsPage() {
           <AppButton
             onClick={save}
             loading={update.isPending}
-            disabled={Object.keys(draft).length === 0}
+            disabled={update.isPending || Object.keys(draft).length === 0}
           >
             <Save className="h-4 w-4" />
             حفظ الإعدادات

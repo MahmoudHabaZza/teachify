@@ -349,7 +349,7 @@ export function WorkspaceLeftSidebar() {
               {canManageEducationFeatures && (
                 <StudioSidebarItem
                   icon={<SlidersHorizontal className="h-4 w-4" />}
-                  label="ميزات المنصة"
+                  label="إعدادات التعليم"
                   active={pathname.startsWith(routes.dashboardEducationFeatures)}
                   collapsed={leftSidebarCollapsed}
                   onClick={() => handleNavigate(routes.dashboardEducationFeatures)}
