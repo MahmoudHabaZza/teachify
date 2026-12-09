@@ -54,7 +54,8 @@ export function usePublicNavLinks(): PublicNavLink[] {
   const aboutNav = aboutPage?.enabled ? aboutPage : DEFAULT_ABOUT_PAGE;
 
   const hasServices = tenant?.feature_flags?.has_services ?? false;
-  const hasInstructors = tenant?.feature_flags?.has_instructors ?? false;
+  const hasInstructors = tenant?.slug !== "geo-top"
+    && (tenant?.feature_flags?.has_instructors ?? false);
   const hasEducationalStages = tenant?.feature_flags?.has_educational_stages !== false;
 
   return useMemo(
