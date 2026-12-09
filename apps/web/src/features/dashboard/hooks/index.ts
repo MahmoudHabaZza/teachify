@@ -10,9 +10,12 @@ const dashboardKeys = {
 };
 
 export function useDashboardStats(params: DashboardQueryParams = {}) {
-  const tenantScope = useTenantStore((state) =>
+  const storedTenantScope = useTenantStore((state) =>
     String(state.activeTenant?.id ?? state.domain ?? "unknown"),
   );
+  const tenantScope = typeof window !== "undefined"
+    ? window.location.hostname.toLowerCase()
+    : storedTenantScope;
 
   return useQuery({
     queryKey: [...dashboardKeys.stats(params), tenantScope],

@@ -52,12 +52,19 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
   const isDashboardStatsRequest = config.url?.split("?")[0]?.endsWith("/dashboard/stats") ?? false;
 
-  if (!isPublic && isDashboardStatsRequest && tenantDomain) {
-    // The dashboard is tenant-domain scoped. A persisted tenant ID can outlive
-    // a domain switch, so resolve this aggregate from the current tenant domain
-    // instead of letting a stale ID silently return another tenant's counts.
-    config.headers.set(TENANT_DOMAIN_HEADER, tenantDomain);
-    config.headers.delete(TENANT_ID_HEADER);
+  if (!isPublic && isDashboardStatsRequest) {
+    // Resolve dashboard aggregates from the actual page host. The persisted
+    // tenant store can belong to a different academy after changing domains.
+    const currentHost = typeof window !== "undefined"
+      ? window.location.hostname
+      : tenantDomain;
+    if (currentHost) {
+      config.headers.set(TENANT_DOMAIN_HEADER, currentHost);
+      config.headers.delete(TENANT_ID_HEADER);
+    } else if (tenantId) {
+      config.headers.set(TENANT_ID_HEADER, tenantId);
+      config.headers.delete(TENANT_DOMAIN_HEADER);
+    }
     config.headers.set("Cache-Control", "no-cache");
   } else if (isPublic) {
     // Login and tenant-resolution endpoints still need tenant context.

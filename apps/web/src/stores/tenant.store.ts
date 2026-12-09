@@ -177,7 +177,13 @@ export const useTenantStore = create<TenantState>()(
     fontOverridden: false,
     studentFieldsOverridden: false,
 
-    setActiveTenant: (tenant) => set({ activeTenant: tenant }),
+    setActiveTenant: (tenant) => set(() => ({
+      activeTenant: tenant,
+      // Keep the request context in sync with the authoritative tenant payload;
+      // this field is persisted separately and otherwise can outlive a domain switch.
+      domain: tenant?.domain ?? null,
+      subdomain: null,
+    })),
 
     setTenantSite: ({ name, favicon, logo_type, logo_icon, logo_image, font, primary_color, secondary_color }) =>
       set((state) => {
