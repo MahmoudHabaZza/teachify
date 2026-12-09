@@ -2,9 +2,6 @@
 
 namespace App\Services\Education;
 
-use App\Models\Course;
-use App\Models\SeoContent;
-use App\Models\Subject;
 use App\Models\Tenant;
 use App\Repositories\TenantRepository;
 use Illuminate\Support\Facades\DB;
@@ -46,22 +43,9 @@ class EducationFeatureToggleService
                 : $current[EducationFeatures::SUBJECTS],
         ];
 
-        DB::transaction(function () use ($tenant, $current, $next): void {
-            if ($current[EducationFeatures::SUBJECTS] && ! $next[EducationFeatures::SUBJECTS]) {
-                Course::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->update(['subject_id' => null]);
-
-                SeoContent::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->where('content_type', 'subject')
-                    ->forceDelete();
-
-                Subject::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->forceDelete();
-            }
-
+        DB::transaction(function () use ($tenant, $next): void {
+            // Disabling an optional module only hides and blocks its UI/API.
+            // Keep its rows and relationships so re-enabling restores everything.
             $tenant->feature_flags = array_merge($tenant->feature_flags ?? [], $next);
             $tenant->save();
         });
