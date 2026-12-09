@@ -16,9 +16,8 @@ function prefersReducedMotion(): boolean {
  * Compact navigation strip for phones and tablets (< lg).
  *
  * Every desktop entry — including the optional feature-flagged ones — stays in
- * this strip. It replaces the old oversized wrapped tiles with a single
- * scrollable row so the storefront chrome takes a fraction of the vertical
- * space. Search and theme toggling live in the top bar on every breakpoint.
+ * this strip. On phones, use a compact grid so every destination is visible
+ * without asking people to discover a horizontal scroll area.
  */
 export function MobileSecondaryNav() {
   const pathname = usePathname();
@@ -53,7 +52,7 @@ export function MobileSecondaryNav() {
     <div className="px-2 pb-2 pt-1 lg:hidden">
       <nav
         aria-label="التصفح"
-        className="flex items-stretch gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-background/90 p-1 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.5)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="grid grid-cols-4 items-stretch gap-1 rounded-2xl border border-border/70 bg-background/90 p-1 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:grid-cols-5"
       >
         {navLinks.map((link) => {
           const isActive = link.href === "/"
@@ -69,7 +68,7 @@ export function MobileSecondaryNav() {
               aria-label={link.label}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "group relative flex min-w-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-colors duration-200 active:scale-[0.97]",
+                "group relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center transition-colors duration-200 active:scale-[0.97]",
                 isActive
                   ? "bg-[var(--brand-primary)] text-[var(--brand-primary-contrast)] shadow-sm"
                   : "text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground",
@@ -89,7 +88,7 @@ export function MobileSecondaryNav() {
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <span className="w-full truncate text-[10px] font-medium leading-tight sm:text-[11px]">
+              <span className="w-full text-[10px] font-medium leading-tight sm:text-[11px]">
                 {link.label}
               </span>
             </Link>
