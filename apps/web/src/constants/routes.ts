@@ -6,6 +6,7 @@ export const routes = {
   home: "/",
   publicCourse: "/courses",
   publicServices: "/services",
+  publicProjects: "/projects",
   // Auth
   tenantLogin: "/tenant-login",
   // Teacher control panel (tenant dashboard) — all under /teacher/
@@ -19,6 +20,7 @@ export const routes = {
   dashboardBlog: "/teacher/blog",
   dashboardBlogDesign: "/teacher/settings/blog-design",
   dashboardServices: "/teacher/services",
+  dashboardProjects: "/teacher/projects",
   dashboardPaymentHistory: "/teacher/payment-history",
   // Teacher SEO & Content Studio — under /teacher/seo/
   seoStudio: "/teacher/seo",

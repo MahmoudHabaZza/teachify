@@ -144,6 +144,7 @@ interface TenantState {
       has_regional_pricing?: boolean;
       has_educational_stages?: boolean;
       has_educational_subjects?: boolean;
+      has_projects?: boolean;
     } | null;
     branding: TenantBranding;
     platformBranding?: TenantBranding | null;

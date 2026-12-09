@@ -200,6 +200,7 @@ export interface Tenant {
     hasServices?: boolean;
     hasWallet?: boolean;
     hasRegionalPricing?: boolean;
+    hasProjects?: boolean;
   };
   instructorDisableMode?: "retain" | "purge";
   subscription: TenantSubscription;

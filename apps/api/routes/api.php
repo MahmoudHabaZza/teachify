@@ -159,6 +159,7 @@ use App\Http\Controllers\Api\v1\Tenant\RechargeCodeController;
 use App\Http\Controllers\Api\v1\Tenant\SubjectController;
 use App\Http\Controllers\Api\v1\Tenant\TenantAuthController;
 use App\Http\Controllers\Api\v1\Tenant\TenantServiceController;
+use App\Http\Controllers\Api\v1\Tenant\TenantProjectController;
 use App\Http\Controllers\Api\v1\Wallet\WalletController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -451,6 +452,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/public/news', [PublicNewsController::class, 'index']);
     Route::get('/public/services', [TenantServiceController::class, 'publicIndex']);
     Route::get('/public/services/{service}', [TenantServiceController::class, 'publicShow']);
+    Route::get('/public/projects', [TenantProjectController::class, 'publicIndex']);
+    Route::get('/public/projects/{slug}', [TenantProjectController::class, 'publicShow']);
     Route::post('/public/translate', PublicTranslationController::class)->middleware('throttle:180,1');
     Route::get('/public/blog', [BlogController::class, 'publicIndex']);
     Route::get('/public/blog/{slug}', [BlogController::class, 'publicShow']);
@@ -507,6 +510,11 @@ Route::prefix('v1')->group(function () {
 
     // Enrollment check (requires auth)
     Route::middleware(['auth:sanctum', 'tenant.membership'])->group(function () {
+        Route::get('/projects', [TenantProjectController::class, 'index'])->middleware('permission:tenant.manage');
+        Route::post('/projects/upload-image', [TenantProjectController::class, 'uploadImage'])->middleware(['permission:tenant.manage', 'throttle:30,1']);
+        Route::post('/projects', [TenantProjectController::class, 'store'])->middleware('permission:tenant.manage');
+        Route::put('/projects/{project}', [TenantProjectController::class, 'update'])->whereNumber('project')->middleware('permission:tenant.manage');
+        Route::delete('/projects/{project}', [TenantProjectController::class, 'destroy'])->whereNumber('project')->middleware('permission:tenant.manage');
         Route::get('/services', [TenantServiceController::class, 'index'])->middleware('permission:tenant.manage');
         Route::get('/services/instructors', [TenantServiceController::class, 'instructors'])->middleware('permission:tenant.manage');
         Route::post('/services/upload-image', [TenantServiceController::class, 'uploadImage'])->middleware(['permission:tenant.manage', 'throttle:30,1']);

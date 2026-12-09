@@ -33,6 +33,7 @@ import {
   Compass,
   Newspaper,
   BriefcaseBusiness,
+  FolderKanban,
   UsersRound,
   Info,
   Mail,
@@ -94,6 +95,8 @@ export function WorkspaceLeftSidebar() {
   const instructorsEnabled = activeTenant?.feature_flags?.has_instructors === true;
   const blogEnabled = activeTenant?.feature_flags?.has_blog === true;
   const servicesEnabled = activeTenant?.feature_flags?.has_services === true;
+  const projectsEnabled = activeTenant?.feature_flags?.has_projects === true;
+  const canManageTenant = useCan("tenant.manage");
   const educationalStagesEnabled = activeTenant?.feature_flags?.has_educational_stages !== false;
   const canManageEducationFeatures = useCan("education_features.manage");
   const canManagePaymentGateway = useCan("payment-gateway.manage");
@@ -494,6 +497,7 @@ export function WorkspaceLeftSidebar() {
             {/* Site pages (legal + footer) */}
             <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "صفحات الموقع"} collapsed={leftSidebarCollapsed}>
               {servicesEnabled && <StudioSidebarItem icon={<BriefcaseBusiness className="h-4 w-4" />} label="إدارة الخدمات" active={pathname.startsWith(routes.dashboardServices)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardServices)} />}
+              {projectsEnabled && canManageTenant && <StudioSidebarItem icon={<FolderKanban className="h-4 w-4" />} label="المشاريع" active={pathname.startsWith(routes.dashboardProjects)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardProjects)} />}
               {blogEnabled && (
                 <StudioSidebarItem
                   icon={<Newspaper className="h-4 w-4" />}
