@@ -58,6 +58,7 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     // instead of letting a stale ID silently return another tenant's counts.
     config.headers.set(TENANT_DOMAIN_HEADER, tenantDomain);
     config.headers.delete(TENANT_ID_HEADER);
+    config.headers.set("Cache-Control", "no-cache");
   } else if (isPublic) {
     // Login and tenant-resolution endpoints still need tenant context.
     // Send the tenant ID or domain so the backend can identify the academy

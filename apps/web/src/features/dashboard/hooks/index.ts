@@ -1,6 +1,7 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { dashboardService } from "../services";
 import type { DashboardQueryParams } from "../types";
+import { useTenantStore } from "@/stores/tenant.store";
 
 const dashboardKeys = {
   all: ["dashboard"] as const,
@@ -9,12 +10,18 @@ const dashboardKeys = {
 };
 
 export function useDashboardStats(params: DashboardQueryParams = {}) {
+  const tenantScope = useTenantStore((state) =>
+    String(state.activeTenant?.id ?? state.domain ?? "unknown"),
+  );
+
   return useQuery({
-    queryKey: dashboardKeys.stats(params),
+    queryKey: [...dashboardKeys.stats(params), tenantScope],
     queryFn: () => dashboardService.getStats(params),
-    staleTime: 30_000,
+    staleTime: 0,
     retry: 2,
-    placeholderData: keepPreviousData,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
   });
 }
 

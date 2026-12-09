@@ -350,7 +350,7 @@ class TeacherDashboardController extends Controller
                 'exam_performance' => $examPerformance,
             ],
             'recent_activity' => $recentActivity,
-        ]);
+        ])->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     }
 
     // ─────────────────────────────────────────────────────────────────────────
