@@ -10,6 +10,7 @@ import { DEFAULT_TICKER, TOPBAR_SOCIAL_PLATFORMS } from "@/features/homepage/new
 import type { NewsItem } from "@/features/homepage/news/types";
 import { cn } from "@/lib/cn";
 import { NewsTickerLoading } from "@/components/home/NewsTickerLoading";
+import { TopbarSocialIcon } from "@/components/home/TopbarSocialIcon";
 
 function NewsChip({
   item,
@@ -230,27 +231,55 @@ export function NewsTicker({
       .map((platform) => ({ ...platform, href: topbar.socials?.[platform.key]?.trim() ?? "" }))
       .filter((platform) => platform.href.startsWith("https://") || platform.href.startsWith("http://"));
     return (
-      <div className={cn("w-full border-b border-black/5", className)} style={{ backgroundColor: topBg, color: topText }}>
-        <div className="mx-auto flex min-h-10 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-1 px-4 py-2 text-xs sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+      <div
+        className={cn("contact-topbar relative isolate w-full overflow-hidden border-b border-black/15", className)}
+        style={{ backgroundColor: topBg, color: topText }}
+      >
+        <div
+          className="contact-topbar__inner relative mx-auto w-full max-w-7xl px-3 py-2 sm:px-6 lg:h-10 lg:overflow-visible lg:px-4 lg:py-0"
+          style={{ "--tb-sec": secondary, "--tb-sec-text": contrastText(secondary) } as CSSProperties}
+        >
+        <div className="flex w-full min-w-0 flex-col items-stretch justify-center gap-2 lg:h-full lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          {contact.length > 0 && (
+          <div className="contact-topbar__group flex w-full min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 lg:w-auto lg:flex-nowrap lg:justify-start lg:gap-0">
             {contact.map(({ href, label, Icon }) => {
-              const content = <><Icon className="h-3.5 w-3.5 shrink-0" /><span>{label}</span></>;
-              return href ? <a key={label} href={href} className="inline-flex items-center gap-1.5 opacity-90 transition-opacity hover:opacity-100">{content}</a> : <span key={label} className="inline-flex items-center gap-1.5 opacity-90">{content}</span>;
+              const content = (
+                <>
+                  <span className="contact-topbar__icon grid h-6 w-6 shrink-0 place-items-center rounded-full">
+                    <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 text-xs font-semibold leading-5 [overflow-wrap:anywhere] lg:whitespace-nowrap" dir={Icon === Phone || Icon === Mail ? "ltr" : "auto"}>
+                    {label}
+                  </span>
+                </>
+              );
+              const itemClass = "contact-topbar__item inline-flex min-h-9 min-w-0 max-w-full items-center gap-2 px-2 lg:h-8 lg:min-h-0 lg:shrink-0 lg:px-3";
+              const key = `${href ?? "address"}-${label}`;
+              return href
+                ? <a key={key} href={href} className={itemClass}>{content}</a>
+                : <span key={key} className={itemClass}>{content}</span>;
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {topbar.message && <span className="font-medium">{topbar.message}</span>}
+          )}
+          <div className="flex w-full min-w-0 flex-col items-center justify-center gap-2 lg:w-auto lg:flex-initial lg:flex-row lg:flex-wrap lg:justify-end lg:gap-3">
+            {topbar.message && (
+              <div className="contact-topbar__message inline-flex max-w-full items-center justify-center gap-2 px-3 py-1 lg:h-7 lg:px-4 lg:py-0">
+                <Megaphone className="contact-topbar__megaphone h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                <span className="min-w-0 text-center text-xs font-bold leading-relaxed [overflow-wrap:anywhere] lg:whitespace-nowrap">{topbar.message}</span>
+              </div>
+            )}
             {socialLinks.length > 0 && (
-              <nav className="flex items-center gap-2" aria-label="Social media">
-                {socialLinks.map(({ key, label, mark, href }) => (
-                  <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-current/30 px-1 text-[11px] font-bold leading-none opacity-90 transition-opacity hover:opacity-100">
-                    {mark}
+              <nav className="flex max-w-full flex-wrap items-center justify-center gap-2 lg:shrink-0 lg:justify-start" aria-label="Social media">
+                {socialLinks.map(({ key, label, href }) => (
+                  <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="contact-topbar__social grid h-9 w-9 shrink-0 place-items-center rounded-full lg:h-7 lg:w-7">
+                    <TopbarSocialIcon platform={key} className="h-4 w-4" />
                   </a>
                 ))}
               </nav>
             )}
             {!contact.length && !topbar.message && !socialLinks.length && <span className="opacity-75">{config.label}</span>}
           </div>
+        </div>
         </div>
       </div>
     );

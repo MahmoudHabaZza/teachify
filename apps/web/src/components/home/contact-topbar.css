@@ -1,0 +1,246 @@
+/* — Contact topbar: "signal rail" — primary rail, secondary accents, staggered reveal — */
+.contact-topbar {
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 4px 14px -10px rgba(0, 0, 0, 0.6);
+}
+
+/* Thin secondary signal line travelling along the bottom edge. */
+.contact-topbar::after {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: -30%;
+  width: 30%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand-secondary, currentColor);
+  box-shadow: 0 0 10px var(--brand-secondary, currentColor);
+  content: "";
+  pointer-events: none;
+  animation: contact-topbar-signal 7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.contact-topbar__inner > div > * {
+  animation: contact-topbar-reveal 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.contact-topbar__inner > div > *:nth-child(2) { animation-delay: 120ms; }
+.contact-topbar__inner > div > *:nth-child(3) { animation-delay: 240ms; }
+
+.contact-topbar__item {
+  position: relative;
+  color: inherit;
+  transition: color 200ms ease;
+}
+
+/* Hairline dividers between contact items. */
+.contact-topbar__item + .contact-topbar__item::before {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 25%;
+  height: 50%;
+  width: 1px;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+  content: "";
+}
+
+/* Underline that grows from the icon on hover. */
+.contact-topbar__item::after {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tb-sec);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: var(--tb-origin, left);
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[dir="rtl"] .contact-topbar__item::after { --tb-origin: right; }
+.contact-topbar__item:hover::after { transform: scaleX(1); }
+
+.contact-topbar__icon {
+  background: var(--tb-sec);
+  color: var(--tb-sec-text);
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 0%, transparent), 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 300ms ease;
+}
+.contact-topbar__item:hover .contact-topbar__icon {
+  transform: rotate(-12deg) scale(1.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tb-sec) 35%, transparent), 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* Message: slanted secondary tag. */
+.contact-topbar__message {
+  position: relative;
+  color: var(--tb-sec-text);
+  isolation: isolate;
+}
+.contact-topbar__message::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--tb-sec);
+  box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.45);
+  content: "";
+  transform: skewX(-14deg);
+}
+.contact-topbar__megaphone {
+  transform-origin: 30% 70%;
+  animation: contact-topbar-shout 4s ease-in-out infinite;
+}
+
+/* Social: outlined circles that fill with the secondary color. */
+.contact-topbar__social {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  color: inherit;
+  isolation: isolate;
+  transition: color 250ms ease, border-color 250ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 250ms ease;
+}
+.contact-topbar__social::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tb-sec);
+  content: "";
+  transform: translateY(100%);
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.contact-topbar__social:hover {
+  border-color: var(--tb-sec);
+  color: var(--tb-sec-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tb-sec) 30%, transparent);
+  transform: translateY(-2px);
+}
+.contact-topbar__social:hover::before { transform: translateY(0); }
+.contact-topbar__social svg { transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.contact-topbar__social:hover svg { transform: scale(1.15) rotate(-8deg); }
+
+/* 3D coin treatment: raised secondary face, glossy highlight, idle float. */
+.contact-topbar nav { perspective: 600px; }
+.contact-topbar nav .contact-topbar__social {
+  overflow: visible;
+  border: 1.5px solid color-mix(in srgb, currentColor 55%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 35%, transparent), 0 3px 0 rgba(0, 0, 0, 0.28), 0 6px 10px -4px rgba(0, 0, 0, 0.45);
+  transform-style: preserve-3d;
+  animation: contact-topbar-float 4.5s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 180ms);
+}
+.contact-topbar nav .contact-topbar__social::before { transform: scale(0); opacity: 0; transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease; }
+.contact-topbar nav .contact-topbar__social:hover::before { transform: scale(1); opacity: 1; }
+.contact-topbar nav .contact-topbar__social::after {
+  position: absolute;
+  inset: 2px 5px auto;
+  height: 40%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.45), transparent);
+  content: "";
+  pointer-events: none;
+}
+.contact-topbar nav .contact-topbar__social:nth-child(2) { --i: 1; }
+.contact-topbar nav .contact-topbar__social:nth-child(3) { --i: 2; }
+.contact-topbar nav .contact-topbar__social:nth-child(4) { --i: 3; }
+.contact-topbar nav .contact-topbar__social:nth-child(5) { --i: 4; }
+.contact-topbar nav .contact-topbar__social:nth-child(n+6) { --i: 5; }
+.contact-topbar nav .contact-topbar__social:hover {
+  animation: none;
+  border-color: var(--tb-sec);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 0 color-mix(in srgb, var(--tb-sec) 60%, #000), 0 10px 16px -6px rgba(0, 0, 0, 0.55), 0 0 14px color-mix(in srgb, var(--tb-sec) 55%, transparent);
+  transform: translateY(-3px) rotateX(14deg) rotateY(-14deg) scale(1.12);
+}
+.contact-topbar nav .contact-topbar__social:hover svg {
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.3));
+  animation: contact-topbar-spin 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.contact-topbar nav .contact-topbar__social:active { transform: translateY(1px) scale(0.94); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
+
+@keyframes contact-topbar-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes contact-topbar-spin {
+  from { transform: rotateY(0) scale(1); }
+  to { transform: rotateY(360deg) scale(1.15); }
+}
+body.page-is-scrolling .contact-topbar nav .contact-topbar__social { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .contact-topbar nav .contact-topbar__social,
+  .contact-topbar nav .contact-topbar__social:hover svg { animation: none; }
+  .contact-topbar nav .contact-topbar__social:hover { transform: none; }
+}
+
+.contact-topbar__item:active,
+.contact-topbar__social:active {
+  transform: scale(0.94);
+}
+
+.contact-topbar__item:focus-visible,
+.contact-topbar__social:focus-visible {
+  outline: 2px solid var(--tb-sec);
+  outline-offset: 2px;
+}
+
+@keyframes contact-topbar-signal {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(440%); }
+}
+
+@keyframes contact-topbar-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes contact-topbar-shout {
+  0%, 80%, 100% { transform: rotate(0); }
+  84% { transform: rotate(-14deg) scale(1.1); }
+  88% { transform: rotate(10deg) scale(1.1); }
+  92% { transform: rotate(-6deg); }
+}
+
+body.page-is-scrolling .contact-topbar::after,
+body.page-is-scrolling .contact-topbar__megaphone {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-topbar::after,
+  .contact-topbar__megaphone,
+  .contact-topbar__inner > div > * {
+    animation: none;
+  }
+
+  .contact-topbar__item::after,
+  .contact-topbar__icon,
+  .contact-topbar__social,
+  .contact-topbar__social::before,
+  .contact-topbar__social svg {
+    transition: none;
+  }
+
+  .contact-topbar__item:hover .contact-topbar__icon,
+  .contact-topbar__social:hover,
+  .contact-topbar__social:hover svg,
+  .contact-topbar__item:active,
+  .contact-topbar__social:active {
+    transform: none;
+  }
+}
+
+/* Mobile layout: keep every contact field visible and make social controls easy to tap. */
+@media (max-width: 767px) {
+  .contact-topbar__inner { height: auto; min-height: 0; overflow: visible; }
+  .contact-topbar__group { width: 100%; flex: 0 1 auto; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+  .contact-topbar__item { min-width: 0; max-width: 100%; min-height: 36px; height: auto; padding-inline: 8px; }
+  .contact-topbar__item > span:last-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
+  .contact-topbar__message { max-width: 100%; height: auto; min-height: 28px; padding-block: 5px; text-align: center; }
+  .contact-topbar__message > span { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+  .contact-topbar nav { width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .contact-topbar nav .contact-topbar__social { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-topbar nav .contact-topbar__social { animation: none; }
+}
