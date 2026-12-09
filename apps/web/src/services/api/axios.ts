@@ -50,7 +50,15 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
   config.baseURL = resolveApiBaseUrl();
 
-  if (isPublic) {
+  const isDashboardStatsRequest = config.url?.split("?")[0]?.endsWith("/dashboard/stats") ?? false;
+
+  if (!isPublic && isDashboardStatsRequest && tenantDomain) {
+    // The dashboard is tenant-domain scoped. A persisted tenant ID can outlive
+    // a domain switch, so resolve this aggregate from the current tenant domain
+    // instead of letting a stale ID silently return another tenant's counts.
+    config.headers.set(TENANT_DOMAIN_HEADER, tenantDomain);
+    config.headers.delete(TENANT_ID_HEADER);
+  } else if (isPublic) {
     // Login and tenant-resolution endpoints still need tenant context.
     // Send the tenant ID or domain so the backend can identify the academy
     // without relying on the Host header (which is often localhost behind a
