@@ -3,7 +3,8 @@
 import { useEffect, useInsertionEffect, useRef } from "react";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
-import { translateUiText } from "@/i18n/translate";
+import { currentClientLocale, translateUiText } from "@/i18n/translate";
+import { isAppLocale, LOCALE_CHANGE_EVENT, type AppLocale } from "@/i18n/config";
 import {
   getAutoTranslation,
   hasArabic,
@@ -72,13 +73,14 @@ export function LocaleApplier() {
     if (typeof document === "undefined") return;
 
     const unresolved = new Set<string>();
+    let activeLocale: AppLocale = currentClientLocale();
     /**
      * Dictionary first (fast, curated). If the string still contains Arabic,
      * use a cached machine translation or queue it for the API.
      */
     const resolveText = (original: string): string => {
       const english = translateUiText(original, "en");
-      if (locale !== "en") {
+      if (activeLocale !== "en") {
         if (hasArabic(english) && original.trim()) unresolved.add(original.trim());
         return original;
       }
@@ -98,7 +100,7 @@ export function LocaleApplier() {
 
       const stored = titleState.current;
 
-      if (locale !== "en") {
+      if (activeLocale !== "en") {
         if (stored?.translated && current === stored.translated) {
           document.title = stored.original;
         }
@@ -208,6 +210,15 @@ export function LocaleApplier() {
     // Re-run as soon as a batch of API translations arrives.
     const unsubscribe = subscribeAutoTranslation(schedule);
 
+    const onLocaleChange = (event: Event) => {
+      const requested = (event as CustomEvent<{ locale?: string }>).detail?.locale;
+      activeLocale = isAppLocale(requested) ? requested : currentClientLocale();
+      // Cached dictionary and browser translations are applied in this click
+      // turn. Anything still missing is queued without blocking the switch.
+      apply();
+    };
+    window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+
     // Apply translations from the local cache immediately; uncached strings
     // are translated in the background without blocking the page.
     apply();
@@ -215,6 +226,7 @@ export function LocaleApplier() {
     return () => {
       observer.disconnect();
       unsubscribe();
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
       if (frame.current !== null) clearTimeout(frame.current);
       frame.current = null;
     };

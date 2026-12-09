@@ -3,6 +3,7 @@ export type AppLocale = (typeof locales)[number];
 
 export const defaultLocale: AppLocale = "ar";
 export const LOCALE_COOKIE = "teachify-locale";
+export const LOCALE_CHANGE_EVENT = "teachify:locale-change";
 
 /** True when dir="rtl" should be used for the given locale. */
 export function isRtl(locale: AppLocale | string): boolean {
@@ -35,7 +36,25 @@ export function persistLocale(locale: AppLocale): void {
     document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0; samesite=lax${domain}${secure}`;
   }
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax${domain}${secure}`;
-  document.documentElement.lang = locale;
-  document.documentElement.dir = isRtl(locale) ? "rtl" : "ltr";
-  document.documentElement.dataset.locale = locale;
+  const root = document.documentElement;
+  root.lang = locale;
+  root.dir = isRtl(locale) ? "rtl" : "ltr";
+  root.dataset.locale = locale;
+
+  // Match the server-selected fallback font immediately. A tenant's explicit
+  // font remains unchanged across locales.
+  if (root.dataset.tenantFont !== "true") {
+    root.style.setProperty(
+      "--font-sans",
+      locale === "en"
+        ? 'var(--font-inter-local), "Inter", "system-ui", "sans-serif"'
+        : 'var(--font-cairo-local), "Cairo", "system-ui", "sans-serif"',
+    );
+    root.style.setProperty(
+      "--font-display",
+      locale === "en"
+        ? 'var(--font-inter-local), "Inter", "system-ui", "sans-serif"'
+        : 'var(--font-almarai-local), "Almarai", "system-ui", "sans-serif"',
+    );
+  }
 }
