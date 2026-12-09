@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { TrendingUp, TrendingDown, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Skeleton } from "./Skeleton";
@@ -55,39 +54,10 @@ const colorConfig = {
   },
 };
 
-function AnimatedNumber({ value, prefix, suffix, delay = 0 }: { value: number; prefix?: string; suffix?: string; delay?: number }) {
-  const [display, setDisplay] = useState(0);
-  const ref = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
-  const [started, setStarted] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setStarted(true), delay);
-    return () => clearTimeout(timer);
-  }, [delay]);
-
-  useEffect(() => {
-    if (!started) return;
-    const duration = 800;
-    const steps = 30;
-    const increment = value / steps;
-    let current = 0;
-    let step = 0;
-
-    ref.current = setInterval(() => {
-      step++;
-      current = Math.min(Math.round(increment * step), value);
-      setDisplay(current);
-      if (step >= steps) {
-        clearInterval(ref.current);
-      }
-    }, duration / steps);
-
-    return () => clearInterval(ref.current);
-  }, [started, value]);
-
+function MetricNumber({ value, prefix, suffix }: { value: number; prefix?: string; suffix?: string }) {
   return (
     <span className="animate-count-up tabular-nums">
-      {prefix}{formatNumber(display)}{suffix}
+      {prefix}{formatNumber(value)}{suffix}
     </span>
   );
 }
@@ -101,7 +71,6 @@ function AppMetricCard({
   trend,
   color = "primary",
   loading,
-  delay = 0,
   className,
 }: AppMetricCardProps) {
   const colors = colorConfig[color];
@@ -150,7 +119,7 @@ function AppMetricCard({
         </div>
         <p className="text-sm font-medium text-muted-foreground">{title}</p>
         <p className="mt-1 text-2xl font-bold tracking-tight">
-          <AnimatedNumber value={value} prefix={prefix} suffix={suffix} delay={delay} />
+          <MetricNumber value={value} prefix={prefix} suffix={suffix} />
         </p>
       </div>
     </div>
