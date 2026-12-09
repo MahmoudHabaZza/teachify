@@ -120,7 +120,7 @@ async function HomeSections({
           <PublicServicesSection services={services} tenantName={tenantName} />
         </Suspense>
       )}
-      {projectsEnabled && projects.length > 0 && <ProjectsSection projects={projects} tenantName={tenantName} />}
+      {projectsEnabled && <ProjectsSection projects={projects} tenantName={tenantName} />}
       {stagesEnabled && (
         <Suspense fallback={<SectionFallback />}>
           <EducationalStagesSection />
