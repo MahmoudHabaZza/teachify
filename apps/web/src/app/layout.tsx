@@ -226,6 +226,7 @@ export default async function RootLayout({
             )}
           </>
         )}
+        <style>{'html[data-locale="en"]:not([data-locale-ready="true"]) body{visibility:hidden}'}</style>
         <ThemeScript />
         {/* Brand colors server-rendered so the first paint is already correct
             (kills the ~1s flash of the globals.css fallback colors). */}
