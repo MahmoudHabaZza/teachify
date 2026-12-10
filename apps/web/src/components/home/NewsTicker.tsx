@@ -238,6 +238,9 @@ export function NewsTicker({
         <div
           className="contact-topbar__inner relative mx-auto w-full max-w-7xl px-3 py-2 sm:px-6 lg:h-10 lg:overflow-visible lg:px-4 lg:py-0"
           style={{ "--tb-sec": secondary, "--tb-sec-text": contrastText(secondary) } as CSSProperties}
+          role="region"
+          aria-label="معلومات التواصل"
+          tabIndex={0}
         >
         <div className="flex w-full min-w-0 flex-col items-stretch justify-center gap-2 lg:h-full lg:flex-row lg:items-center lg:justify-between lg:gap-4">
           {contact.length > 0 && (
@@ -261,7 +264,7 @@ export function NewsTicker({
             })}
           </div>
           )}
-          <div className="flex w-full min-w-0 flex-col items-center justify-center gap-2 lg:w-auto lg:flex-initial lg:flex-row lg:flex-wrap lg:justify-end lg:gap-3">
+          <div className="contact-topbar__extras flex w-full min-w-0 flex-col items-center justify-center gap-2 lg:w-auto lg:flex-initial lg:flex-row lg:flex-wrap lg:justify-end lg:gap-3">
             {topbar.message && (
               <div className="contact-topbar__message inline-flex max-w-full items-center justify-center gap-2 px-3 py-1 lg:h-7 lg:px-4 lg:py-0">
                 <Megaphone className="contact-topbar__megaphone h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
