@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { Megaphone, ArrowLeft, ChevronUp, ChevronDown, Mail, Phone, MapPin, MoreHorizontal } from "lucide-react";
+import { Megaphone, ArrowLeft, ChevronUp, ChevronDown, Mail, Phone, MapPin } from "lucide-react";
 import { usePlatformBranding } from "@/hooks/usePlatformBranding";
 import { useBrandColors } from "@/hooks/useBrandColors";
 import { usePublicNews } from "@/features/homepage/news/hooks";
@@ -11,14 +11,6 @@ import type { NewsItem } from "@/features/homepage/news/types";
 import { cn } from "@/lib/cn";
 import { NewsTickerLoading } from "@/components/home/NewsTickerLoading";
 import { TopbarSocialIcon } from "@/components/home/TopbarSocialIcon";
-import {
-  AppDropdownMenu,
-  AppDropdownMenuContent,
-  AppDropdownMenuItem,
-  AppDropdownMenuLabel,
-  AppDropdownMenuSeparator,
-  AppDropdownMenuTrigger,
-} from "@/components/ui/AppDropdown";
 
 function NewsChip({
   item,
@@ -272,70 +264,7 @@ export function NewsTicker({
             })}
           </div>
           )}
-          <div className="contact-topbar__mobile-actions hidden shrink-0 lg:hidden">
-            {(contact.length > 0 || socialLinks.length > 0 || topbar.message) && (
-              <AppDropdownMenu>
-                <AppDropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="المزيد من وسائل التواصل"
-                    title="المزيد من وسائل التواصل"
-                    className="inline-flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-full border border-current/30 px-1.5 text-[10px] font-semibold transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  >
-                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                    {socialLinks.length > 0 && <span>{socialLinks.length}</span>}
-                  </button>
-                </AppDropdownMenuTrigger>
-                <AppDropdownMenuContent
-                  align="end"
-                  side="bottom"
-                  sideOffset={8}
-                  className="max-h-[min(70vh,28rem)] w-[min(92vw,22rem)] overflow-y-auto rounded-2xl p-2"
-                >
-                  {socialLinks.length > 0 && (
-                    <>
-                      <AppDropdownMenuLabel className="px-3 py-2 text-xs text-muted-foreground">تابعنا</AppDropdownMenuLabel>
-                      <div className="grid grid-cols-4 gap-1">
-                        {socialLinks.map(({ key, label, href }) => (
-                          <AppDropdownMenuItem key={key} asChild className="h-16 cursor-pointer flex-col justify-center gap-1 rounded-xl px-1 text-[10px]">
-                            <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
-                              <TopbarSocialIcon platform={key} className="h-5 w-5" />
-                              <span className="max-w-full truncate">{label}</span>
-                            </a>
-                          </AppDropdownMenuItem>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {(contact.length > 0 || topbar.message) && <AppDropdownMenuSeparator className="my-2" />}
-                  {contact.map(({ href, label, Icon }) => {
-                    const item = (
-                      <>
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="min-w-0 break-words" dir={Icon === Phone || Icon === Mail ? "ltr" : "auto"}>{label}</span>
-                      </>
-                    );
-                    return href ? (
-                      <AppDropdownMenuItem key={`contact-${label}`} asChild className="min-h-10 cursor-pointer gap-2 rounded-lg px-3">
-                        <a href={href} title={label}>{item}</a>
-                      </AppDropdownMenuItem>
-                    ) : (
-                      <div key={`contact-${label}`} className="flex items-start gap-2 rounded-lg px-3 py-2 text-sm">
-                        {item}
-                      </div>
-                    );
-                  })}
-                  {topbar.message && (
-                    <div className="flex items-start gap-2 rounded-lg px-3 py-2 text-sm">
-                      <Megaphone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 break-words">{topbar.message}</span>
-                    </div>
-                  )}
-                </AppDropdownMenuContent>
-              </AppDropdownMenu>
-            )}
-          </div>
-          <div className="contact-topbar__extras hidden w-full min-w-0 flex-col items-center justify-center gap-2 lg:flex lg:w-auto lg:flex-initial lg:flex-row lg:flex-wrap lg:justify-end lg:gap-3">
+          <div className="contact-topbar__extras flex w-full min-w-0 flex-col items-center justify-center gap-2 lg:w-auto lg:flex-initial lg:flex-row lg:flex-wrap lg:justify-end lg:gap-3">
             {topbar.message && (
               <div className="contact-topbar__message inline-flex max-w-full items-center justify-center gap-2 px-3 py-1 lg:h-7 lg:px-4 lg:py-0">
                 <Megaphone className="contact-topbar__megaphone h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
