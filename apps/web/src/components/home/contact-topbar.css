@@ -230,109 +230,103 @@ body.page-is-scrolling .contact-topbar__megaphone {
   }
 }
 
-/* Keep the mobile rail at desktop height; overflow scrolls sideways instead of wrapping. */
-@media (max-width: 767px) {
+/* Keep the mobile rail compact. Secondary contact and social links open in a popover. */
+@media (max-width: 1023px) {
   .contact-topbar__inner {
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
     height: 40px;
     min-height: 40px;
-    padding: 0 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-    touch-action: pan-x;
-    -webkit-overflow-scrolling: touch;
+    padding: 0 10px;
+    overflow: visible;
   }
-
-  .contact-topbar__inner::-webkit-scrollbar { display: none; }
 
   .contact-topbar__inner > div {
     display: flex;
-    width: max-content;
-    min-width: max-content;
+    width: 100%;
+    min-width: 0;
     height: 100%;
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 6px;
   }
 
   .contact-topbar__group {
-    width: max-content;
-    min-width: max-content;
-    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
     flex-wrap: nowrap;
     justify-content: flex-start;
+    gap: 2px;
   }
 
   .contact-topbar__item {
-    width: max-content;
-    min-width: max-content;
-    max-width: none;
+    width: auto;
+    min-width: 0;
+    max-width: 50%;
     min-height: 32px;
     height: 32px;
-    flex: 0 0 auto;
-    gap: 5px;
-    padding-inline: 6px;
-    white-space: nowrap;
-  }
-
-  .contact-topbar__item > span:last-child {
-    min-width: max-content;
-    white-space: nowrap;
-    overflow-wrap: normal;
-    font-size: 11px;
-    line-height: 1;
-  }
-
-  .contact-topbar__icon { width: 21px; height: 21px; }
-
-  .contact-topbar__extras {
-    width: max-content;
-    min-width: max-content;
-    flex: 0 0 auto;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 8px;
-  }
-
-  .contact-topbar__message {
-    width: max-content;
-    max-width: none;
-    min-height: 28px;
-    height: 28px;
-    flex: 0 0 auto;
-    flex-wrap: nowrap;
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-
-  .contact-topbar__message > span {
-    min-width: max-content;
-    white-space: nowrap;
-    overflow-wrap: normal;
-    line-height: 1;
-  }
-
-  .contact-topbar nav {
-    width: max-content;
-    max-width: none;
-    flex: 0 0 auto;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
+    flex: 1 1 0;
     gap: 4px;
+    overflow: hidden;
+    padding-inline: 4px;
+    white-space: nowrap;
   }
 
-  .contact-topbar nav .contact-topbar__social {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 auto;
+  .contact-topbar__optional-contact { display: none; }
+
+  .contact-topbar__item > .contact-topbar__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: 10px;
+    line-height: 1;
   }
+
+  .contact-topbar__icon { width: 20px; height: 20px; }
+
+  .contact-topbar__extras.hidden { display: none; }
+
+  .contact-topbar__mobile-actions.hidden {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .contact-topbar__mobile-actions > button {
+    width: 34px;
+    height: 32px;
+    padding: 0 4px;
+  }
+
+  .contact-topbar__message { max-width: min(80vw, 20rem); }
+
+  .contact-topbar__mobile-actions .contact-topbar__social {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 767px) {
+  .contact-topbar__inner { padding-inline: 6px; }
+
+  .contact-topbar__item {
+    gap: 3px;
+    padding-inline: 2px;
+  }
+
+  .contact-topbar__item > .contact-topbar__label { font-size: 9px; }
+
+  .contact-topbar__icon { width: 18px; height: 18px; }
+
+  .contact-topbar__inner > div { gap: 3px; }
+
+  .contact-topbar__mobile-actions > button { width: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .contact-topbar nav .contact-topbar__social { animation: none; }
