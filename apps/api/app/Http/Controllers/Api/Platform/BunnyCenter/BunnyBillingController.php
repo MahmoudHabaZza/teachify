@@ -7,6 +7,7 @@ use App\Models\MediaAsset;
 use App\Models\PlatformAuditLog;
 use App\Models\Tenant;
 use App\Services\Bunny\BunnyClient;
+use App\Services\Bunny\Exceptions\BunnyServiceException;
 use App\Services\Bunny\BunnyStreamService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class BunnyBillingController extends Controller
@@ -133,28 +135,40 @@ class BunnyBillingController extends Controller
         foreach ($assets as $asset) {
             $guid = (string) ($asset->bunny_video_id ?: $asset->external_id);
             $stats = Cache::remember('bunny-billing:'.sha1($library.'|'.$guid.'|'.$from.'|'.$to), 120, function () use ($library, $guid, $from, $to) {
-                return $this->client->streamRequest('GET', 'library/'.$library.'/statistics?'.http_build_query([
-                    'dateFrom' => Carbon::parse($from, 'UTC')->startOfDay()->toIso8601String(),
-                    'dateTo' => Carbon::parse($to, 'UTC')->endOfDay()->toIso8601String(),
-                    'videoGuid' => $guid,
-                ]), ['operation' => "billing_video_stats {$guid}", 'timeout' => 18]);
+                return $this->withMissingVideoFallback(
+                    fn () => $this->client->streamRequest('GET', 'library/'.$library.'/statistics?'.http_build_query([
+                        'dateFrom' => Carbon::parse($from, 'UTC')->startOfDay()->toIso8601String(),
+                        'dateTo' => Carbon::parse($to, 'UTC')->endOfDay()->toIso8601String(),
+                        'videoGuid' => $guid,
+                    ]), ['operation' => "billing_video_stats {$guid}", 'timeout' => 18]),
+                    ['data' => []],
+                    $guid,
+                    'statistics',
+                );
             });
             $data = $stats['data'] ?? $stats;
             $views = $this->sumViews($data['viewsChart'] ?? []);
             $watchTime = $this->sumChart($data['watchTimeChart'] ?? [], ['watchTime', 'value', 'total']);
             $sumViews += $views;
             $videoData = Cache::remember('bunny-billing:video:'.sha1($library.'|'.$guid), 300, function () use ($library, $guid) {
-                $video = $this->client->streamRequest('GET', 'library/'.$library.'/videos/'.$guid, [
-                    'operation' => "billing_video_details {$guid}", 'timeout' => 18,
-                ]);
-                $video = $video['data'] ?? $video;
+                return $this->withMissingVideoFallback(
+                    function () use ($library, $guid): array {
+                        $video = $this->client->streamRequest('GET', 'library/'.$library.'/videos/'.$guid, [
+                            'operation' => "billing_video_details {$guid}", 'timeout' => 18,
+                        ]);
+                        $video = $video['data'] ?? $video;
 
-                return [
-                    'storage_bytes' => (int) ($video['storageSize'] ?? $video['StorageSize'] ?? 0),
-                    'duration_seconds' => (float) ($video['length'] ?? $video['Length'] ?? 0),
-                    'status' => $video['status'] ?? $video['Status'] ?? null,
-                    'lifetime_views' => (int) ($video['views'] ?? $video['Views'] ?? 0),
-                ];
+                        return [
+                            'storage_bytes' => (int) ($video['storageSize'] ?? $video['StorageSize'] ?? 0),
+                            'duration_seconds' => (float) ($video['length'] ?? $video['Length'] ?? 0),
+                            'status' => $video['status'] ?? $video['Status'] ?? null,
+                            'lifetime_views' => (int) ($video['views'] ?? $video['Views'] ?? 0),
+                        ];
+                    },
+                    ['storage_bytes' => 0, 'duration_seconds' => 0.0, 'status' => 'not_found', 'lifetime_views' => 0],
+                    $guid,
+                    'details',
+                );
             });
             $videos[] = [
                 'asset_id' => $asset->id, 'video_id' => $guid,
@@ -220,6 +234,25 @@ class BunnyBillingController extends Controller
         abort_unless($record, 404);
         return response()->json(DB::table('bunny_billing_settlement_items')->where('settlement_id', $record->id)
             ->orderByDesc('views')->get(['bunny_video_id', 'title', 'views', 'amount']));
+    }
+
+    /** @param callable(): array<string, mixed> $request @param array<string, mixed> $fallback @return array<string, mixed> */
+    private function withMissingVideoFallback(callable $request, array $fallback, string $videoGuid, string $resource): array
+    {
+        try {
+            return $request();
+        } catch (BunnyServiceException $exception) {
+            if ($exception->getCode() !== 404) {
+                throw $exception;
+            }
+
+            Log::channel('bunny')->warning('Bunny billing video resource was not found; using empty data.', [
+                'video_id' => $videoGuid,
+                'resource' => $resource,
+            ]);
+
+            return $fallback;
+        }
     }
 
     private function period(Request $request): array
