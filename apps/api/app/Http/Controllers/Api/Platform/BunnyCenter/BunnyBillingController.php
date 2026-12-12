@@ -33,6 +33,64 @@ class BunnyBillingController extends Controller
         ]));
     }
 
+    /** Return live account billing and the exact Stream delivery pull-zone meter. */
+    public function account(): JsonResponse
+    {
+        $settings = $this->client->settings();
+        abort_unless(filled($settings->api_key) && filled($settings->library_id), 503, 'Bunny account billing credentials are not configured.');
+
+        $headers = ['AccessKey' => $settings->api_key, 'Accept' => 'application/json'];
+        $billingResponse = Http::withHeaders($headers)->timeout(20)->get('https://api.bunny.net/billing');
+        abort_unless($billingResponse->successful(), 502, 'Bunny account billing could not be loaded. Check that the API key has Billing.Read permission.');
+        $billing = $billingResponse->json() ?? [];
+
+        $summaryResponse = Http::withHeaders($headers)->timeout(20)->get('https://api.bunny.net/billing/summary');
+        abort_unless($summaryResponse->successful(), 502, 'Bunny bandwidth summary could not be loaded. Check that the API key has Billing.Read permission.');
+
+        $streamZone = null;
+        foreach ($summaryResponse->json() ?? [] as $meter) {
+            $zoneId = (int) ($meter['PullZoneId'] ?? 0);
+            if ($zoneId < 1) continue;
+            $zoneResponse = Http::withHeaders($headers)->timeout(12)->get('https://api.bunny.net/pullzone/'.$zoneId);
+            if (!$zoneResponse->successful()) continue;
+            $zone = $zoneResponse->json() ?? [];
+            if ((int) ($zone['VideoLibraryId'] ?? -1) === (int) $settings->library_id) {
+                $streamZone = [
+                    'id' => $zoneId,
+                    'name' => $zone['Name'] ?? null,
+                    'bandwidth_bytes' => (int) ($meter['MonthlyBandwidthUsed'] ?? 0),
+                    'bandwidth_gb' => round(((int) ($meter['MonthlyBandwidthUsed'] ?? 0)) / 1_000_000_000, 4),
+                    'cost' => round((float) ($meter['MonthlyUsage'] ?? $zone['MonthlyCharges'] ?? 0), 6),
+                    'currency' => 'USD',
+                    'period' => 'current_month',
+                    'logging_enabled' => (bool) ($zone['EnableLogging'] ?? false),
+                    'permanent_logging_enabled' => (bool) ($zone['LoggingSaveToStorage'] ?? false),
+                ];
+                break;
+            }
+        }
+
+        return response()->json([
+            'currency' => 'USD',
+            'period' => ['from' => now('UTC')->startOfMonth()->toDateString(), 'to' => now('UTC')->toDateString()],
+            'account' => [
+                'month_charges' => (float) ($billing['ThisMonthCharges'] ?? 0),
+                'all_pull_zones_bandwidth_bytes' => array_sum(array_map(fn ($row) => (int) ($row['MonthlyBandwidthUsed'] ?? 0), $summaryResponse->json() ?? [])),
+                'account_traffic_cost' => (float) ($billing['MonthlyChargesEUTraffic'] ?? 0)
+                    + (float) ($billing['MonthlyChargesUSTraffic'] ?? 0)
+                    + (float) ($billing['MonthlyChargesASIATraffic'] ?? 0)
+                    + (float) ($billing['MonthlyChargesAFTraffic'] ?? 0)
+                    + (float) ($billing['MonthlyChargesSATraffic'] ?? 0),
+                'storage_cost' => (float) ($billing['MonthlyChargesStorage'] ?? 0),
+            ],
+            'stream_pull_zone' => $streamZone,
+            'source' => 'Bunny Core API: /billing, /billing/summary, /pullzone/{id}',
+            'note' => $streamZone
+                ? 'Bunny reports actual bandwidth and cost for the shared Stream delivery zone. It does not attribute those charges to individual videos or tenants.'
+                : 'Bunny account billing is available, but the Stream delivery pull zone could not be matched to this library.',
+        ]);
+    }
+
     public function overview(Request $request, Tenant $tenant): JsonResponse
     {
         [$from, $to] = $this->period($request);
@@ -72,7 +130,9 @@ class BunnyBillingController extends Controller
         $assets = $query->orderByDesc('id')->forPage($page, $perPage)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename', 'created_at']);
         $videos = [];
         $sumViews = 0;
-        foreach ($assets as $asset) {
+        $sumBandwidth = 0;
+        $sumAvailableAmount = 0.0;
+        foreach ($allAssets as $asset) {
             $guid = (string) ($asset->bunny_video_id ?: $asset->external_id);
             $stats = Cache::remember('bunny-billing:'.sha1($library.'|'.$guid.'|'.$from.'|'.$to), 120, function () use ($library, $guid, $from, $to) {
                 return $this->client->streamRequest('GET', 'library/'.$library.'/statistics?'.http_build_query([
@@ -111,6 +171,7 @@ class BunnyBillingController extends Controller
                     : null,
             ];
         }
+        $videos = array_slice($allVideos, ($page - 1) * $perPage, $perPage);
         $settlements = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->orderByDesc('settled_at')->limit(50)->get();
         $overlap = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)->exists();
 
@@ -308,6 +369,60 @@ class BunnyBillingController extends Controller
             }
         }
         return $sum;
+    }
+
+    /** Aggregate actual CDN response bytes by Stream video GUID from Bunny's retained request logs. */
+    private function videoUsageFromLogs(int $pullZoneId, array $videoIds, string $from, string $to): array
+    {
+        $now = Carbon::now('UTC');
+        $start = Carbon::parse($from, 'UTC')->startOfDay()->max($now->copy()->subDays(3));
+        $end = Carbon::parse($to, 'UTC')->endOfDay()->min($now);
+        $result = ['bytes' => [], 'available' => false, 'complete' => true, 'from' => null, 'to' => null];
+        if ($start->gte($end)) return $result;
+
+        $ids = array_fill_keys(array_map('strtolower', $videoIds), true);
+        $result['from'] = $start->toIso8601String();
+        $result['to'] = $end->toIso8601String();
+        $offset = 0;
+        $pageSize = 10000;
+        $page = 0;
+        do {
+            try {
+                $response = Http::withHeaders(['AccessKey' => $this->client->settings()->api_key, 'Accept' => 'application/json'])
+                    ->timeout(25)
+                    ->get("https://logging.bunnycdn.com/v2/pullzones/{$pullZoneId}/logs", [
+                        'from' => $result['from'], 'to' => $result['to'], 'limit' => $pageSize, 'offset' => $offset,
+                    ]);
+            } catch (\Throwable) {
+                $result['complete'] = false;
+                return $result;
+            }
+            if (!$response->successful()) {
+                $result['complete'] = false;
+                return $result;
+            }
+            $result['available'] = true;
+            $payload = $response->json() ?? [];
+            foreach (($payload['data'] ?? []) as $row) {
+                $url = (string) ($row['url'] ?? $row['path'] ?? '');
+                if (preg_match_all('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $url, $matches)) {
+                    foreach ($matches[0] as $guid) {
+                        $key = strtolower($guid);
+                        if (isset($ids[$key])) $result['bytes'][$key] = ($result['bytes'][$key] ?? 0) + max(0, (int) ($row['bytesSent'] ?? 0));
+                    }
+                }
+            }
+            $pagination = $payload['pagination'] ?? [];
+            $hasMore = (bool) ($pagination['hasMore'] ?? false);
+            $offset += (int) ($pagination['returned'] ?? count($payload['data'] ?? []));
+            $page++;
+            if ($hasMore && $page >= 10) {
+                $result['complete'] = false;
+                return $result;
+            }
+        } while ($hasMore);
+
+        return $result;
     }
 
     private function audit(Request $request, string $event, string $entity, int $id, array $metadata): void

@@ -37,6 +37,7 @@ export const routes = {
   dashboardExams: "/teacher/exams",
   dashboardGrading: "/teacher/grading",
   dashboardRechargeCodes: "/teacher/recharge-codes",
+  dashboardBilling: "/teacher/billing",
   dashboardDiscussions: "/teacher/discussions",
   dashboardNotifications: "/teacher/notifications",
   dashboardAnalytics: "/teacher/analytics",

@@ -36,3 +36,23 @@ Schedule::command(\App\Console\Commands\DispatchDueSessionRemindersCommand::clas
     ->everyMinute()
     ->withoutOverlapping();
 
+// Capture account and tenant usage daily; run reconciliation after snapshots are queued.
+Schedule::command(\App\Console\Commands\SyncBunnyUsageCommand::class)
+    ->dailyAt('01:00')
+    ->withoutOverlapping();
+Schedule::command(\App\Console\Commands\AuditBunnyLibraryFeaturesCommand::class)
+    ->dailyAt('02:00')
+    ->withoutOverlapping();
+Schedule::command(\App\Console\Commands\ReconcileBunnyUsageCommand::class)
+    ->dailyAt('03:00')
+    ->withoutOverlapping();
+Schedule::command(\App\Console\Commands\AlertHeldBunnyPeriodsCommand::class)
+    ->hourly()
+    ->withoutOverlapping();
+Schedule::command(\App\Console\Commands\ProcessOverdueBillingInvoicesCommand::class)
+    ->dailyAt('04:00')
+    ->withoutOverlapping();
+Schedule::command(\App\Console\Commands\VerifyBillingLedgerIntegrityCommand::class)
+    ->dailyAt('05:00')
+    ->withoutOverlapping();
+

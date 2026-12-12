@@ -89,6 +89,11 @@ class PushResumableToBunnyJob implements ShouldQueue
                 ])->save();
             }
 
+            $session->forceFill([
+                'status' => 'failed',
+                'completed' => false,
+            ])->save();
+
             throw $e;
         }
 

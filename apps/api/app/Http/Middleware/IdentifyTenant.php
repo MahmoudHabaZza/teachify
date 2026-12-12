@@ -76,6 +76,15 @@ class IdentifyTenant
     {
         $path = $request->path();
 
+        if ($request->is('api/v1/translation/batch')) {
+            $hostname = strtolower($request->getHost());
+            $platformDomain = strtolower((string) config('app.base_domain'));
+
+            if ($hostname === $platformDomain || $hostname === 'www.'.$platformDomain) {
+                return true;
+            }
+        }
+
         if ($request->is('api/v1/instructor/auth/*')) {
             return false;
         }

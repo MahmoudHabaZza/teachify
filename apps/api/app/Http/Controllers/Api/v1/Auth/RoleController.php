@@ -75,6 +75,7 @@ class RoleController extends Controller
     public function show(Role $role): JsonResponse
     {
         abort_if($role->tenant_id !== currentTenant()->id, 404);
+        abort_if(str_starts_with($role->slug, 'member-custom-'), 404);
         Gate::authorize('view', $role);
 
         return response()->json([
@@ -85,6 +86,7 @@ class RoleController extends Controller
     public function update(Request $request, Role $role): JsonResponse
     {
         abort_if($role->tenant_id !== currentTenant()->id, 404);
+        abort_if(str_starts_with($role->slug, 'member-custom-'), 404);
         Gate::authorize('update', $role);
 
         $validated = $request->validate([
@@ -111,6 +113,7 @@ class RoleController extends Controller
     public function destroy(Role $role): JsonResponse
     {
         abort_if($role->tenant_id !== currentTenant()->id, 404);
+        abort_if(str_starts_with($role->slug, 'member-custom-'), 404);
         Gate::authorize('delete', $role);
 
         if (in_array($role->slug, ['tenant_owner', 'admin', 'instructor', 'student'], true)) {

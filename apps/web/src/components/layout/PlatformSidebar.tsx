@@ -51,6 +51,9 @@ const platformNav: NavItem[] = [
   { label: "تخزين Bunny", href: "/superadmin/dashboard/bunny-settings", icon: Rabbit },
   { label: "مركز Bunny", href: "/superadmin/dashboard/bunny-center", icon: BarChart3 },
   { label: "محاسبة Bunny", href: "/superadmin/dashboard/bunny-billing", icon: CircleDollarSign },
+  { label: "فوترة Bunny", href: "/superadmin/dashboard/bunny-usage", icon: CircleDollarSign },
+  { label: "أرصدة العملاء", href: "/superadmin/dashboard/billing-wallets", icon: CircleDollarSign },
+  { label: "الشحن والفواتير", href: "/superadmin/dashboard/billing-topups", icon: CircleDollarSign },
 ];
 
 const systemNav: NavItem[] = [

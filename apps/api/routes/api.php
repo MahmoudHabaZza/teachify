@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Platform\BunnyCenter\BunnyCenterController;
 use App\Http\Controllers\Api\Platform\BunnyCenter\BunnyBillingController;
+use App\Http\Controllers\Api\Platform\BunnyUsageAdminController;
 use App\Http\Controllers\Api\Platform\PlatformAuthController;
 use App\Http\Controllers\Api\Platform\PlatformPlanController;
 use App\Http\Controllers\Api\Platform\Usage\UsageController;
@@ -111,6 +112,7 @@ use App\Http\Controllers\Api\v1\Platform\PlatformDomainCheckController;
 use App\Http\Controllers\Api\v1\Platform\PlatformDomainController;
 use App\Http\Controllers\Api\v1\Platform\PlatformStatsController;
 use App\Http\Controllers\Api\v1\Platform\TenantController;
+use App\Http\Controllers\Api\v1\Platform\BillingWalletController;
 use App\Http\Controllers\Api\v1\Platform\TenantDomainController;
 use App\Http\Controllers\Api\v1\Platform\TenantIntegrationController;
 use App\Http\Controllers\Api\v1\Platform\TenantSettingController;
@@ -135,6 +137,7 @@ use App\Http\Controllers\Api\v1\PublicGoogleAuthController;
 use App\Http\Controllers\Api\v1\PublicEmailVerificationController;
 use App\Http\Controllers\Api\v1\PublicStudentRegisterController;
 use App\Http\Controllers\Api\v1\PublicTenantController;
+use App\Http\Controllers\Api\v1\TranslationController;
 use App\Http\Controllers\Api\v1\PublicWhyChooseUsController;
 use App\Http\Controllers\Api\v1\Quizzes\LessonQuizController;
 use App\Http\Controllers\Api\v1\Quizzes\QuizAttemptController;
@@ -176,6 +179,9 @@ Route::prefix('platform')->group(function () {
 });
 
 Route::prefix('v1')->group(function () {
+    Route::post('/translation/batch', [TranslationController::class, 'batch'])
+        ->middleware('throttle:30,1');
+
     Route::prefix('tenant')->group(function () {
         Route::prefix('auth')->group(function () {
             Route::post('/login', [TenantAuthController::class, 'login'])->middleware('throttle:tenant-login');
@@ -312,16 +318,16 @@ Route::prefix('v1')->group(function () {
         Route::get('/media-library/metrics', [MediaLibraryMetricsController::class, 'index']);
         Route::get('/media-library/storage', [MediaLibraryMetricsController::class, 'storage']);
         Route::get('/media-library/recent', [MediaLibraryMetricsController::class, 'recent']);
-        Route::post('/media-library/upload/intent', [MediaLibraryUploadController::class, 'uploadIntent']);
-        Route::post('/media-library/upload/{session}/confirm', [MediaLibraryUploadController::class, 'confirmUpload']);
-        Route::post('/media-library/upload/file', [MediaLibraryUploadController::class, 'uploadFile']);
-        Route::put('/media-library/upload/local/{session}', [MediaLibraryUploadController::class, 'uploadLocalBytes']);
-        Route::post('/media-library/upload/resumable/intent', [MediaLibraryUploadController::class, 'resumableIntent']);
+        Route::post('/media-library/upload/intent', [MediaLibraryUploadController::class, 'uploadIntent'])->middleware('billing.restriction:upload');
+        Route::post('/media-library/upload/{session}/confirm', [MediaLibraryUploadController::class, 'confirmUpload'])->middleware('billing.restriction:upload');
+        Route::post('/media-library/upload/file', [MediaLibraryUploadController::class, 'uploadFile'])->middleware('billing.restriction:upload');
+        Route::put('/media-library/upload/local/{session}', [MediaLibraryUploadController::class, 'uploadLocalBytes'])->middleware('billing.restriction:upload');
+        Route::post('/media-library/upload/resumable/intent', [MediaLibraryUploadController::class, 'resumableIntent'])->middleware('billing.restriction:upload');
         Route::put('/media-library/upload/resumable/{session}/chunk', [MediaLibraryUploadController::class, 'resumableChunk'])
             ->withoutMiddleware('throttle:api')
-            ->middleware('throttle:resumable-upload');
+            ->middleware(['throttle:resumable-upload','billing.restriction:upload']);
         Route::get('/media-library/upload/resumable/{session}/resume', [MediaLibraryUploadController::class, 'resumableResume']);
-        Route::post('/media-library/upload/resumable/{session}/finalize', [MediaLibraryUploadController::class, 'resumableFinalize']);
+        Route::post('/media-library/upload/resumable/{session}/finalize', [MediaLibraryUploadController::class, 'resumableFinalize'])->middleware('billing.restriction:upload');
         Route::get('/media-library/assets/{asset}/status', [MediaLibraryUploadController::class, 'status']);
         Route::get('/media-library/assets/{asset}/signed-url', [MediaLibraryUploadController::class, 'signedUrl']);
 
@@ -405,9 +411,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('/sections/{section}/lessons/{lesson}/duplicate', [CourseLessonController::class, 'duplicate']);
                 Route::delete('/sections/{section}/lessons/{lesson}', [CourseLessonController::class, 'destroy']);
 
-                Route::get('/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'show']);
-                Route::post('/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'store']);
-                Route::match(['put', 'patch'], '/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'update']);
+                Route::get('/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'show'])->middleware('billing.restriction:playback');
+                Route::post('/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'store'])->middleware('billing.restriction:upload');
+                Route::match(['put', 'patch'], '/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'update'])->middleware('billing.restriction:upload');
                 Route::delete('/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'destroy']);
                 Route::get('/sections/{section}/lessons/{lesson}/files', [LessonFileController::class, 'index']);
                 Route::post('/sections/{section}/lessons/{lesson}/files', [LessonFileController::class, 'store']);
@@ -483,6 +489,9 @@ Route::prefix('v1')->group(function () {
     Route::post('/payments/paymob/webhook', [PaymobWebhookController::class, 'handle'])
         ->middleware('throttle:120,1')
         ->name('payments.paymob.webhook');
+    Route::post('/payments/billing-paymob/webhook', [\App\Http\Controllers\Api\v1\BillingGatewayController::class, 'webhook'])
+        ->middleware('throttle:120,1')
+        ->name('payments.billing-paymob.webhook');
     Route::get('/payments/paymob/return', [PaymobWebhookController::class, 'redirect'])
         ->middleware('throttle:60,1')
         ->name('payments.paymob.return');
@@ -505,7 +514,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/public/courses/{slug}', [PublicCourseController::class, 'show']);
     Route::get('/public/courses/{slug}/modules', [PublicCourseController::class, 'modules']);
     Route::get('/public/courses/{slug}/related', [PublicCourseController::class, 'related']);
-    Route::get('/public/courses/{slug}/lessons/{lesson}/video', [PublicCourseLessonVideoController::class, 'show']);
+    Route::get('/public/courses/{slug}/lessons/{lesson}/video', [PublicCourseLessonVideoController::class, 'show'])->middleware('billing.restriction:playback');
     Route::get('/public/courses/{slug}/lessons/{lesson}/files', [PublicCourseLessonFileController::class, 'show']);
 
     // Enrollment check (requires auth)
@@ -545,6 +554,19 @@ Route::prefix('v1')->group(function () {
 
     // Authenticated routes
     Route::middleware(['auth:sanctum', 'tenant.membership'])->group(function () {
+        Route::get('/teacher/billing/wallet', [\App\Http\Controllers\Api\v1\TenantBillingWalletController::class, 'show']);
+        Route::get('/teacher/billing/usage', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'index']);
+        Route::get('/teacher/billing/usage/videos', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'videos']);
+        Route::get('/teacher/billing/usage/videos/{guid}', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'video'])->where('guid', '[A-Za-z0-9_-]+');
+        Route::get('/teacher/billing/statements/{period}', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'statement'])->where('period', '\\d{4}-(0[1-9]|1[0-2])');
+        Route::get('/teacher/billing/topups', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'index']);
+        Route::post('/teacher/billing/topups/gateway', [\App\Http\Controllers\Api\v1\BillingGatewayController::class, 'checkout'])->middleware('throttle:10,1');
+        Route::post('/teacher/billing/topups/manual', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'submit'])->middleware('throttle:5,1');
+        Route::post('/teacher/billing/topups/vouchers/redeem', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'redeem'])->middleware('throttle:10,1');
+        Route::post('/teacher/billing/topups/{topup}/cancel', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'cancel'])->whereNumber('topup');
+        Route::get('/teacher/billing/topups/receipts/{receipt}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'receipt'])->whereNumber('receipt')->middleware('signed')->name('billing.receipt');
+        Route::get('/teacher/billing/topups/invoices/{invoice}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'invoice'])->whereNumber('invoice');
+
         Route::post('/blog/manage/upload-image', [BlogController::class, 'uploadImage'])->middleware('throttle:30,1');
         Route::get('/blog/manage', [BlogController::class, 'manageIndex']);
         Route::post('/blog/manage', [BlogController::class, 'store']);
@@ -583,6 +605,7 @@ Route::prefix('v1')->group(function () {
             ->middleware('permission:payment-gateway.manage');
         Route::get('/teacher/payment-gateway', [PaymentGatewayController::class, 'show']);
         Route::put('/teacher/payment-gateway', [PaymentGatewayController::class, 'update']);
+        Route::get('/teacher/payment-gateway/fawaterk/methods', [PaymentGatewayController::class, 'fawaterkMethods']);
 
         Route::get('/courses/metrics', [CourseController::class, 'metrics']);
         Route::get('/courses/export', [CourseController::class, 'export']);
@@ -702,14 +725,14 @@ Route::prefix('v1')->group(function () {
         Route::delete('/courses/{course}/instructors/{instructor}', [CourseInstructorController::class, 'destroy']);
         Route::get('/courses/{course}/settings', [CourseSettingController::class, 'index']);
         Route::put('/courses/{course}/settings/{group}', [CourseSettingController::class, 'update']);
-        Route::post('/media/upload-intents', [MediaUploadController::class, 'store']);
-        Route::post('/media/upload-intents/{session}/confirm', [MediaUploadController::class, 'confirm']);
+        Route::post('/media/upload-intents', [MediaUploadController::class, 'store'])->middleware('billing.restriction:upload');
+        Route::post('/media/upload-intents/{session}/confirm', [MediaUploadController::class, 'confirm'])->middleware('billing.restriction:upload');
         Route::get('/media/assets/{asset}/status', [MediaUploadController::class, 'status']);
         Route::delete('/media/assets/{asset}', [MediaUploadController::class, 'destroy']);
-        Route::post('/media/videos/upload-intents', [VideoUploadController::class, 'store']);
-        Route::post('/media/videos/upload-intents/{session}/confirm', [VideoUploadController::class, 'confirm']);
+        Route::post('/media/videos/upload-intents', [VideoUploadController::class, 'store'])->middleware('billing.restriction:upload');
+        Route::post('/media/videos/upload-intents/{session}/confirm', [VideoUploadController::class, 'confirm'])->middleware('billing.restriction:upload');
         Route::get('/media/videos/{asset}/status', [VideoStatusController::class, 'show']);
-        Route::post('/videos/{asset}/play', [VideoPlaybackController::class, 'play']);
+        Route::post('/videos/{asset}/play', [VideoPlaybackController::class, 'play'])->middleware('billing.restriction:playback');
         Route::post('/videos/playback/{session}/progress', [VideoPlaybackController::class, 'progress']);
         Route::post('/videos/playback/{session}/close', [VideoPlaybackController::class, 'close']);
 
@@ -808,9 +831,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/courses/{course}/sections/{section}/lessons/{lesson}/restore', [CourseLessonController::class, 'restore']);
         Route::post('/courses/{course}/sections/{section}/lessons/{lesson}/duplicate', [CourseLessonController::class, 'duplicate']);
         Route::delete('/courses/{course}/sections/{section}/lessons/{lesson}', [CourseLessonController::class, 'destroy']);
-        Route::get('/courses/{course}/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'show']);
-        Route::post('/courses/{course}/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'store']);
-        Route::match(['put', 'patch'], '/courses/{course}/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'update']);
+        Route::get('/courses/{course}/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'show'])->middleware('billing.restriction:playback');
+        Route::post('/courses/{course}/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'store'])->middleware('billing.restriction:upload');
+        Route::match(['put', 'patch'], '/courses/{course}/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'update'])->middleware('billing.restriction:upload');
         Route::delete('/courses/{course}/sections/{section}/lessons/{lesson}/video', [LessonVideoController::class, 'destroy']);
         Route::get('/courses/{course}/sections/{section}/lessons/{lesson}/files', [LessonFileController::class, 'index']);
         Route::post('/courses/{course}/sections/{section}/lessons/{lesson}/files', [LessonFileController::class, 'store']);
@@ -1124,6 +1147,34 @@ Route::middleware(['auth:sanctum', 'platform.token', 'platform.admin'])
     ->prefix('platform')
     ->group(function () {
         Route::get('/stats', [PlatformStatsController::class, 'index']);
+        Route::get('/billing-wallets', [BillingWalletController::class, 'index']);
+        Route::get('/billing-topups', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'index']);
+        Route::put('/billing-topups/methods', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'setMethod']);
+        Route::put('/billing-topups/transfer-details', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'setTransfer']);
+        Route::put('/billing-topups/gateway-fees', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'setGatewayFee']);
+        Route::put('/billing-topups/notification-webhooks', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'setNotificationWebhook']);
+        Route::put('/billing-topups/document-branding', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'setDocumentBranding']);
+        Route::post('/billing-topups/vouchers', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'generateVouchers'])->middleware('throttle:10,1');
+        Route::post('/billing-topups/vouchers/{batch}/revoke', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'revokeBatch'])->whereNumber('batch');
+        Route::post('/billing-topups/packages', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'savePackage']);
+        Route::put('/billing-topups/packages/{package}', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'savePackage'])->whereNumber('package');
+        Route::post('/billing-topups/requests/{topup}/review', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'review'])->whereNumber('topup');
+        Route::get('/billing-topups/requests/{topup}/receipt', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'receipt'])->whereNumber('topup')->middleware('signed')->name('platform.billing.topups.receipt');
+        Route::put('/billing-topups/tenants/{tenant}/postpaid', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'setPostpaid'])->whereNumber('tenant');
+        Route::put('/billing-topups/tenants/{tenant}/wallet-policy', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'setWalletPolicy'])->whereNumber('tenant');
+        Route::get('/billing-topups/tenants/{tenant}/wallet-policy', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'getWalletPolicy'])->whereNumber('tenant');
+        Route::post('/billing-topups/tenants/{tenant}/invoices', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'generateInvoice'])->whereNumber('tenant');
+        Route::get('/bunny-usage', [BunnyUsageAdminController::class, 'index']);
+        Route::get('/bunny-usage/audit', [BunnyUsageAdminController::class, 'auditLog']);
+        Route::post('/bunny-usage/previews/{preview}/recheck', [BunnyUsageAdminController::class, 'recheckPreview'])->whereNumber('preview');
+        Route::get('/bunny-usage/snapshots/{snapshot}', [BunnyUsageAdminController::class, 'snapshot']);
+        Route::put('/bunny-usage/charging-mode', [BunnyUsageAdminController::class, 'setMode']);
+        Route::post('/bunny-usage/pricing', [BunnyUsageAdminController::class, 'storePricing']);
+        Route::post('/bunny-usage/invoice-checks', [BunnyUsageAdminController::class, 'invoiceCheck']);
+        Route::put('/bunny-usage/region-mappings', [BunnyUsageAdminController::class, 'storeRegionMapping']);
+        Route::put('/bunny-usage/storage-pricing-mode', [BunnyUsageAdminController::class, 'setStoragePricingMode']);
+        Route::get('/billing-wallets/{tenant}/transactions', [BillingWalletController::class, 'transactions']);
+        Route::post('/billing-wallets/{tenant}/allocations', [BillingWalletController::class, 'allocate'])->middleware('throttle:30,1');
         Route::get('/tenants', [TenantController::class, 'index']);
         Route::post('/tenants', [TenantController::class, 'store']);
         Route::get('/tenants/{tenant}', [TenantController::class, 'show']);
@@ -1171,6 +1222,7 @@ Route::middleware(['auth:sanctum', 'platform.token', 'platform.admin'])
         });
 
         Route::prefix('bunny-center')->group(function () {
+            Route::get('/billing/account', [BunnyBillingController::class, 'account']);
             Route::get('/billing/tenants', [BunnyBillingController::class, 'tenants']);
             Route::get('/billing/tenants/{tenant}', [BunnyBillingController::class, 'overview']);
             Route::post('/billing/tenants/{tenant}/settlements', [BunnyBillingController::class, 'settle']);

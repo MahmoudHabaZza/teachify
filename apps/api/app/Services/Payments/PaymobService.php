@@ -55,7 +55,7 @@ class PaymobService
      */
     public function amountForPayment(string $amount, string $currency): array
     {
-        if (! is_numeric($amount) || (float) $amount <= 0) {
+        if (! $this->isValidDecimalAmount($amount)) {
             throw new PaymentGatewayException('مبلغ الدفع غير صالح لعملية Paymob.');
         }
 
@@ -255,19 +255,24 @@ class PaymobService
 
     private function amountInCents(string $amount): int
     {
-        if (! is_numeric($amount) || (float) $amount <= 0 || (float) $amount > 100000000) {
+        if (! $this->isValidDecimalAmount($amount) || bccomp($amount, '100000000', 2) > 0) {
             throw new PaymentGatewayException('مبلغ الدفع غير صالح لعملية Paymob.');
         }
 
-        return (int) round((float) $amount * 100);
+        return (int) bcmul($amount, '100', 0);
     }
 
     private function formatAmount(string $amount): string
     {
-        if (! is_numeric($amount) || (float) $amount <= 0) {
+        if (! $this->isValidDecimalAmount($amount)) {
             throw new PaymentGatewayException('مبلغ الدفع غير صالح لعملية Paymob.');
         }
 
-        return number_format((float) $amount, 2, '.', '');
+        return bcadd($amount, '0', 2);
+    }
+
+    private function isValidDecimalAmount(string $amount): bool
+    {
+        return preg_match('/^\d{1,16}(?:\.\d{1,2})?$/', $amount) === 1 && bccomp($amount, '0', 2) > 0;
     }
 }

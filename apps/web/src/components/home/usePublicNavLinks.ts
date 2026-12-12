@@ -7,7 +7,6 @@ import {
   Home,
   Layers,
   Newspaper,
-  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -30,18 +29,7 @@ const baseNavLinks: PublicNavLink[] = [
   { label: "الكورسات", href: "/courses", icon: BookOpen },
 ];
 
-/**
- * The mobile dock has always shown these six entries. Keep them as a floor so
- * a responsive fix never removes an item a tenant user is used to seeing, even
- * if an optional flag (about page / instructors) is turned off.
- */
-const mobileBaseNavLinks: PublicNavLink[] = [
-  { label: "الرئيسية", href: "/", icon: Home },
-  { label: "من نحن", href: routes.publicAbout, icon: Sparkles },
-  ...baseNavLinks.slice(1),
-  { label: "المدربون", href: "/instructors", icon: Users },
-  { label: "المدونة", href: "/blog", icon: Newspaper },
-];
+const mobileBaseNavLinks: PublicNavLink[] = [...baseNavLinks];
 
 /**
  * Single source of truth for the tenant storefront navigation.

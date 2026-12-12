@@ -45,6 +45,18 @@ return [
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
     ],
 
+    'billing_paymob' => [
+        'enabled' => (bool) env('BILLING_PAYMOB_ENABLED', false),
+        'environment' => env('BILLING_PAYMOB_ENVIRONMENT', 'test'),
+        'api_key' => env('BILLING_PAYMOB_API_KEY'),
+        'hmac_secret' => env('BILLING_PAYMOB_HMAC_SECRET'),
+        'integration_id' => env('BILLING_PAYMOB_INTEGRATION_ID'),
+        'iframe_id' => env('BILLING_PAYMOB_IFRAME_ID'),
+        'fee_percent' => env('BILLING_PAYMOB_FEE_PERCENT', '0'),
+        'fee_fixed' => env('BILLING_PAYMOB_FEE_FIXED', '0.00'),
+        'fee_enabled' => (bool) env('BILLING_PAYMOB_FEE_ENABLED', false),
+    ],
+
     'libretranslate' => [
         'url' => env('LIBRETRANSLATE_URL', 'http://127.0.0.1:5000'),
         'timeout' => (int) env('LIBRETRANSLATE_TIMEOUT', 10),

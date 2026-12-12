@@ -53,6 +53,7 @@ class PaymentGatewayService
                     'client_id',
                     'client_secret',
                     'hmac_secret',
+                    'public_key',
                 ] as $key) {
                     if (isset($gateway[$key]) && $gateway[$key] !== '') {
                         $gateway[$key] = Crypt::decryptString((string) $gateway[$key]);
@@ -98,21 +99,41 @@ class PaymentGatewayService
         }
 
         if ($provider === 'paymob') {
-            if (empty($gateway['api_key'])
-                || empty($gateway['integration_id'])
-                || empty($gateway['iframe_id'])
-                || empty($gateway['hmac_secret'])) {
-                return null;
+            $integrationIds = $this->paymobIntegrationIds($gateway);
+            $hasUnifiedConfig = ! empty($gateway['secret_key'])
+                && ! empty($gateway['public_key'])
+                && ! empty($gateway['hmac_secret'])
+                && $integrationIds !== [];
+            $hasLegacyConfig = ! empty($gateway['api_key'])
+                && ! empty($gateway['integration_id'])
+                && ! empty($gateway['iframe_id'])
+                && ! empty($gateway['hmac_secret']);
+
+            if ($hasUnifiedConfig) {
+                return [
+                    'provider' => $provider,
+                    'environment' => $gateway['environment'] ?? 'test',
+                    'secret_key' => (string) $gateway['secret_key'],
+                    'public_key' => (string) $gateway['public_key'],
+                    'integration_ids' => $integrationIds,
+                    'hmac_secret' => (string) $gateway['hmac_secret'],
+                    'checkout_mode' => 'unified',
+                ];
             }
 
-            return [
-                'provider' => $provider,
-                'environment' => $gateway['environment'] ?? 'test',
-                'api_key' => (string) $gateway['api_key'],
-                'integration_id' => (int) $gateway['integration_id'],
-                'iframe_id' => (string) $gateway['iframe_id'],
-                'hmac_secret' => (string) $gateway['hmac_secret'],
-            ];
+            if ($hasLegacyConfig) {
+                return [
+                    'provider' => $provider,
+                    'environment' => $gateway['environment'] ?? 'test',
+                    'api_key' => (string) $gateway['api_key'],
+                    'integration_id' => (int) $gateway['integration_id'],
+                    'iframe_id' => (string) $gateway['iframe_id'],
+                    'hmac_secret' => (string) $gateway['hmac_secret'],
+                    'checkout_mode' => 'legacy',
+                ];
+            }
+
+            return null;
         }
 
         $hasOAuthCredentials = ! empty($gateway['client_id']) && ! empty($gateway['client_secret']);
@@ -258,6 +279,15 @@ class PaymentGatewayService
         $fawaterk = $gateways['fawaterk'] ?? [];
         $paypal = $gateways['paypal'] ?? [];
         $paymob = $gateways['paymob'] ?? [];
+        $paymobIntegrationIds = $this->paymobIntegrationIds($paymob);
+        $paymobUnifiedReady = ! empty($paymob['secret_key'])
+            && ! empty($paymob['public_key'])
+            && ! empty($paymob['hmac_secret'])
+            && $paymobIntegrationIds !== [];
+        $paymobLegacyReady = ! empty($paymob['api_key'])
+            && ! empty($paymob['integration_id'])
+            && ! empty($paymob['iframe_id'])
+            && ! empty($paymob['hmac_secret']);
 
         return [
             'fawaterk' => [
@@ -292,16 +322,19 @@ class PaymentGatewayService
                 'environment' => $paymob['environment'] ?? 'test',
                 'is_active' => (bool) (
                     ! empty($paymob['is_active'])
-                    && ! empty($paymob['api_key'])
-                    && ! empty($paymob['integration_id'])
-                    && ! empty($paymob['iframe_id'])
-                    && ! empty($paymob['hmac_secret'])
+                    && ($paymobUnifiedReady || $paymobLegacyReady)
                 ),
                 'api_key_masked' => $this->mask((string) ($paymob['api_key'] ?? '')),
                 'has_api_key' => ! empty($paymob['api_key']),
+                'secret_key_masked' => $this->mask((string) ($paymob['secret_key'] ?? '')),
+                'has_secret_key' => ! empty($paymob['secret_key']),
+                'public_key_masked' => $this->mask((string) ($paymob['public_key'] ?? '')),
+                'has_public_key' => ! empty($paymob['public_key']),
                 'has_hmac_secret' => ! empty($paymob['hmac_secret']),
                 'integration_id' => (string) ($paymob['integration_id'] ?? ''),
                 'iframe_id' => (string) ($paymob['iframe_id'] ?? ''),
+                'integration_ids' => $paymobIntegrationIds,
+                'legacy_config' => $paymobLegacyReady && ! $paymobUnifiedReady,
             ],
         ];
     }
