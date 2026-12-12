@@ -19,11 +19,14 @@ const severityIcon = {
   warning: AlertCircle,
   info: Info,
 };
+const fallbackSeverity = "info" as const;
+const fallbackAlertType = { label: "تنبيه" };
 
 function AlertRow({ alert, onAcknowledge }: { alert: AlertItem; onAcknowledge?: (id: string) => void }) {
-  const SeverityIcon = severityIcon[alert.severity];
-  const sevConfig = SEVERITY_CONFIG[alert.severity];
-  const typeConfig = ALERT_TYPES_CONFIG[alert.type];
+  const severity = alert.severity in severityIcon ? alert.severity : fallbackSeverity;
+  const SeverityIcon = severityIcon[severity];
+  const sevConfig = SEVERITY_CONFIG[severity];
+  const typeConfig = ALERT_TYPES_CONFIG[alert.type] ?? fallbackAlertType;
   const timeAgo = getTimeAgo(alert.timestamp);
 
   return (
@@ -35,13 +38,13 @@ function AlertRow({ alert, onAcknowledge }: { alert: AlertItem; onAcknowledge?: 
       className={cn(
         "flex items-start gap-3 rounded-lg border p-3 transition-all duration-200",
         alert.acknowledged ? "opacity-50 border-border/30 bg-muted/30" : "bg-card border-border/50 hover:shadow-sm",
-        alert.severity === "critical" && !alert.acknowledged && "border-destructive/30 bg-destructive/5",
+        severity === "critical" && !alert.acknowledged && "border-destructive/30 bg-destructive/5",
       )}
     >
       <div className={cn(
         "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-        alert.severity === "critical" ? "bg-destructive/10 text-destructive" :
-        alert.severity === "warning" ? "bg-warning/10 text-warning" :
+        severity === "critical" ? "bg-destructive/10 text-destructive" :
+        severity === "warning" ? "bg-warning/10 text-warning" :
         "bg-info/10 text-info",
       )}>
         <SeverityIcon className="h-3.5 w-3.5" />

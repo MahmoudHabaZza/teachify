@@ -19,6 +19,7 @@ const jobTypeConfig = {
   upload: { label: "رفع", icon: Upload, color: "text-info" },
   webhook: { label: "Webhook", icon: Webhook, color: "text-violet-500" },
 };
+const fallbackJobType = jobTypeConfig.sync;
 
 const jobStatusIcon = {
   running: Loader2,
@@ -26,6 +27,7 @@ const jobStatusIcon = {
   failed: XCircle,
   pending: Clock,
 };
+const fallbackJobStatus = "pending" as const;
 
 const jobStatusColor = {
   running: "text-primary",
@@ -49,9 +51,10 @@ const jobStatusLabel = {
 };
 
 const SyncJobRow = memo(function SyncJobRow({ job }: { job: SyncJob }) {
-  const typeConf = jobTypeConfig[job.type];
+  const typeConf = jobTypeConfig[job.type] ?? fallbackJobType;
   const TypeIcon = typeConf.icon;
-  const StatusIcon = jobStatusIcon[job.status];
+  const status = job.status in jobStatusIcon ? job.status : fallbackJobStatus;
+  const StatusIcon = jobStatusIcon[status];
 
   return (
     <motion.div
@@ -59,7 +62,7 @@ const SyncJobRow = memo(function SyncJobRow({ job }: { job: SyncJob }) {
       animate={{ opacity: 1, y: 0 }}
       className={cn(
         "flex items-center gap-3 rounded-lg border p-3 transition-all duration-200",
-        jobStatusBg[job.status],
+        jobStatusBg[status],
       )}
     >
       <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted/50", typeConf.color)}>
@@ -80,13 +83,13 @@ const SyncJobRow = memo(function SyncJobRow({ job }: { job: SyncJob }) {
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <StatusIcon className={cn("h-4 w-4", job.status === "running" && "animate-spin", jobStatusColor[job.status])} />
+        <StatusIcon className={cn("h-4 w-4", status === "running" && "animate-spin", jobStatusColor[status])} />
         <AppBadge variant={
-          job.status === "completed" ? "success" :
-          job.status === "failed" ? "destructive" :
-          job.status === "running" ? "default" : "secondary"
+          status === "completed" ? "success" :
+          status === "failed" ? "destructive" :
+          status === "running" ? "default" : "secondary"
         } className="text-[10px]">
-          {jobStatusLabel[job.status]}
+          {jobStatusLabel[status]}
         </AppBadge>
       </div>
     </motion.div>
