@@ -137,7 +137,7 @@ class PaymentGatewayService
         }
 
         $hasOAuthCredentials = ! empty($gateway['client_id']) && ! empty($gateway['client_secret']);
-        if (! $hasOAuthCredentials && empty($gateway['api_key'])) {
+        if (empty($gateway['secret_key']) || (! $hasOAuthCredentials && empty($gateway['api_key']))) {
             return null;
         }
 
@@ -149,9 +149,7 @@ class PaymentGatewayService
             'api_key' => (string) ($gateway['api_key'] ?? ''),
             // Fawaterak v2 signs its callbacks with the same vendor API key.
             // Keep honoring an older separately stored value for compatibility.
-            'secret_key' => (string) ($hasOAuthCredentials
-                ? ($gateway['api_key'] ?? '')
-                : ($gateway['secret_key'] ?? $gateway['api_key'] ?? '')),
+            'secret_key' => (string) ($gateway['secret_key'] ?? ''),
         ];
     }
 
@@ -225,7 +223,7 @@ class PaymentGatewayService
 
         $credentialKeys = match ($provider) {
             'paypal' => ['client_id', 'client_secret'],
-            'paymob' => ['api_key', 'hmac_secret'],
+            'paymob' => ['api_key', 'secret_key', 'public_key', 'hmac_secret'],
             default => ['api_key', 'secret_key', 'client_id', 'client_secret'],
         };
 
@@ -242,7 +240,7 @@ class PaymentGatewayService
             $gateway = $persisted['gateways'][$gatewayProvider] ?? [];
             $keys = match ($gatewayProvider) {
                 'paypal' => ['client_id', 'client_secret'],
-                'paymob' => ['api_key', 'hmac_secret'],
+                'paymob' => ['api_key', 'secret_key', 'public_key', 'hmac_secret'],
                 default => ['api_key', 'secret_key', 'client_id', 'client_secret'],
             };
 
@@ -369,5 +367,17 @@ class PaymentGatewayService
         }
 
         return substr($value, 0, 4).str_repeat('•', max(6, $length - 8)).substr($value, -4);
+    }
+
+    /** @return list<int> */
+    private function paymobIntegrationIds(array $gateway): array
+    {
+        $raw = $gateway['integration_ids'] ?? $gateway['integration_id'] ?? [];
+        $values = is_array($raw) ? $raw : [$raw];
+
+        return array_values(array_unique(array_filter(
+            array_map(static fn (mixed $id): int => filter_var($id, FILTER_VALIDATE_INT) ?: 0, $values),
+            static fn (int $id): bool => $id > 0,
+        )));
     }
 }

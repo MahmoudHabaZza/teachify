@@ -2,7 +2,7 @@
 
 When a visitor switches to English, `LocaleApplier` first uses the curated UI dictionary. Remaining Arabic text is sent in batches to `POST /api/v1/public/translate`.
 
-`TranslationService` checks the shared `content_translations` cache, then sends only missing text to Google's public batch translation endpoint in parallel requests. Long paragraphs are split at sentence and word boundaries so they fit in a request and their translated chunks are reassembled. Results are cached in the database and browser; old cache entries from the previous provider are ignored and refreshed.
+`TranslationService` checks the shared `content_translations` cache, then sends only missing text to Google's public batch translation endpoint in parallel requests. Long paragraphs are split at sentence and word boundaries so they fit in a request and their translated chunks are reassembled. Results are cached in the database and browser; old cache entries from the previous low-quality provider are ignored and refreshed.
 
 If Google is temporarily unavailable, the server falls back to the self-hosted LibreTranslate endpoint. Repeated strings are served from cache immediately. The page continues showing Arabic while uncached English text is being fetched.
 

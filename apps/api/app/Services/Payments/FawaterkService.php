@@ -215,7 +215,7 @@ class FawaterkService
             $response = Http::withToken($apiKey)
                 ->acceptJson()
                 ->timeout(self::TIMEOUT)
-                ->get($this->baseUrl($config).'/getInvoiceData/'.rawurlencode((string) $invoiceId));
+                ->get($this->baseUrl($config).'/api/v2/getInvoiceData/'.rawurlencode((string) $invoiceId));
         } catch (ConnectionException $e) {
             throw new PaymentGatewayException('تعذّر الاتصال ببوابة الدفع، حاول مرة أخرى لاحقاً.', previous: $e, retryable: true);
         }
