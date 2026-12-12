@@ -253,7 +253,7 @@ class StaffAccessController extends Controller
             ->where('tenant_id', currentTenant()->id)
             ->whereNotIn('slug', self::SYSTEM_ROLE_SLUGS)
             ->where('slug', 'not like', 'member-custom-%')
-            ->with(['permissions' => fn (Builder $query) => $query->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())])
+            ->with(['permissions' => fn ($query) => $query->whereIn('permissions.slug', DefaultRolePermissions::allPermissionSlugs())])
             ->withCount('memberships')
             ->orderBy('name')
             ->get();
