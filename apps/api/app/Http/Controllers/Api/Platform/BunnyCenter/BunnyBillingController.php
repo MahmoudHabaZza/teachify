@@ -130,9 +130,7 @@ class BunnyBillingController extends Controller
         $assets = $query->orderByDesc('id')->forPage($page, $perPage)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename', 'created_at']);
         $videos = [];
         $sumViews = 0;
-        $sumBandwidth = 0;
-        $sumAvailableAmount = 0.0;
-        foreach ($allAssets as $asset) {
+        foreach ($assets as $asset) {
             $guid = (string) ($asset->bunny_video_id ?: $asset->external_id);
             $stats = Cache::remember('bunny-billing:'.sha1($library.'|'.$guid.'|'.$from.'|'.$to), 120, function () use ($library, $guid, $from, $to) {
                 return $this->client->streamRequest('GET', 'library/'.$library.'/statistics?'.http_build_query([
@@ -171,7 +169,6 @@ class BunnyBillingController extends Controller
                     : null,
             ];
         }
-        $videos = array_slice($allVideos, ($page - 1) * $perPage, $perPage);
         $settlements = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->orderByDesc('settled_at')->limit(50)->get();
         $overlap = DB::table('bunny_billing_settlements')->where('tenant_id', $tenant->id)->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)->exists();
 
