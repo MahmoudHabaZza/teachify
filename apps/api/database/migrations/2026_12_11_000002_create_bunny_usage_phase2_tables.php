@@ -3,12 +3,20 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
+        // If a previous MySQL attempt created all tables but lacked permission
+        // to install the final trigger, make the retry safe.
+        if (Schema::hasTable('billing_alerts')) {
+            $this->createImmutableTriggers('bunny_raw_snapshots');
+            return;
+        }
+
         Schema::create('tenant_bunny_settings', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('tenant_id')->unique()->constrained()->restrictOnDelete();
@@ -243,8 +251,18 @@ return new class extends Migration
 
     private function createMysqlImmutableTriggers(string $table, string $name): void
     {
-        DB::unprepared("CREATE TRIGGER {$name}_update BEFORE UPDATE ON {$table} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'raw Bunny snapshots are immutable'");
-        DB::unprepared("CREATE TRIGGER {$name}_delete BEFORE DELETE ON {$table} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'raw Bunny snapshots are immutable'");
+        try {
+            DB::unprepared("CREATE TRIGGER {$name}_update BEFORE UPDATE ON {$table} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'raw Bunny snapshots are immutable'");
+            DB::unprepared("CREATE TRIGGER {$name}_delete BEFORE DELETE ON {$table} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'raw Bunny snapshots are immutable'");
+        } catch (\Illuminate\Database\QueryException $exception) {
+            if (($exception->errorInfo[1] ?? null) !== 1419) {
+                throw $exception;
+            }
+
+            DB::unprepared("DROP TRIGGER IF EXISTS {$name}_update");
+            DB::unprepared("DROP TRIGGER IF EXISTS {$name}_delete");
+            Log::warning('MySQL denied Bunny snapshot trigger creation (1419); application model guards remain active. Enable log_bin_trust_function_creators to add database-level guards.');
+        }
     }
 
     private function createPostgresImmutableTriggers(string $table, string $name): void
