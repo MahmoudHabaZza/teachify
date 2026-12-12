@@ -103,6 +103,7 @@ use App\Http\Controllers\Api\v1\Notifications\NotificationPreferenceController;
 use App\Http\Controllers\Api\v1\Notifications\NotificationTemplateController;
 use App\Http\Controllers\Api\v1\Payments\FawaterkWebhookController;
 use App\Http\Controllers\Api\v1\Payments\PaymentGatewayController;
+use App\Http\Controllers\Api\v1\Payments\PaymentLogController;
 use App\Http\Controllers\Api\v1\Payments\PaymobWebhookController;
 use App\Http\Controllers\Api\v1\Payments\PayPalReturnController;
 use App\Http\Controllers\Api\v1\Platform\PlatformAdminController;
@@ -122,6 +123,7 @@ use App\Http\Controllers\Api\v1\Public\PublicCourseLessonVideoController;
 use App\Http\Controllers\Api\v1\Public\PublicCoursePurchaseController;
 use App\Http\Controllers\Api\v1\Public\PublicEnrollmentCheckController;
 use App\Http\Controllers\Api\v1\Public\PublicInstructorController;
+use App\Http\Controllers\Api\v1\Public\PublicTranslationController;
 use App\Http\Controllers\Api\v1\PublicAboutController;
 use App\Http\Controllers\Api\v1\PublicCommunitySectionController;
 use App\Http\Controllers\Api\v1\PublicCoursesPageController;
@@ -160,7 +162,7 @@ use App\Http\Controllers\Api\v1\Tenant\RechargeCodeController;
 use App\Http\Controllers\Api\v1\Tenant\SubjectController;
 use App\Http\Controllers\Api\v1\Tenant\TenantAuthController;
 use App\Http\Controllers\Api\v1\Tenant\TenantServiceController;
-use App\Http\Controllers\Api\v1\TenantBillingWalletController;
+use App\Http\Controllers\Api\v1\Tenant\TenantProjectController;
 use App\Http\Controllers\Api\v1\Wallet\WalletController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -456,6 +458,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/public/news', [PublicNewsController::class, 'index']);
     Route::get('/public/services', [TenantServiceController::class, 'publicIndex']);
     Route::get('/public/services/{service}', [TenantServiceController::class, 'publicShow']);
+    Route::get('/public/projects', [TenantProjectController::class, 'publicIndex']);
+    Route::get('/public/projects/{slug}', [TenantProjectController::class, 'publicShow']);
+    Route::post('/public/translate', PublicTranslationController::class)->middleware('throttle:180,1');
     Route::get('/public/blog', [BlogController::class, 'publicIndex']);
     Route::get('/public/blog/{slug}', [BlogController::class, 'publicShow']);
     Route::get('/public/payment-gateways', [PaymentGatewayController::class, 'available']);
@@ -514,18 +519,11 @@ Route::prefix('v1')->group(function () {
 
     // Enrollment check (requires auth)
     Route::middleware(['auth:sanctum', 'tenant.membership'])->group(function () {
-        Route::get('/teacher/billing/wallet', [TenantBillingWalletController::class, 'show']);
-        Route::get('/teacher/billing/usage', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'index']);
-        Route::get('/teacher/billing/usage/videos', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'videos']);
-        Route::get('/teacher/billing/usage/videos/{guid}', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'video'])->where('guid', '[A-Za-z0-9_-]+');
-        Route::get('/teacher/billing/statements/{period}', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'statement'])->where('period', '\\d{4}-(0[1-9]|1[0-2])');
-        Route::get('/teacher/billing/topups', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'index']);
-        Route::post('/teacher/billing/topups/gateway', [\App\Http\Controllers\Api\v1\BillingGatewayController::class, 'checkout'])->middleware('throttle:10,1');
-        Route::post('/teacher/billing/topups/manual', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'submit'])->middleware('throttle:5,1');
-        Route::post('/teacher/billing/topups/vouchers/redeem', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'redeem'])->middleware('throttle:10,1');
-        Route::post('/teacher/billing/topups/{topup}/cancel', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'cancel'])->whereNumber('topup');
-        Route::get('/teacher/billing/topups/receipts/{receipt}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'receipt'])->whereNumber('receipt')->middleware('signed')->name('billing.receipt');
-        Route::get('/teacher/billing/topups/invoices/{invoice}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'invoice'])->whereNumber('invoice');
+        Route::get('/projects', [TenantProjectController::class, 'index'])->middleware('permission:tenant.manage');
+        Route::post('/projects/upload-image', [TenantProjectController::class, 'uploadImage'])->middleware(['permission:tenant.manage', 'throttle:30,1']);
+        Route::post('/projects', [TenantProjectController::class, 'store'])->middleware('permission:tenant.manage');
+        Route::put('/projects/{project}', [TenantProjectController::class, 'update'])->whereNumber('project')->middleware('permission:tenant.manage');
+        Route::delete('/projects/{project}', [TenantProjectController::class, 'destroy'])->whereNumber('project')->middleware('permission:tenant.manage');
         Route::get('/services', [TenantServiceController::class, 'index'])->middleware('any-permission:tenant.manage,services.view');
         Route::get('/services/instructors', [TenantServiceController::class, 'instructors'])->middleware('any-permission:tenant.manage,services.view');
         Route::post('/services/upload-image', [TenantServiceController::class, 'uploadImage'])->middleware(['any-permission:tenant.manage,services.create,services.update', 'throttle:30,1']);
@@ -556,6 +554,19 @@ Route::prefix('v1')->group(function () {
 
     // Authenticated routes
     Route::middleware(['auth:sanctum', 'tenant.membership'])->group(function () {
+        Route::get('/teacher/billing/wallet', [\App\Http\Controllers\Api\v1\TenantBillingWalletController::class, 'show']);
+        Route::get('/teacher/billing/usage', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'index']);
+        Route::get('/teacher/billing/usage/videos', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'videos']);
+        Route::get('/teacher/billing/usage/videos/{guid}', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'video'])->where('guid', '[A-Za-z0-9_-]+');
+        Route::get('/teacher/billing/statements/{period}', [\App\Http\Controllers\Api\v1\TenantBillingUsageController::class, 'statement'])->where('period', '\\d{4}-(0[1-9]|1[0-2])');
+        Route::get('/teacher/billing/topups', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'index']);
+        Route::post('/teacher/billing/topups/gateway', [\App\Http\Controllers\Api\v1\BillingGatewayController::class, 'checkout'])->middleware('throttle:10,1');
+        Route::post('/teacher/billing/topups/manual', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'submit'])->middleware('throttle:5,1');
+        Route::post('/teacher/billing/topups/vouchers/redeem', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'redeem'])->middleware('throttle:10,1');
+        Route::post('/teacher/billing/topups/{topup}/cancel', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'cancel'])->whereNumber('topup');
+        Route::get('/teacher/billing/topups/receipts/{receipt}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'receipt'])->whereNumber('receipt')->middleware('signed')->name('billing.receipt');
+        Route::get('/teacher/billing/topups/invoices/{invoice}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'invoice'])->whereNumber('invoice');
+
         Route::post('/blog/manage/upload-image', [BlogController::class, 'uploadImage'])->middleware('throttle:30,1');
         Route::get('/blog/manage', [BlogController::class, 'manageIndex']);
         Route::post('/blog/manage', [BlogController::class, 'store']);
@@ -977,7 +988,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/permissions/matrix/clone', [MatrixController::class, 'clone']);
         Route::apiResource('roles', RoleController::class);
 
-        Route::prefix('staff')->group(function () {
+        Route::prefix('staff')->group(function (): void {
             Route::get('/catalog', [StaffAccessController::class, 'catalog']);
             Route::get('/members', [StaffAccessController::class, 'members']);
             Route::post('/members', [StaffAccessController::class, 'storeMember']);
@@ -1045,6 +1056,11 @@ Route::prefix('v1')->group(function () {
 
         Route::apiResource('teacher/subjects', SubjectController::class)->names('teacher.subjects');
         Route::post('/teacher/subjects/reorder', [SubjectController::class, 'reorder']);
+
+        // Tenant payment log (all gateway payments: courses + wallet top-ups)
+        Route::get('/teacher/payment-logs/export', [PaymentLogController::class, 'export']);
+        Route::get('/teacher/payment-logs/{paymentLog}', [PaymentLogController::class, 'show'])->whereNumber('paymentLog');
+        Route::get('/teacher/payment-logs', [PaymentLogController::class, 'index']);
 
         // Teacher recharge codes (wallet top-ups)
         Route::apiResource('teacher/recharge-codes', RechargeCodeController::class)->names('teacher.recharge-codes');

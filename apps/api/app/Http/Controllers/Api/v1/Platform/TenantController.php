@@ -101,6 +101,7 @@ class TenantController extends Controller
             'feature_flags.has_services' => ['sometimes', 'boolean'],
             'feature_flags.has_wallet' => ['sometimes', 'boolean'],
             'feature_flags.has_regional_pricing' => ['sometimes', 'boolean'],
+            'feature_flags.has_projects' => ['sometimes', 'boolean'],
             'feature_flags.has_educational_stages' => ['sometimes', 'boolean'],
             'feature_flags.has_educational_subjects' => ['sometimes', 'boolean'],
             'instructor_disable_mode' => ['sometimes', 'required', 'in:retain,purge'],

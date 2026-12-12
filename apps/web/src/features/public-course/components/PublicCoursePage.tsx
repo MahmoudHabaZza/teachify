@@ -270,12 +270,14 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
         open={purchaseModalOpen}
         onClose={() => setPurchaseModalOpen(false)}
         course={course}
+        onAuthRequired={() => setAuthPromptOpen(true)}
       />
 
       <PublicLoginCard
         open={loginOpen}
         onClose={() => setLoginOpen(false)}
         onSuccess={handleLoginSuccess}
+        notice="الرجاء تسجيل الدخول أو إنشاء حساب أولاً للمتابعة"
       />
       <PublicRegisterCard
         open={registerOpen}

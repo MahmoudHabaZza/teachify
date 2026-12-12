@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Almarai, Cairo, Inter } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import "./globals.css";
+import "@/components/home/contact-topbar.css";
 import { AppProviders } from "@/providers/AppProviders";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeScript } from "@/components/ThemeScript";
@@ -27,9 +27,10 @@ import {
   resolveTenantFont,
 } from "@/features/settings/constants/google-fonts";
 import { loadTenantFontAssets } from "@/lib/fonts/tenant-font-assets";
-import { isRtl } from "@/i18n/config";
+import { defaultLocale, isAppLocale, isRtl } from "@/i18n/config";
 import { translateUiText } from "@/i18n/translate";
 import { LocaleApplier } from "@/components/locale/LocaleApplier";
+import { LocaleClientProvider } from "@/providers/LocaleClientProvider";
 import {
   TENANT_FONT_STYLE_ID,
   TENANT_FONT_LINK_ID,
@@ -125,12 +126,15 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+  const requestedLocale = await getLocale();
+  const locale = isAppLocale(requestedLocale) ? requestedLocale : defaultLocale;
   const headersList = await headers();
   const serverHostname = headersList.get("x-hostname") ?? "";
   const savedTheme = headersList
     .get("cookie")
-    ?.match(/(?:^|;\s*)teachify-theme=(dark|light)(?:;|$)/)?.[1];
+    ?.match(/(?:^|;\s*)teachify-theme=(dark|light)(?=;|$)/g)
+    ?.at(-1)
+    ?.split("=")[1];
   const initialTheme = savedTheme === "dark" ? "dark" : "light";
   const tenantContextRaw = headersList.get("x-tenant-context");
   let tenantContext = null;
@@ -223,6 +227,7 @@ export default async function RootLayout({
             )}
           </>
         )}
+        <style>{'html[data-locale="en"]:not([data-locale-ready="true"]) body{visibility:hidden}'}</style>
         <ThemeScript />
         {/* Brand colors server-rendered so the first paint is already correct
             (kills the ~1s flash of the globals.css fallback colors). */}
@@ -230,7 +235,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full bg-background font-sans antialiased" suppressHydrationWarning>
         <ErrorBoundary>
-          <NextIntlClientProvider locale={locale} messages={messages}>
+          <LocaleClientProvider initialLocale={locale}>
             <LocaleApplier />
             <AppProviders 
               serverHostname={serverHostname}
@@ -239,7 +244,7 @@ export default async function RootLayout({
               <TenantDocumentMeta />
               {children}
             </AppProviders>
-          </NextIntlClientProvider>
+          </LocaleClientProvider>
         </ErrorBoundary>
       </body>
     </html>

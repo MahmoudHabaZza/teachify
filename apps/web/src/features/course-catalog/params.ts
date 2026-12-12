@@ -14,6 +14,7 @@ export function buildCatalogParams(
   return {
     search: filters.search || undefined,
     instructor_id: filters.teacherId || undefined,
+    educational_stage_id: filters.educationalStageId || undefined,
     pricing_type:
       filters.pricing && filters.pricing !== "all" ? filters.pricing : undefined,
     sort: filters.sort && filters.sort !== "newest" ? filters.sort : undefined,

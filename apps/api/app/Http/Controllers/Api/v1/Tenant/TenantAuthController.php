@@ -303,13 +303,12 @@ class TenantAuthController extends Controller
             ->values();
         $visibleRoles = $roles->reject(fn ($role) => str_starts_with($role->slug, 'member-custom-'));
 
-        // Employees with a forced password change get temporary access to the
-        // dashboard gate even before any working permission has been granted.
+        // Custom employee roles also enter the dashboard when they grant at
+        // least one real permission. Student and parent memberships stay out.
         $mustChangeStaffPassword = $membership->must_change_password
             && $roles->contains(fn ($role) => str_starts_with($role->slug, 'member-custom-'));
-        $canAccessDashboard = $mustChangeStaffPassword
-            || ($permissions->isNotEmpty()
-                && $roles->contains(fn ($role) => ! in_array($role->slug, ['student', 'student_parent', 'parent'], true)));
+        $canAccessDashboard = $mustChangeStaffPassword || ($permissions->isNotEmpty()
+            && $roles->contains(fn ($role) => ! in_array($role->slug, ['student', 'student_parent', 'parent'], true)));
 
         $response = [
             'message' => 'Authenticated.',
@@ -331,6 +330,7 @@ class TenantAuthController extends Controller
                     'has_blog' => (bool) ($tenant->feature_flags['has_blog'] ?? false),
                     'has_wallet' => (bool) ($tenant->feature_flags['has_wallet'] ?? true),
                     'has_regional_pricing' => (bool) ($tenant->feature_flags['has_regional_pricing'] ?? false),
+                    'has_projects' => (bool) ($tenant->feature_flags['has_projects'] ?? false),
                     'has_educational_stages' => (bool) ($tenant->feature_flags['has_educational_stages'] ?? true),
                     'has_educational_subjects' => (bool) ($tenant->feature_flags['has_educational_subjects'] ?? true),
                 ],

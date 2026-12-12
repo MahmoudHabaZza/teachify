@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useLocale } from "next-intl";
 import * as THREE from "three";
 import { feature } from "topojson-client";
-import world from "world-atlas/countries-110m.json";
+import world from "world-atlas/countries-50m.json";
 import { DEFAULT_GEOMATICS_COPY, type HeroSettings } from "@/features/homepage/hero/types";
 
 type Position = [number, number];
@@ -67,7 +67,7 @@ export function GeomaticsHeroSection({ hero }: { hero: HeroSettings; tenantName:
       fragmentShader: "uniform vec3 glow; uniform float intensity; varying vec3 n; void main(){ float i=pow(max(.72-dot(n,vec3(0.,0.,1.)),0.),3.); gl_FragColor=vec4(glow,1.)*i*intensity; }",
       uniforms: {
         glow: { value: colors.primary.clone().lerp(colors.secondary, 0.35) },
-        intensity: { value: host.closest(".dark") ? 1 : 0 },
+        intensity: { value: host.closest(".dark") ? 1 : 0.32 },
       },
       side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
     }));
@@ -75,7 +75,7 @@ export function GeomaticsHeroSection({ hero }: { hero: HeroSettings; tenantName:
     const atmosphereMaterial = atmosphere.material as THREE.ShaderMaterial;
     const atmosphereIntensity = atmosphereMaterial.uniforms.intensity!;
     const themeObserver = new MutationObserver(() => {
-      atmosphereIntensity.value = host.closest(".dark") ? 1 : 0;
+      atmosphereIntensity.value = host.closest(".dark") ? 1 : 0.32;
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
@@ -201,9 +201,9 @@ export function GeomaticsHeroSection({ hero }: { hero: HeroSettings; tenantName:
       renderer.setSize(width, height, false); camera.aspect = aspect; camera.updateProjectionMatrix();
       const visibleWidth = 4.76 * (camera.position.z / 6.2) * aspect;
       const direction = host.dir === "ltr" ? 1 : -1;
-      if (width > 900) { const scale = Math.min(1, visibleWidth * 0.55 / 3.6); root.scale.setScalar(scale); root.position.set(direction * Math.min(2.8, aspect * 1.1) * scale, -0.08, 0); }
+      if (width > 900) { const scale = Math.min(1, visibleWidth * 0.55 / 3.6); root.scale.setScalar(scale); root.position.set(direction * Math.min(2.8, aspect * 1.1) * scale, -0.28, 0); }
       else if (aspect > 1) { root.scale.setScalar(Math.min(0.8, visibleWidth * 0.5 / 3.6)); root.position.set(direction * visibleWidth * 0.22, 0, 0); }
-      else { const scale = Math.min(1.05, visibleWidth * 0.88 / 3.2); root.scale.setScalar(scale); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); }
+      else { const scale = Math.min(1.15, visibleWidth * 0.94 / 3.2); root.scale.setScalar(scale); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); }
     };
     const directionObserver = new MutationObserver(resize);
     directionObserver.observe(host, { attributes: true, attributeFilter: ["dir"] });

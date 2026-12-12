@@ -214,28 +214,14 @@ function GatewayCard({ provider, settings }: GatewayCardProps) {
               <label className="flex items-center gap-2 text-sm font-medium">
                 <KeyRound className="h-4 w-4 text-muted-foreground" /> OAuth Client ID
               </label>
-              <AppInput
-                type="password"
-                dir="ltr"
-                value={fawaterkClientId}
-                onChange={(event) => setFawaterkClientId(event.target.value)}
-                placeholder={settings.client_id_masked || "OAuth Client ID from Fawaterak"}
-                autoComplete="new-password"
-              />
+              <AppInput type="password" dir="ltr" value={fawaterkClientId} onChange={(event) => setFawaterkClientId(event.target.value)} placeholder={settings.client_id_masked || "OAuth Client ID from Fawaterak"} autoComplete="new-password" />
               {settings.has_client_id && <p className="text-xs text-muted-foreground">بيانات محفوظة. اترك الحقل فارغًا للاحتفاظ بها.</p>}
             </div>
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <KeyRound className="h-4 w-4 text-muted-foreground" /> OAuth Client Secret
               </label>
-              <AppInput
-                type="password"
-                dir="ltr"
-                value={fawaterkClientSecret}
-                onChange={(event) => setFawaterkClientSecret(event.target.value)}
-                placeholder={settings.has_client_secret ? "••••••••••••" : "OAuth Client Secret from Fawaterak"}
-                autoComplete="new-password"
-              />
+              <AppInput type="password" dir="ltr" value={fawaterkClientSecret} onChange={(event) => setFawaterkClientSecret(event.target.value)} placeholder={settings.has_client_secret ? "••••••••••••" : "OAuth Client Secret from Fawaterak"} autoComplete="new-password" />
               {settings.has_client_secret && <p className="text-xs text-muted-foreground">المفتاح السري محفوظ ومشفّر. اترك الحقل فارغًا للاحتفاظ به.</p>}
             </div>
           </>

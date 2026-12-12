@@ -18,6 +18,7 @@ const statusIcon = {
   down: XCircle,
   unknown: Clock,
 };
+const fallbackStatus = "unknown" as const;
 
 const statusColor = {
   healthy: "text-success",
@@ -41,7 +42,8 @@ const statusLabel = {
 };
 
 const ServiceRow = memo(function ServiceRow({ service }: { service: ServiceHealth }) {
-  const Icon = statusIcon[service.status];
+  const status = service.status in statusIcon ? service.status : fallbackStatus;
+  const Icon = statusIcon[status];
 
   return (
     <motion.div
@@ -49,11 +51,11 @@ const ServiceRow = memo(function ServiceRow({ service }: { service: ServiceHealt
       animate={{ opacity: 1, x: 0 }}
       className={cn(
         "flex items-center justify-between rounded-lg border p-3 transition-all duration-200 hover:shadow-sm",
-        statusBg[service.status],
+        statusBg[status],
       )}
     >
       <div className="flex items-center gap-3">
-        <div className={cn("flex h-8 w-8 items-center justify-center rounded-full", statusColor[service.status])}>
+        <div className={cn("flex h-8 w-8 items-center justify-center rounded-full", statusColor[status])}>
           <Icon className="h-4 w-4" />
         </div>
         <div>
@@ -76,8 +78,8 @@ const ServiceRow = memo(function ServiceRow({ service }: { service: ServiceHealt
           </div>
         </div>
       </div>
-      <span className={cn("text-xs font-medium", statusColor[service.status])}>
-        {statusLabel[service.status]}
+      <span className={cn("text-xs font-medium", statusColor[status])}>
+        {statusLabel[status]}
       </span>
     </motion.div>
   );

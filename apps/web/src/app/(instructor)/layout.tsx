@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { InstructorAuthProvider } from "@/features/instructors/InstructorAuthProvider";
-import { InstructorWorkspaceLayout } from "@/features/instructors/InstructorWorkspaceLayout";
+import { TenantDashboardLayout } from "@/components/layout/TenantDashboardLayout";
 import { UploadManager } from "@/features/media-library/upload-manager";
 
 export default function InstructorLayout({ children }: { children: React.ReactNode }) {
@@ -11,11 +11,18 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
 
   return (
     <InstructorAuthProvider>
-      {/* The theme wrapper must include the UploadManager too. It renders a
-          fixed portal-like overlay that used to sit outside .tenant-theme and
-          therefore ignored the saved brand colors. */}
+      {/* Same workspace shell as the tenant admin panel; the header/sidebar
+          switch to instructor links and instructor auth when on /instructor. */}
       <div className="tenant-theme min-h-screen bg-studio-bg text-studio-fg" dir="rtl">
-        <InstructorWorkspaceLayout>{children}</InstructorWorkspaceLayout>
+        {isAuthPage ? (
+          children
+        ) : (
+          <TenantDashboardLayout>
+            {children}
+          </TenantDashboardLayout>
+        )}
+        {/* The upload overlay must live inside .tenant-theme so it inherits
+            the saved brand colors. */}
         {!isAuthPage && <UploadManager />}
       </div>
     </InstructorAuthProvider>

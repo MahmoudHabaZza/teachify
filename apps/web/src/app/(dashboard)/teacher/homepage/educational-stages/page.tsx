@@ -31,6 +31,7 @@ import {
   AppDialogTitle,
   AppDialogFooter,
   AppLoadingState,
+  AppErrorState,
   AppEmptyState,
   AppDropdownMenu,
   AppDropdownMenuTrigger,
@@ -49,6 +50,7 @@ import {
 } from "@/features/homepage/educational-stages/hooks";
 import { mediaLibraryService } from "@/features/media-library/services";
 import { ChooseMediaButton } from "@/features/media-library/components/ChooseMediaButton";
+import { useActiveTenant } from "@/hooks/useActiveTenant";
 import {
   DEFAULT_EDUCATIONAL_STAGES_SECTION,
   mergeEducationalStagesSection,
@@ -240,6 +242,8 @@ function StageFormDialog({
 }
 
 export default function HomepageEducationalStagesPage() {
+  const { tenant } = useActiveTenant();
+  const stagesEnabled = tenant?.feature_flags?.has_educational_stages !== false;
   const { data, isLoading } = useEducationalStagesList();
   const remove = useDeleteEducationalStage();
   const reorder = useReorderEducationalStages();
@@ -258,6 +262,15 @@ export default function HomepageEducationalStagesPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSectionForm(mergeEducationalStagesSection(sectionData));
   }, [sectionData]);
+
+  if (!stagesEnabled) {
+    return (
+      <AppErrorState
+        title="المراحل التعليمية غير مفعلة"
+        description="فعّل الميزة من إعدادات المنصة التعليمية للوصول إلى هذه الصفحة. بياناتك محفوظة وستظهر مجدداً عند التفعيل."
+      />
+    );
+  }
 
   const openCreate = () => {
     setEditing(null);

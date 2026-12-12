@@ -15,15 +15,16 @@ function prefersReducedMotion(): boolean {
 /**
  * Compact navigation strip for phones and tablets (< lg).
  *
- * Every desktop entry — including the optional feature-flagged ones — stays in
- * this strip. It replaces the old oversized wrapped tiles with a single
- * scrollable row so the storefront chrome takes a fraction of the vertical
- * space. Search and theme toggling live in the top bar on every breakpoint.
+ * Keep every destination in one fixed-height row with its name under the icon.
  */
 export function MobileSecondaryNav() {
   const pathname = usePathname();
   const reduced = prefersReducedMotion();
   const navLinks = useMobileNavLinks();
+
+  const isLinkActive = (link: PublicNavLink) => link.href === "/"
+    ? pathname === "/"
+    : pathname === link.href || pathname.startsWith(`${link.href}/`);
 
   const handleNavClick = (link: PublicNavLink) => (event: MouseEvent<HTMLAnchorElement>) => {
     const targetId = link.scrollTarget;
@@ -53,12 +54,10 @@ export function MobileSecondaryNav() {
     <div className="px-2 pb-2 pt-1 lg:hidden">
       <nav
         aria-label="التصفح"
-        className="flex items-stretch gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-background/90 p-1 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.5)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="grid h-[68px] w-full min-w-0 grid-flow-col auto-cols-fr grid-rows-1 items-stretch gap-px overflow-hidden rounded-2xl border border-border/70 bg-background/90 p-1 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.5)] backdrop-blur-xl"
       >
         {navLinks.map((link) => {
-          const isActive = link.href === "/"
-            ? pathname === "/"
-            : pathname === link.href || pathname.startsWith(`${link.href}/`);
+          const isActive = isLinkActive(link);
           const Icon = link.icon;
 
           return (
@@ -67,9 +66,10 @@ export function MobileSecondaryNav() {
               href={link.href}
               onClick={handleNavClick(link)}
               aria-label={link.label}
+              title={link.label}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "group relative flex min-w-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-colors duration-200 active:scale-[0.97]",
+                "group relative grid h-full min-h-0 min-w-0 grid-rows-[22px_1fr] justify-items-center content-center gap-0.5 overflow-hidden rounded-xl px-0.5 py-1 text-center transition-colors duration-200 active:scale-[0.97]",
                 isActive
                   ? "bg-[var(--brand-primary)] text-[var(--brand-primary-contrast)] shadow-sm"
                   : "text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground",
@@ -83,13 +83,13 @@ export function MobileSecondaryNav() {
               )}
               <span
                 className={cn(
-                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-105",
+                  "flex h-5 w-5 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-105 sm:h-6 sm:w-6",
                   isActive ? "bg-white/15" : "bg-foreground/[0.04]",
                 )}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
               </span>
-              <span className="w-full truncate text-[10px] font-medium leading-tight sm:text-[11px]">
+              <span className="block h-5 w-full self-center overflow-hidden text-center text-[8px] font-semibold leading-[10px] [overflow-wrap:anywhere] sm:text-[10px] sm:leading-3">
                 {link.label}
               </span>
             </Link>

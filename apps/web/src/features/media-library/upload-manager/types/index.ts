@@ -22,6 +22,7 @@ export type UploadErrorType =
   | "validation"
   | "checksum"
   | "timeout"
+  | "session"
   | "unknown";
 
 export interface UploadError {

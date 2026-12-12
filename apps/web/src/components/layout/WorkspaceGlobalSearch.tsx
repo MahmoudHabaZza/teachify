@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 import { StudioCommandPalette } from "@/components/studio/overlays/StudioCommandPalette";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+import { isInstructorWorkspacePath } from "@/lib/workspace-mode";
 
 export function WorkspaceGlobalSearch() {
   const globalSearchOpen = useWorkspaceStore((s) => s.globalSearchOpen);
   const setGlobalSearchOpen = useWorkspaceStore((s) => s.setGlobalSearchOpen);
+  const instructorMode = isInstructorWorkspacePath(usePathname());
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -21,8 +24,9 @@ export function WorkspaceGlobalSearch() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [globalSearchOpen, setGlobalSearchOpen]);
 
-  const commandItems = useMemo(
-    () => [
+  const commandItems = useMemo(() => {
+    const base = instructorMode ? "/instructor" : "/teacher";
+    return [
       {
         id: "dashboard",
         label: "الرئيسية",
@@ -30,7 +34,7 @@ export function WorkspaceGlobalSearch() {
         icon: <Search className="h-4 w-4" />,
         category: "التنقل",
         onSelect: () => {
-          window.location.href = "/teacher/dashboard";
+          window.location.href = instructorMode ? "/instructor" : "/teacher/dashboard";
         },
       },
       {
@@ -40,7 +44,7 @@ export function WorkspaceGlobalSearch() {
         icon: <Search className="h-4 w-4" />,
         category: "التنقل",
         onSelect: () => {
-          window.location.href = "/teacher/courses";
+          window.location.href = `${base}/courses`;
         },
       },
       {
@@ -50,17 +54,17 @@ export function WorkspaceGlobalSearch() {
         icon: <Search className="h-4 w-4" />,
         category: "التنقل",
         onSelect: () => {
-          window.location.href = "/teacher/students";
+          window.location.href = `${base}/students`;
         },
       },
       {
         id: "settings",
-        label: "الإعدادات",
-        description: "إعدادات مساحة العمل",
+        label: instructorMode ? "الملف الشخصي" : "الإعدادات",
+        description: instructorMode ? "بيانات حساب المدرّب" : "إعدادات مساحة العمل",
         icon: <Search className="h-4 w-4" />,
         category: "التنقل",
         onSelect: () => {
-          window.location.href = "/teacher/settings";
+          window.location.href = instructorMode ? "/instructor/profile" : "/teacher/settings";
         },
       },
       {
@@ -77,9 +81,8 @@ export function WorkspaceGlobalSearch() {
         icon: <Search className="h-4 w-4" />,
         category: "الإجراءات",
       },
-    ],
-    [],
-  );
+    ];
+  }, [instructorMode]);
 
   return (
     <StudioCommandPalette

@@ -43,12 +43,16 @@ export default async function CoursesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
+  const tenant = await getTenantSeoContext();
 
   const initialFilters: CatalogFilters = {
     search: firstParam(sp.search) || undefined,
     teacherId: firstParam(sp.instructor_id) || undefined,
     pricing: (firstParam(sp.pricing_type) as CatalogPricingFilter) || undefined,
     sort: (firstParam(sp.sort) as CatalogSort) || undefined,
+    educationalStageId: tenant?.feature_flags?.has_educational_stages !== false && firstParam(sp.educational_stage_id)
+      ? Number(firstParam(sp.educational_stage_id))
+      : undefined,
   };
   const initialPage = Math.max(1, Number(firstParam(sp.page)) || 1);
 
@@ -74,6 +78,7 @@ export default async function CoursesPage({
     initialFilters.search ||
       initialFilters.teacherId ||
       initialFilters.pricing ||
+      initialFilters.educationalStageId ||
       initialFilters.sort ||
       initialPage > 1,
   );

@@ -1,7 +1,6 @@
 import { looksLikeVideo } from "../../constants";
 import type { MediaLibrary, MediaType } from "../../types";
 import type { UploadItem, UploadWarning } from "../types";
-import { UPLOAD_LARGE_FILE_BYTES } from "../constants";
 
 let idCounter = 0;
 
@@ -44,10 +43,11 @@ export function revokeFilePreview(url: string | null): void {
   }
 }
 
-export function buildUploadWarnings(file: File): UploadWarning | null {
-  if (file.size > UPLOAD_LARGE_FILE_BYTES) {
-    return { type: "large", message: "ملف كبير الحجم — قد يستغرق وقتاً أطول" };
-  }
+export function buildUploadWarnings(_file: File): UploadWarning | null {
+  // Large files are a supported, first-class case for this uploader (chunked +
+  // resumable transport), so we no longer surface a persistent "large file"
+  // warning that stays pinned to the row for the whole upload. Size alone is
+  // not an error condition.
   return null;
 }
 

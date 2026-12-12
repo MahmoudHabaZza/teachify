@@ -230,7 +230,7 @@ class MediaLibraryUploadController extends Controller
     {
         Gate::authorize('upload', MediaAsset::class);
 
-        set_time_limit(600);
+        set_time_limit(0);
 
         try {
             $result = $this->resumable->finalize($request, $session);

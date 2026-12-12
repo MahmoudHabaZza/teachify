@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2,
@@ -43,9 +43,10 @@ interface PurchaseCourseModalProps {
   open: boolean;
   onClose: () => void;
   course: PublicCourse;
+  onAuthRequired?: () => void;
 }
 
-export function PurchaseCourseModal({ open, onClose, course }: PurchaseCourseModalProps) {
+export function PurchaseCourseModal({ open, onClose, course, onAuthRequired }: PurchaseCourseModalProps) {
   const { isAuthenticated } = useCurrentUser();
   const { tenant } = useActiveTenant();
   const walletEnabled = tenant?.feature_flags?.has_wallet === true;
@@ -105,6 +106,11 @@ export function PurchaseCourseModal({ open, onClose, course }: PurchaseCourseMod
   }, [purchase, directPayment, onClose]);
 
   const handleConfirm = useCallback(() => {
+    if (!isAuthenticated) {
+      onAuthRequired?.();
+      onClose();
+      return;
+    }
     if (purchase.isPending || directPayment.isPending) return;
     if (isFree || walletEnabled) {
       purchase.mutate();
@@ -117,6 +123,13 @@ export function PurchaseCourseModal({ open, onClose, course }: PurchaseCourseMod
   }, [purchase, directPayment, isFree, walletEnabled, activeProvider, paypalCurrency]);
 
   const requestError = purchase.error ?? directPayment.error ?? directQuote.error;
+
+  useEffect(() => {
+    if ((requestError as Error & { status?: number })?.status === 401) {
+      onAuthRequired?.();
+      onClose();
+    }
+  }, [requestError, onAuthRequired, onClose]);
   const errorMessage = requestError
     ? (requestError as { message?: string }).message ?? "حدث خطأ غير متوقع. حاول مرة أخرى."
     : null;

@@ -66,11 +66,7 @@ function AppConfirmDialog({
             {confirmLabel}
           </AppButton>
           {secondaryConfirmLabel && onSecondaryConfirm && (
-            <AppButton
-              variant="destructive"
-              loading={loading}
-              onClick={onSecondaryConfirm}
-            >
+            <AppButton variant="destructive" loading={loading} onClick={onSecondaryConfirm}>
               {secondaryConfirmLabel}
             </AppButton>
           )}

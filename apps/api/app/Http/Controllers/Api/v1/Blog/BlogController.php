@@ -219,10 +219,12 @@ class BlogController extends Controller
         abort_unless($membership && $membership->status === 'active', 403);
 
         $isAdmin = $this->authorization->hasAnyRole($request->user(), $tenant, ['tenant_owner', 'admin', 'tenant_admin']);
+        $isInstructor = $membership->is_instructor
+            || $this->authorization->hasRole($request->user(), $tenant, 'instructor');
         $hasPermission = is_array($requiredPermission)
             ? $this->authorization->hasAnyPermission($request->user(), $tenant, $requiredPermission)
             : $this->authorization->hasPermission($request->user(), $tenant, $requiredPermission);
-        abort_unless($isAdmin || $hasPermission, 403, 'This action is not allowed for the current role.');
+        abort_unless($isAdmin || $isInstructor || $hasPermission, 403, 'This action is not allowed for the current role.');
 
         return ['membership' => $membership, 'isAdmin' => $isAdmin];
     }

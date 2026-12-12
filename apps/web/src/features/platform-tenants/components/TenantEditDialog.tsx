@@ -60,6 +60,7 @@ type FormData = {
   hasServices: boolean;
   hasWallet: boolean;
   hasRegionalPricing: boolean;
+  hasProjects: boolean;
   instructorDisableMode: "retain" | "purge" | "";
 };
 
@@ -81,6 +82,7 @@ const DEFAULT_FORM: FormData = {
   hasServices: false,
   hasWallet: true,
   hasRegionalPricing: false,
+  hasProjects: false,
   instructorDisableMode: "",
 };
 
@@ -134,6 +136,7 @@ function tenantToFormData(tenant: Tenant | null | undefined): FormData {
     hasServices: tenant.featureFlags?.hasServices ?? false,
     hasWallet: tenant.featureFlags?.hasWallet ?? true,
     hasRegionalPricing: tenant.featureFlags?.hasRegionalPricing ?? false,
+    hasProjects: tenant.featureFlags?.hasProjects ?? false,
     instructorDisableMode: "",
   };
 }
@@ -417,6 +420,7 @@ function TenantEditDialog({ open, onOpenChange, tenantId, tenant, onSave, saving
         hasServices: form.hasServices,
         hasWallet: form.hasWallet,
         hasRegionalPricing: form.hasRegionalPricing,
+        hasProjects: form.hasProjects,
       },
       ...(dataSource?.featureFlags?.hasInstructors && !form.hasInstructors
         ? { instructorDisableMode: form.instructorDisableMode as "retain" | "purge" }
@@ -606,6 +610,10 @@ function TenantEditDialog({ open, onOpenChange, tenantId, tenant, onSave, saving
                 <label className="mt-3 flex items-start gap-3 rounded-lg border p-4">
                   <input type="checkbox" checked={form.hasServices} onChange={(event) => handleChange("hasServices", event.target.checked)} className="mt-1 h-4 w-4" />
                   <span className="space-y-1"><span className="block font-medium">تفعيل دليل الخدمات</span><span className="block text-sm text-muted-foreground">يعرض خدمات المؤسسة للزوار مع تفاصيلها ووسيلة تواصل مباشرة عبر واتساب.</span></span>
+                </label>
+                <label className="mt-3 flex items-start gap-3 rounded-lg border p-4">
+                  <input type="checkbox" checked={form.hasProjects} onChange={(event) => handleChange("hasProjects", event.target.checked)} className="mt-1 h-4 w-4" />
+                  <span className="space-y-1"><span className="block font-medium">تفعيل معرض المشاريع</span><span className="block text-sm text-muted-foreground">يتيح للمؤسسة إنشاء ملفات مشاريع بصورها وإنجازاتها وفريق العمل وعرضها في الموقع.</span></span>
                 </label>
                 <fieldset className="mt-4 space-y-3 rounded-lg border p-4">
                   <legend className="px-1 text-sm font-semibold">نظام الدفع (اختر نظاماً واحداً)</legend>

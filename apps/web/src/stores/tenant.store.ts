@@ -93,6 +93,9 @@ interface TenantState {
   bootstrapError: string | null;
   /** Font changed in this session — bootstrap refreshes keep our newer value. */
   fontOverridden: boolean;
+  /** Student fields saved in this session — stale SSR/bootstrap payloads must
+   *  not re-enable a field the admin just switched off. */
+  studentFieldsOverridden: boolean;
 
   setActiveTenant: (tenant: ActiveTenant | null) => void;
   setTenantSite: (site: {
@@ -141,6 +144,7 @@ interface TenantState {
       has_regional_pricing?: boolean;
       has_educational_stages?: boolean;
       has_educational_subjects?: boolean;
+      has_projects?: boolean;
     } | null;
     branding: TenantBranding;
     platformBranding?: TenantBranding | null;
@@ -172,8 +176,15 @@ export const useTenantStore = create<TenantState>()(
     bootstrapStatus: "idle",
     bootstrapError: null,
     fontOverridden: false,
+    studentFieldsOverridden: false,
 
-    setActiveTenant: (tenant) => set({ activeTenant: tenant }),
+    setActiveTenant: (tenant) => set(() => ({
+      activeTenant: tenant,
+      // Keep the request context in sync with the authoritative tenant payload;
+      // this field is persisted separately and otherwise can outlive a domain switch.
+      domain: tenant?.domain ?? null,
+      subdomain: null,
+    })),
 
     setTenantSite: ({ name, favicon, logo_type, logo_icon, logo_image, font, primary_color, secondary_color }) =>
       set((state) => {
@@ -269,14 +280,20 @@ export const useTenantStore = create<TenantState>()(
 
         return {
           activeTenant,
+          // Auth context is authoritative. Keep the persisted request hint aligned
+          // so a later request cannot use a tenant from a previous domain.
+          domain: tenant?.domain ?? null,
+          subdomain: null,
           membership,
           roles,
           permissions,
           abilities,
           navigation,
-          studentFields: tenant?.student_fields
-            ? normalizeStudentFieldConfig(tenant.student_fields)
-            : state.studentFields,
+          studentFields: state.studentFieldsOverridden
+            ? state.studentFields
+            : tenant?.student_fields
+              ? normalizeStudentFieldConfig(tenant.student_fields)
+              : state.studentFields,
           ...(tenantPlatformBranding
             ? {
                 platformBranding: normalizeBranding(
@@ -348,9 +365,11 @@ export const useTenantStore = create<TenantState>()(
             ...(state.fontOverridden ? { font: liveFont } : {}),
           }) as unknown as TenantBranding,
           googleClientId: data.googleClientId ?? null,
-          studentFields: data.student_fields
-            ? normalizeStudentFieldConfig(data.student_fields)
-            : (state.studentFields ?? normalizeStudentFieldConfig()),
+          studentFields: state.studentFieldsOverridden
+            ? state.studentFields
+            : data.student_fields
+              ? normalizeStudentFieldConfig(data.student_fields)
+              : (state.studentFields ?? normalizeStudentFieldConfig()),
           bootstrapStatus: "resolved",
           bootstrapError: null,
         };
@@ -362,7 +381,10 @@ export const useTenantStore = create<TenantState>()(
       set({ googleClientId: clientId?.trim() || null }),
 
     setStudentFields: (fields) =>
-      set({ studentFields: normalizeStudentFieldConfig(fields) }),
+      set({
+        studentFields: normalizeStudentFieldConfig(fields),
+        studentFieldsOverridden: true,
+      }),
 
     setPlatformBranding: (branding) =>
       set((state) => ({
@@ -432,6 +454,7 @@ export const useTenantStore = create<TenantState>()(
         bootstrapStatus: "idle",
         bootstrapError: null,
         fontOverridden: false,
+        studentFieldsOverridden: false,
       }),
     }),
     {

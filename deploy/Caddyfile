@@ -65,7 +65,7 @@ teachify.tech, *.teachify.tech {
         root * /var/www/teachify/apps/api/public
         php_fastcgi unix//run/php/php8.4-fpm.sock {
             root /var/www/teachify/apps/api/public
-            read_timeout 600s
+            read_timeout 3600s
         }
     }
 
@@ -148,7 +148,7 @@ https:// {
         root * /var/www/teachify/apps/api/public
         php_fastcgi unix//run/php/php8.4-fpm.sock {
             root /var/www/teachify/apps/api/public
-            read_timeout 600s
+            read_timeout 3600s
         }
     }
 

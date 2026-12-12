@@ -45,10 +45,6 @@ return [
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
     ],
 
-    'bunny' => [
-        'api_key' => env('BUNNY_API_KEY'),
-    ],
-
     'billing_paymob' => [
         'enabled' => (bool) env('BILLING_PAYMOB_ENABLED', false),
         'environment' => env('BILLING_PAYMOB_ENVIRONMENT', 'test'),
@@ -63,7 +59,7 @@ return [
 
     'libretranslate' => [
         'url' => env('LIBRETRANSLATE_URL', 'http://127.0.0.1:5000'),
-        'timeout' => (int) env('LIBRETRANSLATE_TIMEOUT', 60),
+        'timeout' => (int) env('LIBRETRANSLATE_TIMEOUT', 10),
     ],
 
 ];

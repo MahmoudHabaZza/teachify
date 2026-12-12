@@ -34,6 +34,7 @@ import {
   Newspaper,
   BriefcaseBusiness,
   UsersRound,
+  FolderKanban,
   Info,
   Mail,
   LogIn,
@@ -47,17 +48,17 @@ import { routes } from "@/constants/routes";
 import { cn } from "@/lib/cn";
 import { useCan } from "@/hooks/useCan";
 import { useTenantContext } from "@/providers/TenantProvider";
-import { useTickerSettings } from "@/features/homepage/news/hooks";
+import { isInstructorWorkspacePath } from "@/lib/workspace-mode";
+import { InstructorSidebarNavigation } from "@/features/instructors/InstructorSidebarNavigation";
 
 const COLLAPSED_WIDTH = 68;
 const MIN_WIDTH = 220;
 const MAX_WIDTH = 400;
 
 function PermissionSidebarItem({ permission, fallbackPermission, ...props }: ComponentProps<typeof StudioSidebarItem> & { permission: string; fallbackPermission?: string }) {
-  const allowedByPermission = useCan(permission);
-  const allowedByFallback = useCan(fallbackPermission ?? "__unavailable_permission__");
-  const allowed = allowedByPermission || allowedByFallback;
-  return allowed ? <StudioSidebarItem {...props} /> : null;
+  const allowed = useCan(permission);
+  const fallbackAllowed = useCan(fallbackPermission ?? "__unavailable_permission__");
+  return allowed || fallbackAllowed ? <StudioSidebarItem {...props} /> : null;
 }
 
 function LegalPageItems({
@@ -95,15 +96,17 @@ function LegalPageItems({
 export function WorkspaceLeftSidebar() {
   const router = useRouter();
   const pathname = usePathname();
+  const instructorMode = isInstructorWorkspacePath(pathname);
   const { activeTenant } = useTenantContext();
-  const { data: homepageNewsSettings } = useTickerSettings();
-  const homepageBarLabel = homepageNewsSettings?.layout === "topbar" ? "شريط التواصل" : "شريط الأخبار";
   const instructorsEnabled = activeTenant?.feature_flags?.has_instructors === true;
   const blogEnabled = activeTenant?.feature_flags?.has_blog === true;
+  const servicesEnabled = activeTenant?.feature_flags?.has_services === true;
+  const projectsEnabled = activeTenant?.feature_flags?.has_projects === true;
+  const canManageTenant = useCan("tenant.manage");
+  const educationalStagesEnabled = activeTenant?.feature_flags?.has_educational_stages !== false;
   const canManageEducationFeatures = useCan("education_features.manage");
   const canManagePaymentGateway = useCan("payment-gateway.manage");
-  const canManageTenant = useCan("tenant.manage");
-  const canSeeStaffManagement = useCan("users.view");
+  const canSeeStaffManagement = useCan("users.view") && useCan("permissions.manage");
   const {
     leftSidebarOpen,
     leftSidebarWidth,
@@ -232,19 +235,29 @@ export function WorkspaceLeftSidebar() {
 
           {/* Scrollable nav area */}
           <div className="flex-1 overflow-y-auto studio-scrollbar py-2">
-            {/* Workspace Switcher */}
-            <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "التبديل"} collapsed={leftSidebarCollapsed}>
-              <PermissionSidebarItem permission="courses.view"
-                icon={<Layout className="h-4 w-4" />}
-                label="مساحة العمل"
-                collapsed={leftSidebarCollapsed}
-                onClick={() => handleNavigate(routes.tenantDashboard)}
-              />
-            </StudioSidebarSection>
+            {/* Workspace Switcher — tenant admin only */}
+            {!instructorMode && (
+              <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "التبديل"} collapsed={leftSidebarCollapsed}>
+                <StudioSidebarItem
+                  icon={<Layout className="h-4 w-4" />}
+                  label="مساحة العمل"
+                  collapsed={leftSidebarCollapsed}
+                  onClick={() => handleNavigate(routes.tenantDashboard)}
+                />
+              </StudioSidebarSection>
+            )}
 
+            {instructorMode ? (
+              <InstructorSidebarNavigation
+                collapsed={leftSidebarCollapsed}
+                pathname={pathname}
+                onNavigate={handleNavigate}
+              />
+            ) : (
+              <>
             {/* Navigation */}
             <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "التنقل"} collapsed={leftSidebarCollapsed}>
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Home className="h-4 w-4" />}
                 label="الرئيسية"
                 active={pathname === routes.dashboard}
@@ -305,6 +318,7 @@ export function WorkspaceLeftSidebar() {
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardStudents)}
               />
+              {canSeeStaffManagement && <StudioSidebarItem icon={<UsersRound className="h-4 w-4" />} label={"موظفون وأدوار"} active={pathname.startsWith(routes.dashboardStaff)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardStaff)} />}
               <PermissionSidebarItem permission="certificates.view"
                 icon={<Award className="h-4 w-4" />}
                 label="الشهادات"
@@ -319,95 +333,73 @@ export function WorkspaceLeftSidebar() {
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardRechargeCodes)}
               />
-              {canManageTenant && (
-                <StudioSidebarItem
-                  icon={<ReceiptText className="h-4 w-4" />}
-                  label="الفوترة والاستخدام"
-                  active={pathname.startsWith(routes.dashboardBilling)}
-                  collapsed={leftSidebarCollapsed}
-                  onClick={() => handleNavigate(routes.dashboardBilling)}
-                />
-              )}
-              {canSeeStaffManagement && (
-                <StudioSidebarItem
-                  icon={<UsersRound className="h-4 w-4" />}
-                  label="الموظفون والأدوار"
-                  active={pathname.startsWith(routes.dashboardStaff)}
-                  collapsed={leftSidebarCollapsed}
-                  onClick={() => handleNavigate(routes.dashboardStaff)}
-                />
-              )}
             </StudioSidebarSection>
 
             {/* Pinned area */}
-            {canManageTenant && (
-              <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "المثبت"} collapsed={leftSidebarCollapsed}>
-                <StudioSidebarItem
-                  icon={<Pin className="h-4 w-4" />}
-                  label="مساحة مثبتة"
-                  collapsed={leftSidebarCollapsed}
-                />
-              </StudioSidebarSection>
-            )}
+            <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "المثبت"} collapsed={leftSidebarCollapsed}>
+              <StudioSidebarItem
+                icon={<Pin className="h-4 w-4" />}
+                label="مساحة مثبتة"
+                collapsed={leftSidebarCollapsed}
+              />
+            </StudioSidebarSection>
 
             {/* Favorites placeholder */}
-            {canManageTenant && (
-              <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "المفضلة"} collapsed={leftSidebarCollapsed}>
-                <StudioSidebarItem
-                  icon={<Star className="h-4 w-4" />}
-                  label="سيتم إضافة المفضلة"
-                  collapsed={leftSidebarCollapsed}
-                />
-              </StudioSidebarSection>
-            )}
+            <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "المفضلة"} collapsed={leftSidebarCollapsed}>
+              <StudioSidebarItem
+                icon={<Star className="h-4 w-4" />}
+                label="سيتم إضافة المفضلة"
+                collapsed={leftSidebarCollapsed}
+              />
+            </StudioSidebarSection>
 
             {/* Settings */}
             <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "الإعدادات"} collapsed={leftSidebarCollapsed}>
               {canManageEducationFeatures && (
                 <StudioSidebarItem
                   icon={<SlidersHorizontal className="h-4 w-4" />}
-                  label="ميزات المنصة"
+                  label="إعدادات التعليم"
                   active={pathname.startsWith(routes.dashboardEducationFeatures)}
                   collapsed={leftSidebarCollapsed}
                   onClick={() => handleNavigate(routes.dashboardEducationFeatures)}
                 />
               )}
-              <PermissionSidebarItem permission="seo.manage_settings"
+              <StudioSidebarItem
                 icon={<Search className="h-4 w-4" />}
                 label="إعدادات SEO"
                 active={pathname.startsWith(routes.seoSettings)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.seoSettings)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Globe className="h-4 w-4" />}
                 label="إعدادات الموقع"
                 active={pathname.startsWith(routes.dashboardSiteSettings)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardSiteSettings)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<ImageIcon className="h-4 w-4" />}
                 label="الشعار واسم المنصة"
                 active={pathname.startsWith(routes.dashboardBranding)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardBranding)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<User className="h-4 w-4" />}
                 label="حقول حساب الطالب"
                 active={pathname.startsWith(routes.dashboardStudentFields)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardStudentFields)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Palette className="h-4 w-4" />}
                 label="مظهر لوحة التحكم"
                 active={pathname.startsWith("/teacher/settings/appearance")}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate("/teacher/settings/appearance")}
               />
-              <PermissionSidebarItem permission="payment-gateway.manage"
+              <StudioSidebarItem
                 icon={<CreditCard className="h-4 w-4" />}
                 label="بوابات الدفع"
                 active={pathname.startsWith("/teacher/settings/payment-gateway")}
@@ -424,21 +416,21 @@ export function WorkspaceLeftSidebar() {
                 />
               )}
             
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<MessageSquare className="h-4 w-4" />}
                 label="إعدادات واتساب"
                 active={pathname.startsWith("/teacher/settings/whatsapp")}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate("/teacher/settings/whatsapp")}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Mail className="h-4 w-4" />}
                 label="إعدادات البريد الإلكتروني"
                 active={pathname.startsWith("/teacher/settings/mail")}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate("/teacher/settings/mail")}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<LogIn className="h-4 w-4" />}
                 label="تسجيل الدخول بجوجل"
                 active={pathname.startsWith(routes.dashboardGoogleAuthSettings)}
@@ -449,22 +441,22 @@ export function WorkspaceLeftSidebar() {
 
             {/* Homepage management */}
             <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "إدارة الصفحة الرئيسية"} collapsed={leftSidebarCollapsed}>
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Home className="h-4 w-4" />}
                 label="إدارة الصفحة الرئيسية"
                 active={pathname.startsWith("/teacher/homepage")}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.homepageNews)}
               />
-              <PermissionSidebarItem permission="news.manage"
+              <StudioSidebarItem
                 icon={<Megaphone className="h-4 w-4" />}
-                label={homepageBarLabel}
+                label="شريط الأخبار"
                 active={pathname === routes.homepageNews}
                 collapsed={leftSidebarCollapsed}
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageNews)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<User className="h-4 w-4" />}
                 label="البطاقة التعريفية"
                 active={pathname === routes.homepageHero}
@@ -472,7 +464,7 @@ export function WorkspaceLeftSidebar() {
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageHero)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Award className="h-4 w-4" />}
                 label="لماذا تختارنا؟"
                 active={pathname === routes.homepageWhyChooseUs}
@@ -480,7 +472,8 @@ export function WorkspaceLeftSidebar() {
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageWhyChooseUs)}
               />
-              <PermissionSidebarItem permission="stages.manage"
+              {educationalStagesEnabled && (
+              <StudioSidebarItem
                 icon={<GraduationCap className="h-4 w-4" />}
                 label="المستويات التعليمية"
                 active={pathname === routes.homepageEducationalStages}
@@ -488,7 +481,8 @@ export function WorkspaceLeftSidebar() {
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageEducationalStages)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              )}
+              <StudioSidebarItem
                 icon={<MessagesSquare className="h-4 w-4" />}
                 label="سكشن منتدى الطلاب"
                 active={pathname === routes.homepageCommunity}
@@ -496,7 +490,7 @@ export function WorkspaceLeftSidebar() {
                 className="ps-7"
                 onClick={() => handleNavigate(routes.homepageCommunity)}
               />
-              <PermissionSidebarItem permission="courses.manage_settings"
+              <StudioSidebarItem
                 icon={<Layout className="h-4 w-4" />}
                 label="تصميم صفحة الكورسات"
                 active={pathname === routes.homepageCoursesPage}
@@ -508,9 +502,10 @@ export function WorkspaceLeftSidebar() {
 
             {/* Site pages (legal + footer) */}
             <StudioSidebarSection label={leftSidebarCollapsed ? undefined : "صفحات الموقع"} collapsed={leftSidebarCollapsed}>
-              <PermissionSidebarItem permission="services.view" fallbackPermission="tenant.manage" icon={<BriefcaseBusiness className="h-4 w-4" />} label="إدارة الخدمات" active={pathname.startsWith(routes.dashboardServices)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardServices)} />
+              {servicesEnabled && <StudioSidebarItem icon={<BriefcaseBusiness className="h-4 w-4" />} label="إدارة الخدمات" active={pathname.startsWith(routes.dashboardServices)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardServices)} />}
+              {projectsEnabled && canManageTenant && <StudioSidebarItem icon={<FolderKanban className="h-4 w-4" />} label="المشاريع" active={pathname.startsWith(routes.dashboardProjects)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardProjects)} />}
               {blogEnabled && (
-                <PermissionSidebarItem permission="blog.view" fallbackPermission="tenant.manage"
+                <StudioSidebarItem
                   icon={<Newspaper className="h-4 w-4" />}
                   label="المدونة"
                   active={pathname.startsWith(routes.dashboardBlog)}
@@ -527,28 +522,28 @@ export function WorkspaceLeftSidebar() {
                   onClick={() => handleNavigate(routes.dashboardBlogDesign)}
                 />
               )}
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Info className="h-4 w-4" />}
                 label="صفحة من نحن"
                 active={pathname.startsWith(routes.teacherAbout)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.teacherAbout)}
               />
-              {canManageTenant && <Suspense fallback={null}>
+              <Suspense fallback={null}>
                 <LegalPageItems
                   collapsed={leftSidebarCollapsed}
                   pathname={pathname}
                   onNavigate={handleNavigate}
                 />
-              </Suspense>}
-              <PermissionSidebarItem permission="tenant.manage"
+              </Suspense>
+              <StudioSidebarItem
                 icon={<PanelBottom className="h-4 w-4" />}
                 label="محتوى الفوتر"
                 active={pathname.startsWith(routes.teacherFooter)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.teacherFooter)}
               />
-              <PermissionSidebarItem permission="tenant.manage"
+              <StudioSidebarItem
                 icon={<Compass className="h-4 w-4" />}
                 label="صفحة من نحن"
                 active={pathname.startsWith(routes.teacherAbout)}
@@ -556,6 +551,8 @@ export function WorkspaceLeftSidebar() {
                 onClick={() => handleNavigate(routes.teacherAbout)}
               />
             </StudioSidebarSection>
+              </>
+            )}
           </div>
         </div>
     </aside>

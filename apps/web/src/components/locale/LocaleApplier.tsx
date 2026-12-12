@@ -1,41 +1,36 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useInsertionEffect, useRef } from "react";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
-import { api } from "@/services/api/axios";
 import { currentClientLocale, translateUiText } from "@/i18n/translate";
+import { isAppLocale, LOCALE_CHANGE_EVENT, type AppLocale } from "@/i18n/config";
+import {
+  getAutoTranslation,
+  hasArabic,
+  queueAutoTranslation,
+  subscribeAutoTranslation,
+} from "@/i18n/auto-translate";
 
 const TEXT_ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"] as const;
-const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA"]);
-const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
-const BATCH_SIZE = 48;
-const MAX_BATCH_CHARACTERS = 20000;
-const dynamicTranslationCache = new Map<string, string>();
+const SKIP_TAGS = new Set([
+  "SCRIPT",
+  "STYLE",
+  "NOSCRIPT",
+  "TEXTAREA",
+  "CODE",
+  "PRE",
+  "KBD",
+  "SAMP",
+]);
 
-function cacheTranslation(key: string, value: string): void {
-  if (!dynamicTranslationCache.has(key) && dynamicTranslationCache.size >= 3000) {
-    const oldestKey = dynamicTranslationCache.keys().next().value;
-    if (oldestKey) dynamicTranslationCache.delete(oldestKey);
-  }
-  dynamicTranslationCache.set(key, value);
-}
+// Apply cached translations in the earliest browser commit, before layout and
+// paint. Keep the server render effect-free.
+const useImmediateEffect = typeof window === "undefined" ? useEffect : useInsertionEffect;
 
-interface TextOriginal {
-  original: string;
-  lastApplied: string;
-}
-
-interface AttributeOriginal {
-  original: string;
-  lastApplied: string;
-}
-
-interface PendingTarget {
-  cacheKey: string;
-  apply: (translation: string) => void;
-  isCurrent: () => boolean;
-}
+type TextNodeMap = WeakMap<Text, string>;
+type AttributeMap = WeakMap<Element, Map<string, string>>;
+type TitleState = { original: string; translated: string | null };
 
 function withWhitespace(original: string, replacement: string): string {
   const leading = original.match(/^\s*/)?.[0] ?? "";
@@ -43,109 +38,91 @@ function withWhitespace(original: string, replacement: string): string {
   return `${leading}${replacement}${trailing}`;
 }
 
+function isEditable(element: Element): boolean {
+  const editable = element.closest("[contenteditable]");
+  if (!editable) return false;
+  return editable.getAttribute("contenteditable") !== "false";
+}
+
 function shouldSkip(node: Node): boolean {
   const element = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
   if (!element) return true;
   if (SKIP_TAGS.has(element.tagName)) return true;
-  return !!element.closest(
-    '[data-i18n-ignore], [data-no-auto-translate], [contenteditable="true"], [translate="no"]',
-  );
+  if (isEditable(element)) return true;
+  return !!element.closest("[data-i18n-ignore]");
 }
 
 /**
- * Keeps the curated UI dictionary as the first choice and automatically
- * translates any remaining Arabic text through the server translation cache.
- * Text entered in form controls and rich text editors is never submitted.
+ * Applies the English dictionary to UI copy that is authored inline across
+ * the existing component tree, then asks the API to translate tenant content
+ * (courses, posts, services, settings...) that is only authored in Arabic.
+ * Arabic is always restored from the captured originals, so switching back is
+ * lossless.
  */
 export function LocaleApplier() {
   const locale = useLocale();
   const pathname = usePathname();
-  const textOriginals = useRef<WeakMap<Text, TextOriginal>>(new WeakMap());
-  const attributeOriginals = useRef<WeakMap<Element, Map<string, AttributeOriginal>>>(new WeakMap());
+  const textOriginals = useRef<TextNodeMap>(new WeakMap());
+  const attributeOriginals = useRef<AttributeMap>(new WeakMap());
+  const titleState = useRef<TitleState | null>(null);
   const applying = useRef(false);
   const pending = useRef(false);
-  const frame = useRef<number | null>(null);
-  const translationUnavailable = useRef(false);
-  const batchInFlight = useRef(false);
-  const pendingTranslations = useRef<Map<string, PendingTarget[]>>(new Map());
-  const abortController = useRef<AbortController | null>(null);
+  const frame = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  useImmediateEffect(() => {
     if (typeof document === "undefined") return;
 
-    const queueTranslation = (source: string, target: PendingTarget) => {
-      const normalized = source.trim();
-      if (!normalized || normalized.length > 12000 || !ARABIC.test(normalized)) return;
+    const unresolved = new Set<string>();
+    let activeLocale: AppLocale = currentClientLocale();
+    /**
+     * Dictionary first (fast, curated). If the string still contains Arabic,
+     * use a cached machine translation or queue it for the API.
+     */
+    const resolveText = (original: string): string => {
+      const english = translateUiText(original, "en");
+      if (activeLocale !== "en") {
+        if (hasArabic(english) && original.trim()) unresolved.add(original.trim());
+        return original;
+      }
+      if (!hasArabic(english)) return english;
 
-      const cached = dynamicTranslationCache.get(normalized);
-      if (cached) {
-        cacheTranslation(target.cacheKey, cached);
-        target.apply(cached);
+      const auto = getAutoTranslation(original);
+      if (auto) return auto;
+
+      const trimmed = original.trim();
+      if (trimmed) unresolved.add(trimmed);
+      return original;
+    };
+
+    const applyTitle = () => {
+      const current = document.title;
+      if (!current) return;
+
+      const stored = titleState.current;
+
+      if (activeLocale !== "en") {
+        if (stored?.translated && current === stored.translated) {
+          document.title = stored.original;
+        }
+        titleState.current = null;
         return;
       }
 
-      const targets = pendingTranslations.current.get(normalized) ?? [];
-      targets.push(target);
-      pendingTranslations.current.set(normalized, targets);
-    };
+      if (stored?.translated && current === stored.translated) return;
 
-    const flushTranslations = async () => {
-      if (
-        currentClientLocale() !== "en" ||
-        translationUnavailable.current ||
-        batchInFlight.current ||
-        pendingTranslations.current.size === 0
-      ) return;
+      const source =
+        stored && (current === stored.original || current === stored.translated)
+          ? stored.original
+          : current;
 
-      const batch: Array<[string, PendingTarget[]]> = [];
-      let batchCharacters = 0;
-      for (const entry of pendingTranslations.current.entries()) {
-        if (batch.length >= BATCH_SIZE) break;
-        const [source] = entry;
-        if (batch.length > 0 && batchCharacters + source.length > MAX_BATCH_CHARACTERS) break;
-        batch.push(entry);
-        batchCharacters += source.length;
-      }
-      for (const [source] of batch) pendingTranslations.current.delete(source);
-      batchInFlight.current = true;
-      abortController.current = new AbortController();
+      const translated = resolveText(source);
+      titleState.current = {
+        original: source,
+        translated: translated !== source ? translated : null,
+      };
 
-      try {
-        const response = await api.post(
-          "/translation/batch",
-          { target_locale: "en", texts: batch.map(([source]) => source) },
-          { signal: abortController.current.signal, timeout: 20000 },
-        );
-        const translations = response.data?.data?.translations;
-        if (!Array.isArray(translations) || translations.length !== batch.length) {
-          throw new Error("Invalid translation response.");
-        }
-
-        translations.forEach((value: unknown, index: number) => {
-          if (typeof value !== "string" || !value) return;
-          const entry = batch[index];
-          if (!entry) return;
-          const [source, targets] = entry;
-          cacheTranslation(source, value);
-          for (const target of targets) {
-            cacheTranslation(target.cacheKey, value);
-            if (target.isCurrent()) target.apply(value);
-          }
-        });
-      } catch (error) {
-        if (!abortController.current?.signal.aborted) {
-          // Avoid retrying on every DOM mutation when the provider is not
-          // configured or temporarily unavailable. Refreshing the page retries.
-          translationUnavailable.current = true;
-          pendingTranslations.current.clear();
-          console.warn("Automatic content translation is unavailable.", error);
-        }
-      } finally {
-        batchInFlight.current = false;
-        abortController.current = null;
-        if (pendingTranslations.current.size > 0 && !translationUnavailable.current) {
-          window.setTimeout(flushTranslations, 0);
-        }
+      if (translated !== source) {
+        document.title = translated;
       }
     };
 
@@ -153,7 +130,6 @@ export function LocaleApplier() {
       frame.current = null;
       applying.current = true;
       pending.current = false;
-      const activeLocale = currentClientLocale();
 
       try {
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -162,46 +138,12 @@ export function LocaleApplier() {
         while (node) {
           if (!shouldSkip(node)) {
             const textNode = node as Text;
-            const current = textNode.nodeValue ?? "";
-            let record = textOriginals.current.get(textNode);
-            if (!record) {
-              record = { original: current, lastApplied: current };
-              textOriginals.current.set(textNode, record);
-            } else if (current !== record.lastApplied) {
-              // React may reuse a text node for new dynamic data. Capture the
-              // new source instead of reapplying a translation for old content.
-              record.original = current;
-              record.lastApplied = current;
-            }
-
-            if (record.original.trim()) {
-              const dictionaryValue = translateUiText(record.original, activeLocale);
-              const translated = activeLocale === "en" && ARABIC.test(dictionaryValue)
-                ? dynamicTranslationCache.get(record.original.trim())
-                : undefined;
-              const next = translated
-                ? withWhitespace(record.original, translated)
-                : dictionaryValue !== record.original
-                  ? withWhitespace(record.original, dictionaryValue)
-                  : record.original;
-
-              record.lastApplied = next;
+            const original = textOriginals.current.get(textNode) ?? textNode.nodeValue ?? "";
+            if (original.trim()) {
+              const translated = resolveText(original);
+              const next = translated !== original ? withWhitespace(original, translated) : original;
               if (textNode.nodeValue !== next) textNode.nodeValue = next;
-
-              if (activeLocale === "en" && ARABIC.test(dictionaryValue) && !translated) {
-                const source = record.original;
-                queueTranslation(dictionaryValue, {
-                  cacheKey: source.trim(),
-                  isCurrent: () => textOriginals.current.get(textNode)?.original === source,
-                  apply: (value) => {
-                    const latest = textOriginals.current.get(textNode);
-                    if (!latest || latest.original !== source) return;
-                    const nextValue = withWhitespace(source, value);
-                    latest.lastApplied = nextValue;
-                    textNode.nodeValue = nextValue;
-                  },
-                });
-              }
+              if (!textOriginals.current.has(textNode)) textOriginals.current.set(textNode, original);
             }
           }
           node = walker.nextNode();
@@ -218,56 +160,54 @@ export function LocaleApplier() {
           for (const attribute of TEXT_ATTRIBUTES) {
             const current = element.getAttribute(attribute);
             if (!current) continue;
-            let record = stored.get(attribute);
-            if (!record) {
-              record = { original: current, lastApplied: current };
-              stored.set(attribute, record);
-            } else if (current !== record.lastApplied) {
-              record.original = current;
-              record.lastApplied = current;
-            }
-
-            const original = record.original;
-            const dictionaryValue = translateUiText(original, activeLocale);
-            const cached = activeLocale === "en" && ARABIC.test(dictionaryValue)
-              ? dynamicTranslationCache.get(original.trim())
-              : undefined;
-            const next = cached ?? dictionaryValue;
-            record.lastApplied = next;
-            if (current !== next) element.setAttribute(attribute, next);
-
-            if (activeLocale === "en" && ARABIC.test(dictionaryValue) && !cached) {
-              queueTranslation(dictionaryValue, {
-                cacheKey: original.trim(),
-                isCurrent: () => attributeOriginals.current.get(element)?.get(attribute)?.original === original,
-                apply: (value) => {
-                  const latest = attributeOriginals.current.get(element)?.get(attribute);
-                  if (!latest || latest.original !== original) return;
-                  latest.lastApplied = value;
-                  element.setAttribute(attribute, value);
-                },
-              });
-            }
+            const original = stored.get(attribute) ?? current;
+            stored.set(attribute, original);
+            const next = resolveText(original);
+            if (element.getAttribute(attribute) !== next) element.setAttribute(attribute, next);
           }
         }
+
+        applyTitle();
       } finally {
         applying.current = false;
       }
 
+      // The English page is initially server-rendered from Arabic source copy.
+      // Reveal it only after this synchronous pass has applied every local
+      // dictionary and cached translation, avoiding an Arabic first paint.
+      if (activeLocale === "en") {
+        document.documentElement.dataset.localeReady = "true";
+      } else {
+        delete document.documentElement.dataset.localeReady;
+      }
+
+      if (unresolved.size > 0) {
+        // Warm translations while the visitor is still reading Arabic. This
+        // makes the next English visit use the local cache immediately.
+        queueAutoTranslation(unresolved);
+        unresolved.clear();
+      }
+
+      // A mutation that landed while we were walking the DOM must not be
+      // lost: queue one more pass once the current pass has finished.
       if (pending.current) schedule();
-      if (currentClientLocale() === "en") void flushTranslations();
     };
 
+    // `requestAnimationFrame` is paused in background tabs, which left the
+    // first (and any streamed) copy untranslated. A zero-delay timeout keeps
+    // the applier working regardless of tab visibility.
     const schedule = () => {
       if (applying.current) {
         pending.current = true;
         return;
       }
       if (frame.current !== null) return;
-      frame.current = window.setTimeout(apply, 0);
+      frame.current = setTimeout(apply, 0);
     };
 
-    const observer = new MutationObserver(schedule);
+    const observer = new MutationObserver(() => {
+      schedule();
+    });
     observer.observe(document.body, {
       subtree: true,
       childList: true,
@@ -276,16 +216,27 @@ export function LocaleApplier() {
       attributeFilter: [...TEXT_ATTRIBUTES],
     });
 
-    const onLocaleChange = () => schedule();
-    window.addEventListener("teachify:locale-change", onLocaleChange);
+    // Re-run as soon as a batch of API translations arrives.
+    const unsubscribe = subscribeAutoTranslation(schedule);
 
-    schedule();
+    const onLocaleChange = (event: Event) => {
+      const requested = (event as CustomEvent<{ locale?: string }>).detail?.locale;
+      activeLocale = isAppLocale(requested) ? requested : currentClientLocale();
+      // Cached dictionary and browser translations are applied in this click
+      // turn. Anything still missing is queued without blocking the switch.
+      apply();
+    };
+    window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+
+    // Apply translations from the local cache immediately; uncached strings
+    // are translated in the background without blocking the page.
+    apply();
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("teachify:locale-change", onLocaleChange);
-      abortController.current?.abort();
-      if (frame.current !== null) window.clearTimeout(frame.current);
+      unsubscribe();
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+      if (frame.current !== null) clearTimeout(frame.current);
       frame.current = null;
     };
   }, [locale, pathname]);

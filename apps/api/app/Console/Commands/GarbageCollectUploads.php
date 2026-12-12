@@ -9,7 +9,7 @@ class GarbageCollectUploads extends Command
 {
     protected $signature = 'media:gc-uploads
         {--session-grace=1440 : Minutes an inactive session may live before purge}
-        {--stuck-chunk=180 : Minutes an unfinished-but-active session may live before purge}';
+        {--stuck-chunk=1440 : Minutes of inactivity before an unfinished session is reclaimed}';
 
     protected $description = 'Purge expired, abandoned and stuck resumable upload sessions and their temporary artifacts.';
 

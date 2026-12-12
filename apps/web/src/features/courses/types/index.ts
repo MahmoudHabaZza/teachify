@@ -25,6 +25,7 @@ export interface Course {
   deliveryMode: CourseDeliveryMode;
   visibility: CourseVisibility;
   difficulty: CourseDifficulty;
+  educationalStageId?: number | null;
   language: string;
   duration: number | null;
   pricingType: PricingType;
@@ -87,6 +88,7 @@ export interface CreateCoursePayload {
   deliveryMode?: CourseDeliveryMode;
   visibility?: CourseVisibility;
   difficulty?: CourseDifficulty;
+  educationalStageId?: number | null;
   language?: string;
   duration?: number | null;
   pricingType?: PricingType;
@@ -120,6 +122,7 @@ export interface UpdateCoursePayload {
   deliveryMode?: CourseDeliveryMode;
   visibility?: CourseVisibility;
   difficulty?: CourseDifficulty;
+  educationalStageId?: number | null;
   language?: string;
   duration?: number | null;
   pricingType?: PricingType;

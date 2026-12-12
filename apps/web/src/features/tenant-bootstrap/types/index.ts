@@ -71,8 +71,11 @@ export interface TenantByDomainResponse {
   feature_flags?: {
     has_instructors?: boolean;
     has_blog?: boolean;
+    has_services?: boolean;
     has_wallet?: boolean;
     has_regional_pricing?: boolean;
+    has_educational_stages?: boolean;
+      has_projects?: boolean;
   } | null;
   branding: TenantBranding;
   /** Platform-level brand colors (the "platform colors" field). Distinct from

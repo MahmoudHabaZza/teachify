@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import {
   isAppLocale,
+  LOCALE_CHANGE_EVENT,
   LOCALE_COOKIE,
   persistLocale,
   type AppLocale,
 } from "@/i18n/config";
 import { cn } from "@/lib/cn";
+import { flushAutoTranslationsNow } from "@/i18n/auto-translate";
 
 interface LocaleSwitcherProps {
   compact?: boolean;
@@ -39,7 +41,7 @@ export function LocaleSwitcher({
 }: LocaleSwitcherProps) {
   const router = useRouter();
   const [locale, setLocale] = useState<AppLocale>("ar");
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -60,12 +62,8 @@ export function LocaleSwitcher({
       setOpen(false);
       if (next === locale) return;
       setLocale(next);
-      document.documentElement.classList.add("locale-switching");
       persistLocale(next);
-      window.dispatchEvent(new CustomEvent("teachify:locale-change", { detail: { locale: next } }));
-      window.setTimeout(() => {
-        document.documentElement.classList.remove("locale-switching");
-      }, 130);
+      window.dispatchEvent(new CustomEvent(LOCALE_CHANGE_EVENT, { detail: { locale: next } }));
       startTransition(() => router.refresh());
     },
     [locale, router],
@@ -78,6 +76,8 @@ export function LocaleSwitcher({
       ref={rootRef}
       data-i18n-ignore=""
       data-locale-switcher=""
+      onPointerEnter={flushAutoTranslationsNow}
+      onFocusCapture={flushAutoTranslationsNow}
       className={cn("relative shrink-0", className)}
     >
       <button
@@ -86,7 +86,6 @@ export function LocaleSwitcher({
         aria-haspopup="menu"
         aria-expanded={open}
         title={locale === "ar" ? "تغيير اللغة" : "Change language"}
-        disabled={pending}
         onClick={() => setOpen((value) => !value)}
         className={cn(
           "inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-studio-border/70 bg-studio-glass-toolbar-soft px-2.5 text-xs font-medium text-studio-glass-toolbar-fg transition-colors hover:bg-studio-glass-toolbar-soft-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-ring disabled:opacity-60",

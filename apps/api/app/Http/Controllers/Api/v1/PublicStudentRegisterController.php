@@ -74,11 +74,8 @@ class PublicStudentRegisterController extends Controller
                 }
 
                 if (app(\App\Services\Auth\GoogleAccountUnlinker::class)->unlinkIfOrphaned($existingUser)) {
-                    // The old identity was anonymized, so continue as a new signup.
                     $existingUser = null;
                 } else {
-                    // The identity is still used by another tenant. Reuse it and
-                    // restore only this tenant's removed student membership.
                     if ($existingUser->trashed()) {
                         $existingUser->restore();
                     }
@@ -99,7 +96,6 @@ class PublicStudentRegisterController extends Controller
                                 $studentRole->id => ['tenant_id' => $tenantId],
                             ]);
                         }
-
                     });
 
                     $verification->issue($existingUser, $tenant);

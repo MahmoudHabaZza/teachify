@@ -134,7 +134,7 @@ class StaffAccessTest extends TestCase
             ['slug' => $slug],
             ['name' => $slug],
         ));
-        $ownerRole->permissions()->sync($permissions->modelKeys());
+        $ownerRole->permissions()->sync($permissions->pluck('id')->all());
         $membership->roles()->syncWithoutDetaching([$ownerRole->id => ['tenant_id' => $tenant->id]]);
 
         return [$tenant, $owner, $ownerRole];

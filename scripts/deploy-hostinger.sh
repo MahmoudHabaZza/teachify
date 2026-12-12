@@ -16,7 +16,7 @@ NC='\033[0m'
 
 # Configuration
 DEPLOY_DIR="${1:-$HOME/public_html/api}"
-REPO_URL="https://github.com/habazzaa-wq/teachify.git"
+REPO_URL="https://github.com/MahmoudHabaZza/teachify.git"
 BRANCH="deploy"
 
 # =============================================================================

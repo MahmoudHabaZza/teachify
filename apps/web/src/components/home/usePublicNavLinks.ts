@@ -13,6 +13,7 @@ import {
 import { routes } from "@/constants/routes";
 import { getAboutIcon } from "@/features/about-page/icons";
 import { usePublicAboutPage } from "@/features/about-page/hooks";
+import { DEFAULT_ABOUT_PAGE } from "@/features/about-page/types";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
 
 export type PublicNavLink = {
@@ -38,26 +39,30 @@ const mobileBaseNavLinks: PublicNavLink[] = [...baseNavLinks];
 export function usePublicNavLinks(): PublicNavLink[] {
   const { tenant } = useActiveTenant();
   const { data: aboutPage } = usePublicAboutPage();
+  const aboutNav = aboutPage?.enabled ? aboutPage : DEFAULT_ABOUT_PAGE;
 
   const hasServices = tenant?.feature_flags?.has_services ?? false;
-  const hasInstructors = tenant?.feature_flags?.has_instructors ?? false;
-  const hasBlog = tenant?.feature_flags?.has_blog ?? false;
+  const hasProjects = tenant?.feature_flags?.has_projects === true;
+  const hasInstructors = tenant?.slug !== "geo-top"
+    && (tenant?.feature_flags?.has_instructors ?? false);
+  const hasEducationalStages = tenant?.feature_flags?.has_educational_stages !== false;
 
   return useMemo(
     () => [
-      ...baseNavLinks,
+      ...baseNavLinks.filter((link) => hasEducationalStages || link.scrollTarget !== "educational-stages"),
       ...(hasServices
         ? [{ label: "الخدمات", href: routes.publicServices, icon: BriefcaseBusiness }]
         : []),
-      ...(hasBlog ? [{ label: "المدونة", href: "/blog", icon: Newspaper }] : []),
+      ...(hasProjects
+        ? [{ label: "المشاريع", href: routes.publicProjects, icon: BriefcaseBusiness }]
+        : []),
+      { label: "المدونة", href: "/blog", icon: Newspaper },
       ...(hasInstructors
         ? [{ label: "المدربون", href: "/instructors", icon: Users }]
         : []),
-      ...(aboutPage?.enabled
-        ? [{ label: aboutPage.navLabel, href: routes.publicAbout, icon: getAboutIcon(aboutPage.navIcon) }]
-        : []),
+      { label: aboutNav.navLabel, href: routes.publicAbout, icon: getAboutIcon(aboutNav.navIcon) },
     ],
-    [hasServices, hasInstructors, hasBlog, aboutPage],
+    [hasServices, hasProjects, hasInstructors, hasEducationalStages, aboutPage],
   );
 }
 
@@ -70,7 +75,11 @@ export function useMobileNavLinks(): PublicNavLink[] {
   const desktopLinks = usePublicNavLinks();
 
   return useMemo(() => {
-    const links = new Map(mobileBaseNavLinks.map((link) => [link.href, link]));
+    const links = new Map(
+      mobileBaseNavLinks
+        .filter((link) => desktopLinks.some((desktopLink) => desktopLink.href === link.href))
+        .map((link) => [link.href, link]),
+    );
     for (const link of desktopLinks) links.set(link.href, link);
     return Array.from(links.values());
   }, [desktopLinks]);

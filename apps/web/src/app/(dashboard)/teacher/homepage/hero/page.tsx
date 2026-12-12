@@ -30,9 +30,10 @@ import { useHeroSettings, useUpdateHeroSettings } from "@/features/homepage/hero
 import {
   HERO_BG_STYLE_OPTIONS,
   normalizeHeroSettings,
+  type HeroSettings,
+  type NormalizedHeroSettings,
   type HeroBgStyle,
   type HeroDesign,
-  type NormalizedHeroSettings,
 } from "@/features/homepage/hero/types";
 import { HeroSection } from "@/components/home/HeroSection";
 import { toAbsoluteAssetUrl } from "@/lib/url";

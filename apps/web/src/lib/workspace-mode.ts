@@ -1,4 +1,4 @@
-/** Route-based workspace detection for layouts that render on the server and client. */
+/** Shared workspace shell needs to know which auth context owns the current route. */
 export function isInstructorWorkspacePath(pathname: string | null | undefined): boolean {
-  return pathname?.startsWith("/instructor/") === true;
+  return typeof pathname === "string" && pathname.startsWith("/instructor");
 }

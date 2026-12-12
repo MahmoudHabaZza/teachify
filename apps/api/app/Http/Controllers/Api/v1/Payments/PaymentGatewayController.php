@@ -168,9 +168,7 @@ class PaymentGatewayController extends Controller
             }
 
             if ($methods === []) {
-                // Preserve valid credentials so the merchant can verify the
-                // connection and retry after Fawaterk enables payment methods.
-                // Never activate a gateway that cannot currently accept payments.
+                // Keep the valid connection details for retry after Fawaterk enables methods.
                 $validated['is_active'] = false;
                 $fawaterkMethodsUnavailable = true;
             }
@@ -179,7 +177,8 @@ class PaymentGatewayController extends Controller
         $payload = $this->gatewayService->save(currentTenant(), $provider, $validated);
 
         return response()->json([
-            'message' => $fawaterkMethodsUnavailable
+            'message' => 
+                $fawaterkMethodsUnavailable
                 ? 'تم حفظ بيانات فواتيرك، لكن البوابة بقيت غير مفعّلة لعدم وجود طرق دفع مفعّلة للحساب.'
                 : 'تم حفظ إعدادات بوابة الدفع بنجاح.',
             'data' => $payload,

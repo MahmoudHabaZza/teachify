@@ -28,6 +28,27 @@ const EMPTY_CONTEXT = {
   tenantDomain: null as string | null,
 };
 
+function getCurrentTenantHost(): string | null {
+  if (typeof window === "undefined") return null;
+
+  const hostname = window.location.hostname.toLowerCase();
+  const platformDomain = (process.env.NEXT_PUBLIC_APP_BASE_DOMAIN ?? "academy.test")
+    .toLowerCase()
+    .replace(/^www\./, "");
+  const normalizedHost = hostname.replace(/^www\./, "");
+
+  if (
+    normalizedHost === "localhost" ||
+    normalizedHost === "127.0.0.1" ||
+    normalizedHost === "::1" ||
+    normalizedHost === platformDomain
+  ) {
+    return null;
+  }
+
+  return hostname;
+}
+
 function readRequestContext() {
   try {
     return getApiRequestContext();
@@ -36,7 +57,7 @@ function readRequestContext() {
   }
 }
 
-const PUBLIC_ENDPOINTS = ["/tenant/by-domain", "/translation/batch", "/public/news", "/public/services", "/public/hero", "/public/about", "/public/register", "/public/auth/google", "/public/auth/google/complete", "/public/email-verification/verify", "/public/email-verification/resend", "/auth/login", "sanctum/csrf-cookie", "/auth/refresh", "/health", "/tenant/auth/login", "/tenant/auth/refresh", "/tenant/auth/forgot-password", "/tenant/auth/reset-password"];
+const PUBLIC_ENDPOINTS = ["/tenant/by-domain", "/public/news", "/public/services", "/public/hero", "/public/about", "/public/translate", "/auth/login", "sanctum/csrf-cookie", "/auth/refresh", "/health", "/tenant/auth/login", "/tenant/auth/refresh", "/tenant/auth/forgot-password", "/tenant/auth/reset-password"];
 
 function isPublicEndpoint(url?: string): boolean {
   if (!url) return false;
@@ -44,44 +65,30 @@ function isPublicEndpoint(url?: string): boolean {
   return PUBLIC_ENDPOINTS.some((endpoint) => path.endsWith(endpoint));
 }
 
-function isInstalledPwa(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
-function isPublicAuthRequest(url?: string): boolean {
-  const path = url?.split("?")[0]?.split("#")[0] ?? "";
-  return [
-    "/public/register",
-    "/public/auth/google",
-    "/public/auth/google/complete",
-    "/public/email-verification/verify",
-    "/public/email-verification/resend",
-    "/tenant/auth/login",
-  ].some((endpoint) => path.endsWith(endpoint));
-}
-
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const isPublic = isPublicEndpoint(config.url);
   const { accessToken, tenantId, tenantDomain } = readRequestContext();
 
   config.baseURL = resolveApiBaseUrl();
-  if (isInstalledPwa()) {
-    config.headers.set("X-App-Mode", "pwa");
-    if (isPublicAuthRequest(config.url)) {
-      const requestId = typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `pwa-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      config.headers.set("X-Request-ID", requestId);
-    }
-  } else {
-    config.headers.delete("X-App-Mode");
-  }
 
-  if (isPublic) {
+  const currentTenantHost = getCurrentTenantHost();
+  const isTenantLookup = config.url?.split("?")[0]?.endsWith("/tenant/by-domain") ?? false;
+  const isDashboardStatsRequest = config.url?.split("?")[0]?.endsWith("/dashboard/stats") ?? false;
+  const explicitDashboardTenantId = isDashboardStatsRequest
+    ? config.headers.get(TENANT_ID_HEADER)
+    : null;
+
+  if (isDashboardStatsRequest && explicitDashboardTenantId) {
+    // The dashboard query uses the hostname-resolved tenant from TenantProvider.
+    // Keep that explicit ID even on custom domains whose API proxy may resolve
+    // Host/X-Forwarded-Host differently from the public tenant bootstrap.
+    config.headers.delete(TENANT_DOMAIN_HEADER);
+  } else if (currentTenantHost && !isTenantLookup) {
+    // A persisted tenant ID/domain can belong to a different academy. For all
+    // requests on a tenant domain, the current hostname is the authoritative scope.
+    config.headers.set(TENANT_DOMAIN_HEADER, currentTenantHost);
+    config.headers.delete(TENANT_ID_HEADER);
+  } else if (isPublic) {
     // Login and tenant-resolution endpoints still need tenant context.
     // Send the tenant ID or domain so the backend can identify the academy
     // without relying on the Host header (which is often localhost behind a
@@ -105,6 +112,9 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   } else {
     config.headers.delete(TENANT_ID_HEADER);
     config.headers.delete(TENANT_DOMAIN_HEADER);
+  }
+  if (isDashboardStatsRequest) {
+    config.headers.set("Cache-Control", "no-cache");
   }
 
   // Prefer Bearer token over session cookies

@@ -55,6 +55,7 @@ export const UPLOAD_ERROR_ICONS: Record<UploadErrorType, LucideIcon> = {
   validation: FileWarning,
   checksum: ShieldAlert,
   timeout: Timer,
+  session: RotateCw,
   unknown: AlertTriangle,
 };
 

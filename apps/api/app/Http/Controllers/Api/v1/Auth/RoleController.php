@@ -22,8 +22,7 @@ class RoleController extends Controller
 
         $query = Role::query()
             ->with(['permissions' => fn ($query) => $query->whereIn('slug', DefaultRolePermissions::allPermissionSlugs())])
-            ->where('tenant_id', currentTenant()->id)
-            ->where('slug', 'not like', 'member-custom-%');
+            ->where('tenant_id', currentTenant()->id);
 
         if ($search = $request->string('search')) {
             $query->where(function ($q) use ($search) {

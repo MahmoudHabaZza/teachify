@@ -393,6 +393,112 @@ class ResumableUploadTest extends TestCase
         Storage::disk('uploads')->assertMissing("{$tenant->id}/{$sessionId}/chunks");
     }
 
+    public function test_large_upload_session_gets_a_full_day_and_renews_on_activity(): void
+    {
+        Storage::fake('uploads');
+
+        $tenant = $this->createTenant();
+        $this->createBunnyStorageIntegration($tenant);
+        $member = $this->memberWithRole($tenant, 'tenant_owner');
+        Sanctum::actingAs($member->user);
+
+        $bytes = random_bytes(64);
+        $hash = hash('sha256', $bytes);
+
+        $sessionId = $this->postJson('/api/v1/media-library/upload/resumable/intent', [
+            'type' => 'file',
+            'original_filename' => 'long-upload.bin',
+            'mime_type' => 'application/octet-stream',
+            'size_bytes' => 64,
+            'total_chunks' => 1,
+        ], $this->tenantHeader($tenant))->json('data.session_id');
+
+        $session = MediaUploadSession::findOrFail($sessionId);
+        $this->assertGreaterThan(now()->addHours(23), $session->expires_at);
+        $this->assertLessThanOrEqual(now()->addHours(24)->addMinute(), $session->expires_at);
+
+        // Simulate the old 120-minute deadline expiring mid-upload.
+        MediaUploadSession::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
+            ->where('id', $sessionId)
+            ->update(['expires_at' => now()->subMinute()]);
+
+        // Resuming is explicit activity: a still-present session is renewed
+        // instead of being rejected, so the client keeps its uploaded chunks.
+        $resume = $this->getJson(
+            "/api/v1/media-library/upload/resumable/{$sessionId}/resume",
+            $this->tenantHeader($tenant),
+        );
+        $resume->assertOk();
+        $this->assertGreaterThan(
+            now(),
+            \Illuminate\Support\Carbon::parse($resume->json('data.expires_at')),
+        );
+
+        $this->putChunk($tenant, $session->fresh(), 0, $bytes, $hash)->assertOk();
+        $this->assertGreaterThan(now(), $session->fresh()->expires_at);
+    }
+
+    public function test_expired_chunk_upload_returns_machine_readable_gone_error(): void
+    {
+        Storage::fake('uploads');
+
+        $tenant = $this->createTenant();
+        $this->createBunnyStorageIntegration($tenant);
+        $member = $this->memberWithRole($tenant, 'tenant_owner');
+        Sanctum::actingAs($member->user);
+
+        $sessionId = $this->postJson('/api/v1/media-library/upload/resumable/intent', [
+            'type' => 'file',
+            'original_filename' => 'expired.bin',
+            'mime_type' => 'application/octet-stream',
+            'size_bytes' => 64,
+            'total_chunks' => 1,
+        ], $this->tenantHeader($tenant))->json('data.session_id');
+
+        $session = MediaUploadSession::findOrFail($sessionId);
+        MediaUploadSession::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
+            ->where('id', $sessionId)
+            ->update(['expires_at' => now()->subMinute()]);
+
+        $this->putChunk($tenant, $session->fresh(), 0, random_bytes(64), hash('sha256', 'x'))
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'UPLOAD_SESSION_GONE');
+    }
+
+    public function test_gc_does_not_purge_a_session_that_is_still_receiving_chunks(): void
+    {
+        Storage::fake('uploads');
+
+        $tenant = $this->createTenant();
+        $this->createBunnyStorageIntegration($tenant);
+        $member = $this->memberWithRole($tenant, 'tenant_owner');
+        Sanctum::actingAs($member->user);
+
+        $bytes = random_bytes(64);
+        $sessionId = $this->postJson('/api/v1/media-library/upload/resumable/intent', [
+            'type' => 'file',
+            'original_filename' => 'still-uploading.bin',
+            'mime_type' => 'application/octet-stream',
+            'size_bytes' => 128,
+            'total_chunks' => 2,
+        ], $this->tenantHeader($tenant))->json('data.session_id');
+
+        $session = MediaUploadSession::findOrFail($sessionId);
+        $this->putChunk($tenant, $session, 0, $bytes, hash('sha256', $bytes))->assertOk();
+
+        // The FIRST chunk is old (a long upload), but the session itself was
+        // just touched by a newer chunk. The old per-chunk GC rule deleted
+        // exactly these healthy sessions.
+        MediaUploadChunk::query()
+            ->where('media_upload_session_id', $sessionId)
+            ->update(['updated_at' => now()->subHours(5)]);
+
+        app(ResumableUploadService::class)->garbageCollect(1440, 1440);
+
+        $this->assertDatabaseHas('media_upload_sessions', ['id' => $sessionId, 'completed' => false]);
+        $this->assertSame(1, MediaUploadChunk::where('media_upload_session_id', $sessionId)->count());
+    }
+
     /* ------------------------------------------------------------------ *
      * Regression coverage: resumable reliability + idempotency
      * ------------------------------------------------------------------ */

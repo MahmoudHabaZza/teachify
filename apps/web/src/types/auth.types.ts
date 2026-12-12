@@ -112,9 +112,9 @@ export interface AuthMembership {
   id: number;
   status: string;
   tenant_id?: number;
-  must_change_password?: boolean;
   joined_at?: string | null;
   last_accessed_at: string | null;
+  must_change_password?: boolean;
 }
 
 export interface Subscription {
@@ -139,6 +139,7 @@ export interface FeatureFlags {
   has_regional_pricing?: boolean;
   has_educational_stages?: boolean;
   has_educational_subjects?: boolean;
+  has_projects?: boolean;
 }
 
 export interface LoginResponse {

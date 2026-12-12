@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { Megaphone, ArrowLeft, ChevronUp, ChevronDown, Mail, Phone, MapPin } from "lucide-react";
+import { Megaphone, ArrowLeft, ChevronLeft, ChevronUp, ChevronDown, Mail, Phone, MapPin } from "lucide-react";
 import { usePlatformBranding } from "@/hooks/usePlatformBranding";
 import { useBrandColors } from "@/hooks/useBrandColors";
 import { usePublicNews } from "@/features/homepage/news/hooks";
@@ -64,10 +64,12 @@ export function NewsTicker({
   const measureRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const topbarScrollRef = useRef<HTMLDivElement>(null);
   const [duration, setDuration] = useState(0);
   const [copies, setCopies] = useState(2);
   const [shift, setShift] = useState(0);
   const [inView, setInView] = useState(true);
+  const [topbarHasOverflow, setTopbarHasOverflow] = useState(false);
 
   // This is a public-site surface: use the website palette (ألوان الموقع),
   // never the dashboard appearance palette.
@@ -198,6 +200,32 @@ export function NewsTicker({
 
   const mounted = !isLoading && enabled;
   useEffect(() => {
+    if (config.layout !== "topbar" || !enabled || isLoading) {
+      setTopbarHasOverflow(false);
+      return;
+    }
+
+    const scroller = topbarScrollRef.current;
+    if (!scroller) return;
+
+    const measureOverflow = () => {
+      const hasOverflow = scroller.scrollWidth > scroller.clientWidth + 2;
+      setTopbarHasOverflow((current) => current === hasOverflow ? current : hasOverflow);
+    };
+
+    measureOverflow();
+    const observer = new ResizeObserver(measureOverflow);
+    observer.observe(scroller);
+    Array.from(scroller.children).forEach((child) => observer.observe(child));
+    window.addEventListener("resize", measureOverflow);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measureOverflow);
+    };
+  }, [config.layout, enabled, isLoading, data]);
+
+  useEffect(() => {
     if (!mounted) return;
     const root = rootRef.current;
     if (!root) return;
@@ -235,58 +263,63 @@ export function NewsTicker({
         className={cn("contact-topbar relative isolate w-full overflow-hidden border-b border-black/15", className)}
         style={{ backgroundColor: topBg, color: topText }}
       >
-        <div className="contact-topbar__inner relative mx-auto h-10 w-full max-w-7xl overflow-x-auto px-3 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ "--tb-sec": secondary, "--tb-sec-text": contrastText(secondary) } as CSSProperties}>
-          <div className="flex h-full w-max min-w-full items-center justify-between gap-4 sm:gap-6">
-            {contact.length > 0 && (
-              <div className="contact-topbar__group flex shrink-0 items-center">
-                {contact.map(({ href, label, Icon }) => {
-                  const content = (
-                    <>
-                      <span className="contact-topbar__icon grid h-6 w-6 shrink-0 place-items-center rounded-full">
-                        <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
-                      </span>
-                      <span className="whitespace-nowrap text-xs font-semibold leading-5" dir={Icon === Phone || Icon === Mail ? "ltr" : "auto"}>
-                        {label}
-                      </span>
-                    </>
-                  );
-                  const itemClass = "contact-topbar__item inline-flex h-8 shrink-0 items-center gap-2 px-3";
-                  const key = `${href ?? "address"}-${label}`;
-                  return href
-                    ? <a key={key} href={href} className={itemClass}>{content}</a>
-                    : <span key={key} className={itemClass}>{content}</span>;
-                })}
-              </div>
-            )}
-            {topbar.message && (
-              <div className="flex min-w-max flex-1 items-center justify-center">
-                <div className="contact-topbar__message inline-flex h-7 items-center gap-2 px-4">
-                  <Megaphone className="contact-topbar__megaphone h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
-                  <span className="whitespace-nowrap text-xs font-bold leading-5">{topbar.message}</span>
-                </div>
-              </div>
-            )}
-            <div className="flex shrink-0 items-center gap-2">
-              {socialLinks.length > 0 && (
-                <nav className="flex shrink-0 items-center gap-1" aria-label="Social media">
-                  {socialLinks.map(({ key, label, href }) => (
-                    <a
-                      key={key}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={label}
-                      title={label}
-                      className="contact-topbar__social grid h-7 w-7 shrink-0 place-items-center rounded-full"
-                    >
-                      <TopbarSocialIcon platform={key} className="h-[15px] w-[15px]" />
-                    </a>
-                  ))}
-                </nav>
-              )}
-              {!contact.length && !topbar.message && !socialLinks.length && <span className="opacity-75">{config.label}</span>}
-            </div>
+        <div
+          className="contact-topbar__inner relative mx-auto w-full max-w-7xl px-3 py-2 sm:px-6 lg:h-10 lg:overflow-visible lg:px-4 lg:py-0"
+          style={{ "--tb-sec": secondary, "--tb-sec-text": contrastText(secondary), "--tb-bg": topBg } as CSSProperties}
+        >
+        <div
+          ref={topbarScrollRef}
+          tabIndex={0}
+          className="contact-topbar__scroll flex w-full min-w-0 flex-col items-stretch justify-center gap-2 lg:h-full lg:flex-row lg:items-center lg:justify-between lg:gap-4"
+        >
+          {contact.length > 0 && (
+          <div className="contact-topbar__group flex w-full min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 lg:w-auto lg:flex-nowrap lg:justify-start lg:gap-0">
+            {contact.map(({ href, label, Icon }) => {
+              const content = (
+                <>
+                  <span className="contact-topbar__icon grid h-7 w-7 shrink-0 place-items-center rounded-full">
+                    <Icon className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                  </span>
+                  <span className="contact-topbar__label min-w-0 text-xs font-semibold leading-5 [overflow-wrap:anywhere] lg:whitespace-nowrap" dir={Icon === Phone || Icon === Mail ? "ltr" : "auto"}>
+                    {label}
+                  </span>
+                </>
+              );
+              const itemClass = cn(
+                "contact-topbar__item inline-flex min-h-9 min-w-0 max-w-full items-center gap-2 px-2 lg:h-8 lg:min-h-0 lg:shrink-0 lg:px-3",
+                Icon === MapPin && "contact-topbar__optional-contact",
+              );
+              const key = `${href ?? "address"}-${label}`;
+              return href
+                ? <a key={key} href={href} title={label} className={itemClass}>{content}</a>
+                : <span key={key} className={itemClass}>{content}</span>;
+            })}
           </div>
+          )}
+          <div className="contact-topbar__extras flex w-full min-w-0 flex-col items-center justify-center gap-2 lg:w-auto lg:flex-initial lg:flex-row lg:flex-wrap lg:justify-end lg:gap-3">
+            {topbar.message && (
+              <div className="contact-topbar__message inline-flex max-w-full items-center justify-center gap-2 px-3 py-1 lg:h-7 lg:px-4 lg:py-0">
+                <Megaphone className="contact-topbar__megaphone h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                <span className="min-w-0 text-center text-xs font-bold leading-relaxed [overflow-wrap:anywhere] lg:whitespace-nowrap">{topbar.message}</span>
+              </div>
+            )}
+            {socialLinks.length > 0 && (
+              <nav className="flex max-w-full flex-wrap items-center justify-center gap-2 lg:shrink-0 lg:justify-start" aria-label="Social media">
+                {socialLinks.map(({ key, label, href }) => (
+                  <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="contact-topbar__social grid h-9 w-9 shrink-0 place-items-center rounded-full lg:h-7 lg:w-7">
+                    <TopbarSocialIcon platform={key} className="h-4 w-4" />
+                  </a>
+                ))}
+              </nav>
+            )}
+            {!contact.length && !topbar.message && !socialLinks.length && <span className="opacity-75">{config.label}</span>}
+          </div>
+        </div>
+        {topbarHasOverflow && (
+          <span className="contact-topbar__scroll-hint lg:hidden" aria-hidden="true">
+            <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+          </span>
+        )}
         </div>
       </div>
     );

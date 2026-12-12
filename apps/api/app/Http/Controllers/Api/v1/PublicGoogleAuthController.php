@@ -164,10 +164,6 @@ class PublicGoogleAuthController extends Controller
             ]);
         }
 
-        // A previously deleted student with no remaining tenant memberships
-        // starts fresh: release the old Google/email identity and let the normal
-        // signup path create a new account. Keep shared accounts intact when
-        // they still belong to another tenant, and don't restore deleted access.
         if ($this->googleAccountUnlinker->unlinkIfOrphaned($user)) {
             return null;
         }
