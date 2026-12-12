@@ -54,7 +54,7 @@ export function MobileSecondaryNav() {
     <div className="px-2 pb-2 pt-1 lg:hidden">
       <nav
         aria-label="التصفح"
-        className="grid h-[68px] w-full min-w-0 grid-flow-col auto-cols-fr items-stretch gap-px overflow-hidden rounded-2xl border border-border/70 bg-background/90 p-1 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+        className="grid h-[68px] w-full min-w-0 grid-flow-col auto-cols-fr grid-rows-1 items-stretch gap-px overflow-hidden rounded-2xl border border-border/70 bg-background/90 p-1 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.5)] backdrop-blur-xl"
       >
         {navLinks.map((link) => {
           const isActive = isLinkActive(link);
@@ -69,7 +69,7 @@ export function MobileSecondaryNav() {
               title={link.label}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "group relative flex min-h-0 min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl px-0.5 py-1 text-center transition-colors duration-200 active:scale-[0.97]",
+                "group relative grid h-full min-h-0 min-w-0 grid-rows-[22px_1fr] justify-items-center content-center gap-0.5 overflow-hidden rounded-xl px-0.5 py-1 text-center transition-colors duration-200 active:scale-[0.97]",
                 isActive
                   ? "bg-[var(--brand-primary)] text-[var(--brand-primary-contrast)] shadow-sm"
                   : "text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground",
@@ -83,13 +83,13 @@ export function MobileSecondaryNav() {
               )}
               <span
                 className={cn(
-                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-105 sm:h-6 sm:w-6",
+                  "flex h-5 w-5 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-105 sm:h-6 sm:w-6",
                   isActive ? "bg-white/15" : "bg-foreground/[0.04]",
                 )}
               >
                 <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
               </span>
-              <span className="line-clamp-2 max-w-full break-words text-[9px] font-semibold leading-[10px] sm:text-[10px] sm:leading-3">
+              <span className="block h-5 w-full self-center overflow-hidden text-center text-[8px] font-semibold leading-[10px] [overflow-wrap:anywhere] sm:text-[10px] sm:leading-3">
                 {link.label}
               </span>
             </Link>

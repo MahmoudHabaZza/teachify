@@ -252,7 +252,7 @@ body.page-is-scrolling .contact-topbar__megaphone {
     flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 4px;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-inline: contain;
@@ -272,7 +272,7 @@ body.page-is-scrolling .contact-topbar__megaphone {
     flex: 0 0 max-content;
     flex-wrap: nowrap;
     justify-content: flex-start;
-    gap: 4px;
+    gap: 2px;
   }
 
   .contact-topbar__item {
@@ -283,14 +283,15 @@ body.page-is-scrolling .contact-topbar__megaphone {
     height: 30px;
     flex: 0 0 auto;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 4px;
     overflow: visible;
-    padding: 0 8px;
+    padding: 0 5px;
     white-space: nowrap;
     scroll-snap-align: start;
   }
 
-  .contact-topbar__icon { width: 18px; height: 18px; }
+  .contact-topbar__icon { width: 22px; height: 22px; }
+  .contact-topbar__icon svg { width: 16px; height: 16px; }
   .contact-topbar__item > .contact-topbar__label {
     display: block;
     max-width: none;
@@ -309,7 +310,7 @@ body.page-is-scrolling .contact-topbar__megaphone {
     justify-content: center;
     flex-direction: row;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 5px;
   }
 
   .contact-topbar__message {
@@ -331,17 +332,17 @@ body.page-is-scrolling .contact-topbar__megaphone {
     flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 4px;
     perspective: none;
   }
 
   .contact-topbar nav .contact-topbar__social {
     display: grid;
-    width: 28px;
-    min-width: 28px;
-    max-width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
+    width: 26px;
+    min-width: 26px;
+    max-width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
     overflow: hidden;
     border-width: 1px;
     box-shadow: none;

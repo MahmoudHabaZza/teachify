@@ -277,8 +277,8 @@ export function NewsTicker({
             {contact.map(({ href, label, Icon }) => {
               const content = (
                 <>
-                  <span className="contact-topbar__icon grid h-6 w-6 shrink-0 place-items-center rounded-full">
-                    <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+                  <span className="contact-topbar__icon grid h-7 w-7 shrink-0 place-items-center rounded-full">
+                    <Icon className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
                   </span>
                   <span className="contact-topbar__label min-w-0 text-xs font-semibold leading-5 [overflow-wrap:anywhere] lg:whitespace-nowrap" dir={Icon === Phone || Icon === Mail ? "ltr" : "auto"}>
                     {label}
