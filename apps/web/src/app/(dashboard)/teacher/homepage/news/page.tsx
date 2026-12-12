@@ -54,7 +54,7 @@ import {
   useTickerSettings,
   useUpdateTickerSettings,
 } from "@/features/homepage/news/hooks";
-import { DEFAULT_TICKER, type NewsInput, type NewsRecord, type TickerConfig } from "@/features/homepage/news/types";
+import { DEFAULT_TICKER, TOPBAR_SOCIAL_PLATFORMS, type NewsInput, type NewsRecord, type TickerConfig } from "@/features/homepage/news/types";
 import { NewsTicker } from "@/components/home/NewsTicker";
 
 function NewsFormDialog({
@@ -200,7 +200,7 @@ export default function HomepageNewsPage() {
   useEffect(() => {
     // Sync server settings into local editable state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (tickerData) setTicker({ ...DEFAULT_TICKER, ...tickerData });
+    if (tickerData) setTicker({ ...DEFAULT_TICKER, ...tickerData, topbar: { ...DEFAULT_TICKER.topbar, ...tickerData.topbar, socials: { ...DEFAULT_TICKER.topbar.socials, ...tickerData.topbar?.socials } } });
   }, [tickerData]);
 
   const items = data?.data ?? [];
@@ -365,6 +365,61 @@ export default function HomepageNewsPage() {
             <AppLoadingState />
           ) : (
             <div className="space-y-6">
+              <AppCard>
+                <AppCardHeader>
+                  <AppCardTitle>تصميم الشريط</AppCardTitle>
+                  <AppCardDescription>اختر الشكل الذي يظهر أعلى موقع الأكاديمية، ويمكنك تخصيص كل تصميم بشكل مستقل.</AppCardDescription>
+                </AppCardHeader>
+                <AppCardContent className="space-y-5">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium">التصميم المستخدم</label>
+                    <AppSelect value={ticker.layout} onValueChange={(v) => setTicker({ ...ticker, layout: v as TickerConfig["layout"] })}>
+                      <AppSelectTrigger><AppSelectValue /></AppSelectTrigger>
+                      <AppSelectContent>
+                        <AppSelectItem value="ticker">شريط الأخبار المتحرك</AppSelectItem>
+                        <AppSelectItem value="topbar">شريط التواصل العلوي</AppSelectItem>
+                      </AppSelectContent>
+                    </AppSelect>
+                  </div>
+                  {ticker.layout === "topbar" && (
+                    <div className="space-y-4 rounded-xl border border-border p-4">
+                      <label className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-medium">تفعيل شريط التواصل</span>
+                        <AppSwitch checked={ticker.topbar.enabled} onCheckedChange={(enabled) => setTicker({ ...ticker, topbar: { ...ticker.topbar, enabled } })} />
+                      </label>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {([
+                          ["phone", "رقم الهاتف", "tel"],
+                          ["email", "البريد الإلكتروني", "email"],
+                          ["address", "العنوان", "text"],
+                          ["message", "رسالة قصيرة", "text"],
+                        ] as const).map(([key, label, type]) => (
+                          <div key={key}>
+                            <label className="mb-2 block text-sm font-medium">{label}</label>
+                            <AppInput type={type} dir={key === "phone" || key === "email" ? "ltr" : undefined} value={ticker.topbar[key]} onChange={(e) => setTicker({ ...ticker, topbar: { ...ticker.topbar, [key]: e.target.value } })} />
+                          </div>
+                        ))}
+
+                      </div>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-sm font-medium">Social media accounts</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Add the profile links whose icons should appear in the top bar.</p>
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          {TOPBAR_SOCIAL_PLATFORMS.map(({ key, label }) => (
+                            <div key={key}>
+                              <label className="mb-2 block text-sm font-medium">{label}</label>
+                              <AppInput type="url" dir="ltr" placeholder="https://..." value={ticker.topbar.socials[key] ?? ""} onChange={(e) => setTicker({ ...ticker, topbar: { ...ticker.topbar, socials: { ...ticker.topbar.socials, [key]: e.target.value } } })} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </AppCardContent>
+              </AppCard>
+
               {/* Live preview */}
               <AppCard>
                 <AppCardHeader>
@@ -373,7 +428,7 @@ export default function HomepageNewsPage() {
                 </AppCardHeader>
                 <AppCardContent>
                   <div className="overflow-hidden rounded-xl border border-border">
-                    <NewsTicker collapsible={false} />
+                    <NewsTicker collapsible={false} configOverride={ticker} />
                   </div>
                   {items.length === 0 && (
                     <p className="mt-3 text-xs text-muted-foreground">

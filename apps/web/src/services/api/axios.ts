@@ -36,7 +36,7 @@ function readRequestContext() {
   }
 }
 
-const PUBLIC_ENDPOINTS = ["/tenant/by-domain", "/public/news", "/public/services", "/public/hero", "/public/about", "/auth/login", "sanctum/csrf-cookie", "/auth/refresh", "/health", "/tenant/auth/login", "/tenant/auth/refresh", "/tenant/auth/forgot-password", "/tenant/auth/reset-password"];
+const PUBLIC_ENDPOINTS = ["/tenant/by-domain", "/translation/batch", "/public/news", "/public/services", "/public/hero", "/public/about", "/public/register", "/public/auth/google", "/public/auth/google/complete", "/public/email-verification/verify", "/public/email-verification/resend", "/auth/login", "sanctum/csrf-cookie", "/auth/refresh", "/health", "/tenant/auth/login", "/tenant/auth/refresh", "/tenant/auth/forgot-password", "/tenant/auth/reset-password"];
 
 function isPublicEndpoint(url?: string): boolean {
   if (!url) return false;
@@ -44,11 +44,42 @@ function isPublicEndpoint(url?: string): boolean {
   return PUBLIC_ENDPOINTS.some((endpoint) => path.endsWith(endpoint));
 }
 
+function isInstalledPwa(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+function isPublicAuthRequest(url?: string): boolean {
+  const path = url?.split("?")[0]?.split("#")[0] ?? "";
+  return [
+    "/public/register",
+    "/public/auth/google",
+    "/public/auth/google/complete",
+    "/public/email-verification/verify",
+    "/public/email-verification/resend",
+    "/tenant/auth/login",
+  ].some((endpoint) => path.endsWith(endpoint));
+}
+
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const isPublic = isPublicEndpoint(config.url);
   const { accessToken, tenantId, tenantDomain } = readRequestContext();
 
   config.baseURL = resolveApiBaseUrl();
+  if (isInstalledPwa()) {
+    config.headers.set("X-App-Mode", "pwa");
+    if (isPublicAuthRequest(config.url)) {
+      const requestId = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `pwa-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      config.headers.set("X-Request-ID", requestId);
+    }
+  } else {
+    config.headers.delete("X-App-Mode");
+  }
 
   if (isPublic) {
     // Login and tenant-resolution endpoints still need tenant context.

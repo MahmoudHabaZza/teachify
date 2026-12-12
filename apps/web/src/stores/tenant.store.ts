@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { safeBrowserStorage } from "@/lib/safe-storage";
 import { addApiRequestContextReader } from "@/services/api/request-context";
 import type {
   ActiveTenant,
@@ -134,6 +135,8 @@ interface TenantState {
     status: string;
     feature_flags?: {
       has_instructors?: boolean;
+      has_blog?: boolean;
+      has_services?: boolean;
       has_wallet?: boolean;
       has_regional_pricing?: boolean;
       has_educational_stages?: boolean;
@@ -433,7 +436,7 @@ export const useTenantStore = create<TenantState>()(
     }),
     {
       name: "tenant-state",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeBrowserStorage),
       // `platformBranding` is per-tenant and always resolved from the server
       // context (or the by-domain endpoint). Persisting it globally let a
       // stale value from another domain win after hydration and swap the

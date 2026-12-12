@@ -2,9 +2,7 @@
 
 import { type CSSProperties, type FC, type ReactNode } from "react";
 import { ArrowLeft, Bell, Check, ClipboardCheck, Play, RefreshCw } from "lucide-react";
-import { useUiStore } from "@/stores/ui.store";
 import { usePublicWhyChooseUs } from "@/features/homepage/why-choose-us/hooks";
-import { useInViewOnce } from "@/hooks/useInViewOnce";
 import {
   DEFAULT_WHY_CHOOSE_US,
   type WhyChooseUsIll,
@@ -231,20 +229,18 @@ function Frag({
   );
 }
 
-function fragShell(isDark: boolean): CSSProperties {
+function fragShell(): CSSProperties {
   return {
-    borderColor: isDark ? "rgba(255,255,255,0.09)" : "rgba(90,60,30,0.12)",
-    background: isDark ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.72)",
-    boxShadow: isDark
-      ? "0 10px 26px rgba(0,0,0,0.28)"
-      : "0 10px 26px rgba(120,90,60,0.10)",
+    borderColor: "var(--wcu-card-border)",
+    background: "var(--wcu-card-bg)",
+    boxShadow: "var(--wcu-card-shadow)",
   };
 }
 
-function FragVideo({ isDark, ink, muted }: { isDark: boolean; ink: string; muted: string }) {
+function FragVideo({ ink, muted }: { ink: string; muted: string }) {
   return (
     <Frag className="end-[4%] top-[16%]" delay="0.42s">
-      <div className="wcu-frag-card flex items-center gap-2.5 rounded-2xl border px-3 py-2.5" style={fragShell(isDark)}>
+      <div className="wcu-frag-card flex items-center gap-2.5 rounded-2xl border px-3 py-2.5" style={fragShell()}>
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
           style={{ background: PRIMARY, boxShadow: "0 6px 14px rgba(0,0,0,0.16)" }}
@@ -261,7 +257,7 @@ function FragVideo({ isDark, ink, muted }: { isDark: boolean; ink: string; muted
         </div>
         <span
           className="rounded-full px-2 py-0.5 text-[8px] font-extrabold"
-          style={{ background: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)", color: PRIMARY }}
+          style={{ background: "var(--wcu-card-soft-bg)", color: PRIMARY }}
         >
           جودة عالية
         </span>
@@ -270,10 +266,10 @@ function FragVideo({ isDark, ink, muted }: { isDark: boolean; ink: string; muted
   );
 }
 
-function FragParents({ isDark, ink, muted }: { isDark: boolean; ink: string; muted: string }) {
+function FragParents({ ink, muted }: { ink: string; muted: string }) {
   return (
     <Frag className="start-[4%] top-[19%]" delay="0.5s">
-      <div className="wcu-frag-card flex items-center gap-2.5 rounded-2xl border px-3 py-2.5" style={fragShell(isDark)}>
+      <div className="wcu-frag-card flex items-center gap-2.5 rounded-2xl border px-3 py-2.5" style={fragShell()}>
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
           style={{ background: SECONDARY, boxShadow: "0 6px 14px rgba(0,0,0,0.14)" }}
@@ -297,7 +293,7 @@ function FragParents({ isDark, ink, muted }: { isDark: boolean; ink: string; mut
   );
 }
 
-function FragPractice({ isDark, ink, muted }: { isDark: boolean; ink: string; muted: string }) {
+function FragPractice({ ink, muted }: { ink: string; muted: string }) {
   const items = [
     { label: "تمارين تدريجية", done: true },
     { label: "اختبار قصير", done: true },
@@ -305,7 +301,7 @@ function FragPractice({ isDark, ink, muted }: { isDark: boolean; ink: string; mu
   ];
   return (
     <Frag className="bottom-[13%] end-[6%]" delay="0.58s">
-      <div className="wcu-frag-card w-48 rounded-2xl border px-3 py-2.5" style={fragShell(isDark)}>
+      <div className="wcu-frag-card w-48 rounded-2xl border px-3 py-2.5" style={fragShell()}>
         <div className="flex items-center gap-2">
           <span
             className="flex h-7 w-7 items-center justify-center rounded-lg"
@@ -325,7 +321,7 @@ function FragPractice({ isDark, ink, muted }: { isDark: boolean; ink: string; mu
                 style={
                   it.done
                     ? { background: PRIMARY, borderColor: PRIMARY }
-                    : { borderColor: isDark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.16)" }
+                    : { borderColor: "var(--wcu-checkbox-border)" }
                 }
               >
                 {it.done ? (
@@ -341,10 +337,10 @@ function FragPractice({ isDark, ink, muted }: { isDark: boolean; ink: string; mu
   );
 }
 
-function FragUpdate({ isDark, ink, muted }: { isDark: boolean; ink: string; muted: string }) {
+function FragUpdate({ ink, muted }: { ink: string; muted: string }) {
   return (
     <Frag className="bottom-[17%] start-[6%]" delay="0.66s">
-      <div className="wcu-frag-card flex items-center gap-2.5 rounded-2xl border px-3 py-2.5" style={fragShell(isDark)}>
+      <div className="wcu-frag-card flex items-center gap-2.5 rounded-2xl border px-3 py-2.5" style={fragShell()}>
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
           style={{ background: PRIMARY, boxShadow: "0 6px 14px rgba(0,0,0,0.16)" }}
@@ -374,16 +370,14 @@ function FragUpdate({ isDark, ink, muted }: { isDark: boolean; ink: string; mute
    Decorative — real content lives in the
    features rail, so the panel is aria-hidden.
    ─────────────────────────────────────── */
-function CorePanel({ isDark, ink, muted }: { isDark: boolean; ink: string; muted: string }) {
+function CorePanel({ ink, muted }: { ink: string; muted: string }) {
   return (
     <div
       className="wcu-anim-fade relative aspect-[16/11] w-full overflow-hidden rounded-[1.75rem] border"
       style={{
-        borderColor: isDark ? "rgba(255,255,255,0.09)" : "rgba(90,60,30,0.12)",
-        background: isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.5)",
-        boxShadow: isDark
-          ? "0 28px 70px rgba(0,0,0,0.28)"
-          : "0 28px 70px rgba(120,90,60,0.09)",
+        borderColor: "var(--wcu-card-border)",
+        background: "var(--wcu-panel-bg)",
+        boxShadow: "var(--wcu-panel-shadow)",
         ["--wcu-d" as string]: "0.18s",
       }}
       aria-hidden="true"
@@ -392,9 +386,9 @@ function CorePanel({ isDark, ink, muted }: { isDark: boolean; ink: string; muted
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          backgroundImage: `radial-gradient(${isDark ? "#fff" : "#000"} 0.5px, transparent 0.5px)`,
+          backgroundImage: "radial-gradient(var(--wcu-dot) 0.5px, transparent 0.5px)",
           backgroundSize: "22px 22px",
-          opacity: isDark ? 0.045 : 0.05,
+          opacity: "var(--wcu-dot-opacity)",
         }}
       />
 
@@ -436,10 +430,10 @@ function CorePanel({ isDark, ink, muted }: { isDark: boolean; ink: string; muted
       </div>
 
       {/* fragments */}
-      <FragVideo isDark={isDark} ink={ink} muted={muted} />
-      <FragParents isDark={isDark} ink={ink} muted={muted} />
-      <FragPractice isDark={isDark} ink={ink} muted={muted} />
-      <FragUpdate isDark={isDark} ink={ink} muted={muted} />
+      <FragVideo ink={ink} muted={muted} />
+      <FragParents ink={ink} muted={muted} />
+      <FragPractice ink={ink} muted={muted} />
+      <FragUpdate ink={ink} muted={muted} />
     </div>
   );
 }
@@ -456,7 +450,7 @@ const JOURNEY = [
   { n: "05", label: "مجتمع", sub: "شارك وتواصل" },
 ];
 
-function JourneyRibbon({ isDark, ink, muted, hairline }: { isDark: boolean; ink: string; muted: string; hairline: string }) {
+function JourneyRibbon({ ink, muted, hairline }: { ink: string; muted: string; hairline: string }) {
   return (
     <div className="relative mt-12 sm:mt-16 lg:mt-20">
       <div className="wcu-scroll -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
@@ -477,7 +471,7 @@ function JourneyRibbon({ isDark, ink, muted, hairline }: { isDark: boolean; ink:
                 style={
                   i === 2
                     ? { borderColor: SECONDARY, background: SECONDARY, boxShadow: "0 6px 14px rgba(0,0,0,0.18)" }
-                    : { borderColor: hairline, background: isDark ? "#16121c" : "#f7f1e7" }
+                    : { borderColor: hairline, background: "var(--wcu-journey-bg)" }
                 }
               >
                 {i === 2 ? (
@@ -518,10 +512,6 @@ function JourneyRibbon({ isDark, ink, muted, hairline }: { isDark: boolean; ink:
    the end column, student-path ribbon below.
    ─────────────────────────────────────── */
 export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings }) {
-  const theme = useUiStore((s) => s.theme);
-  const isDark = theme === "dark";
-  const { ref, inView } = useInViewOnce<HTMLElement>({ rootMargin: "0px 0px -40px 0px" });
-
   const { data } = usePublicWhyChooseUs();
   const src = settings ?? data ?? DEFAULT_WHY_CHOOSE_US;
 
@@ -531,35 +521,21 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
 
   if (src.isActive === false) return null;
 
-  const ink = isDark ? "#F2EDE6" : "#211B14";
-  const muted = isDark ? "#A79E92" : "#6E665C";
-  const hairline = isDark ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.08)";
+  const ink = "var(--wcu-ink)";
+  const muted = "var(--wcu-muted)";
+  const hairline = "var(--wcu-hairline)";
 
   return (
     <section
-      ref={ref}
       dir="rtl"
       aria-labelledby="wcu-title"
-      className={`section-lazy wcu-scene relative w-full overflow-hidden py-14 sm:py-20 lg:py-24${inView ? " wcu-in-view" : ""}`}
-      style={{
-        background: isDark
-          ? "linear-gradient(170deg, #0e0c14 0%, #16121c 55%, #0e0c14 100%)"
-          : "linear-gradient(170deg, #fdfbf7 0%, #f7f1e7 55%, #fdfbf7 100%)",
-        ["--wcu-ink" as string]: ink,
-        ["--wcu-muted" as string]: muted,
-        ["--wcu-hairline" as string]: hairline,
-        ["--wcu-chip-bg" as string]: isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.5)",
-        ["--wcu-mod-hover" as string]: isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.4)",
-      }}
+      className="wcu-scene relative w-full overflow-hidden py-14 sm:py-20 lg:py-24"
     >
       {/* ruled-paper + dot-grid texture */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="wcu-paper-texture pointer-events-none absolute inset-0"
         style={{
-          backgroundImage: isDark
-            ? `repeating-linear-gradient(to bottom, rgba(255,255,255,0.022) 0, rgba(255,255,255,0.022) 1px, transparent 1px, transparent 30px), radial-gradient(rgba(255,255,255,0.035) 0.6px, transparent 0.6px)`
-            : `repeating-linear-gradient(to bottom, rgba(120,80,40,0.03) 0, rgba(120,80,40,0.03) 1px, transparent 1px, transparent 30px), radial-gradient(rgba(120,80,40,0.05) 0.6px, transparent 0.6px)`,
           backgroundSize: "100% 100%, 26px 26px",
         }}
       />
@@ -595,7 +571,7 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
               {/* mobile counter chip */}
               <span
                 className="ms-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-extrabold tabular-nums lg:hidden"
-                style={{ color: PRIMARY, borderColor: hairline, background: isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.5)" }}
+                style={{ color: PRIMARY, borderColor: hairline, background: "var(--wcu-chip-bg)" }}
               >
                 {pad(features.length)}
                 <span className="font-bold" style={{ color: muted }}>
@@ -715,7 +691,7 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
 
                     <span
                       className="wcu-mod-ill flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border sm:h-11 sm:w-11"
-                      style={{ borderColor: hairline, background: isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.55)" }}
+                      style={{ borderColor: hairline, background: "var(--wcu-chip-bg)" }}
                     >
                       <span className="h-5 w-5 opacity-90 sm:h-6 sm:w-6">
                         <FeatureIll ill={f.ill} />
@@ -729,7 +705,7 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
                         </h3>
                         <span
                           className="mt-0.5 hidden shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9px] font-extrabold sm:inline-flex"
-                          style={{ color: ink, borderColor: hairline, background: isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.5)" }}
+                          style={{ color: ink, borderColor: hairline, background: "var(--wcu-chip-bg)" }}
                         >
                           <span className="h-1.5 w-1.5 rounded-full" style={{ background: i % 2 === 0 ? PRIMARY : SECONDARY }} />
                           {MOD_STATUS[i % MOD_STATUS.length]}
@@ -761,12 +737,12 @@ export function WhyChooseUsOrbit({ settings }: { settings?: WhyChooseUsSettings 
 
           {/* The ecosystem panel (desktop) */}
           <div className="hidden lg:block">
-            <CorePanel isDark={isDark} ink={ink} muted={muted} />
+            <CorePanel ink={ink} muted={muted} />
           </div>
         </div>
 
         {/* ── Journey ribbon ── */}
-        <JourneyRibbon isDark={isDark} ink={ink} muted={muted} hairline={hairline} />
+        <JourneyRibbon ink={ink} muted={muted} hairline={hairline} />
       </div>
     </section>
   );

@@ -60,6 +60,11 @@ class WalletPayment extends Model
         return $this->belongsTo(TenantUser::class, 'tenant_user_id');
     }
 
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+
     public function transactions(): HasMany
     {
         return $this->hasMany(WalletTransaction::class);

@@ -36,6 +36,9 @@ export const CHUNK_SIZE_512KB = 512 * KB;
 export const CHUNK_SIZE_1MB = 1 * MB;
 export const CHUNK_SIZE_2MB = 2 * MB;
 export const CHUNK_SIZE_4MB = 4 * MB;
+export const CHUNK_SIZE_8MB = 8 * MB;
+export const CHUNK_SIZE_16MB = 16 * MB;
+export const CHUNK_SIZE_32MB = 32 * MB;
 
 /**
  * Adaptive chunk-size thresholds. The first bucket whose `maxFileSize`
@@ -43,41 +46,33 @@ export const CHUNK_SIZE_4MB = 4 * MB;
  */
 export const CHUNK_SIZE_TABLE: ReadonlyArray<{ maxFileSize: number; chunkSize: number }> = [
   { maxFileSize: 10 * MB, chunkSize: CHUNK_SIZE_256KB },
-  { maxFileSize: 100 * MB, chunkSize: CHUNK_SIZE_512KB },
-  { maxFileSize: 500 * MB, chunkSize: CHUNK_SIZE_1MB },
-  { maxFileSize: 2_000 * MB, chunkSize: CHUNK_SIZE_2MB },
-  { maxFileSize: Number.POSITIVE_INFINITY, chunkSize: CHUNK_SIZE_4MB },
+  { maxFileSize: 100 * MB, chunkSize: CHUNK_SIZE_4MB },
+  { maxFileSize: 500 * MB, chunkSize: CHUNK_SIZE_8MB },
+  { maxFileSize: 2_000 * MB, chunkSize: CHUNK_SIZE_16MB },
+  { maxFileSize: Number.POSITIVE_INFINITY, chunkSize: CHUNK_SIZE_32MB },
 ];
 
 /** Files at or below this size skip chunking and use the direct transport. */
 export const CHUNK_MIN_FILE_SIZE = 5 * MB;
 
 /** Default number of chunks uploaded in parallel per item. */
-export const CHUNK_PARALLEL_DEFAULT = 4;
+export const CHUNK_PARALLEL_DEFAULT = 6;
 
 /** Per-connection-quality parallel chunk budget (adaptive parallelism). */
 export const CHUNK_PARALLEL_BY_QUALITY: Record<ConnectionQuality, number> = {
   offline: 0,
-  poor: 1,
-  moderate: 2,
-  good: 4,
-  excellent: 6,
+  poor: 2,
+  moderate: 4,
+  good: 6,
+  excellent: 8,
   unknown: CHUNK_PARALLEL_DEFAULT,
 };
 
 /** Max retries for an individual chunk before the whole item fails. */
 export const CHUNK_MAX_RETRIES = 5;
 
-/** Idle-watchdog window (ms) used per chunk instead of an absolute wall-clock
- * deadline. A chunk is aborted ONLY when the upload makes no forward progress
- * for this long. On a slow-but-working link a large chunk may legitimately
- * take far longer than a fixed 2-minute deadline to transfer; because we keep
- * resetting the watchdog on every `onprogress`, the transfer is never killed
- * mid-flight as long as bytes are still flowing. This eliminates the
- * progress-jump-back + repeated-timeout + eventual-hard-fail spiral our users
- * saw over slow/flaky VPNs.
- */
-export const CHUNK_IDLE_TIMEOUT_MS = 30_000;
+/** Idle-watchdog window (ms) for large, slow-but-active uploads. */
+export const CHUNK_IDLE_TIMEOUT_MS = 180_000;
 
 /**
  * ETA horizon (seconds). Estimates longer than this are effectively unknown on
@@ -92,8 +87,8 @@ export const UPLOAD_DB_VERSION = 1;
 export const UPLOAD_DB_STORE = "sessions";
 export const UPLOAD_DB_UPLOAD_INDEX = "uploadId";
 
-/** How long a persisted session is considered recoverable (24h). */
-export const UPLOAD_SESSION_TTL = 24 * 60 * 60 * 1_000;
+/** How long a persisted session is considered recoverable (72h). */
+export const UPLOAD_SESSION_TTL = 72 * 60 * 60 * 1_000;
 
 /** Background Sync tag registered with the service worker when available. */
 export const UPLOAD_SYNC_TAG = "upload-engine-sync";

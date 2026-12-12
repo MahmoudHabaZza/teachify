@@ -143,13 +143,18 @@ class TenantUserService
             ]);
         }
 
+        $user = $tenantUser->user;
         $this->repository->delete($tenantUser);
 
         $this->auditLogger->record('user_deleted', [
             'tenant_user_id' => $tenantUser->id,
             'user_id' => $tenantUser->user_id,
-            'email' => $tenantUser->user->email,
+            'email' => $user?->email,
         ]);
+
+        if ($user) {
+            app(\App\Services\Auth\GoogleAccountUnlinker::class)->unlinkIfOrphaned($user);
+        }
     }
 
     public function restore(int $id): TenantUser
@@ -158,6 +163,14 @@ class TenantUserService
             ->where('tenant_id', currentTenant()->id)
             ->whereKey($id)
             ->first();
+        $deletedIdentity = $trashed
+            ? User::withTrashed()->whereKey($trashed->user_id)->first()
+            : null;
+        if ($trashed && (! $deletedIdentity || $deletedIdentity->trashed())) {
+            throw ValidationException::withMessages([
+                'membership' => ['This account identity was removed. Ask the student to register again instead of restoring the deleted record.'],
+            ]);
+        }
         if ($trashed?->is_instructor && TenantUser::withTrashed()
             ->where('user_id', $trashed->user_id)
             ->where('id', '!=', $trashed->id)

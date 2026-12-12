@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { publicCourseService } from "./services";
 import { PUBLIC_COURSE_QUERY_KEY } from "./constants";
 import { resolveStudentAccessToken } from "@/services/api/tenant-student-fetch";
+import { CATALOG_ENROLLED_KEY } from "@/features/course-catalog/constants";
 
 /**
  * Enrollment is per-identity. Tag the key with the resolved credential so the
@@ -92,6 +93,7 @@ export function usePurchaseCourse(slug: string | null) {
           enrollment: data.enrollment ?? null,
         });
         queryClient.invalidateQueries({ queryKey: courseDetailQueryKey(slug) });
+        queryClient.invalidateQueries({ queryKey: [CATALOG_ENROLLED_KEY, "enrolled"] });
       }
 
       queryClient.invalidateQueries({ queryKey: ["wallet"] });

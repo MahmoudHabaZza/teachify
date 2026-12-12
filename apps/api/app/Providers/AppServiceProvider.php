@@ -21,6 +21,8 @@ use App\Policies\StudentPolicy;
 use App\Policies\TagPolicy;
 use App\Repositories\PlatformBunnySettingRepository;
 use App\Services\Audit\AuditLogService;
+use App\Services\Billing\Gateways\PaymobPaymentGateway;
+use App\Services\Billing\Gateways\PaymentGateway;
 use App\Services\Media\MediaManager;
 use App\Services\Media\Providers\BunnyStorageProvider;
 use App\Services\Media\Providers\BunnyStreamProvider;
@@ -43,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(MediaManager::class);
         $this->app->singleton(PlatformBunnySettingRepository::class);
         $this->app->singleton(PlatformBunnySettingService::class);
+        $this->app->bind(PaymentGateway::class, PaymobPaymentGateway::class);
     }
 
     /**

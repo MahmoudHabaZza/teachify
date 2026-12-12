@@ -7,7 +7,6 @@ import {
   Home,
   Layers,
   Newspaper,
-  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -29,18 +28,7 @@ const baseNavLinks: PublicNavLink[] = [
   { label: "الكورسات", href: "/courses", icon: BookOpen },
 ];
 
-/**
- * The mobile dock has always shown these six entries. Keep them as a floor so
- * a responsive fix never removes an item a tenant user is used to seeing, even
- * if an optional flag (about page / instructors) is turned off.
- */
-const mobileBaseNavLinks: PublicNavLink[] = [
-  { label: "الرئيسية", href: "/", icon: Home },
-  { label: "من نحن", href: routes.publicAbout, icon: Sparkles },
-  ...baseNavLinks.slice(1),
-  { label: "المدربون", href: "/instructors", icon: Users },
-  { label: "المدونة", href: "/blog", icon: Newspaper },
-];
+const mobileBaseNavLinks: PublicNavLink[] = [...baseNavLinks];
 
 /**
  * Single source of truth for the tenant storefront navigation.
@@ -53,6 +41,7 @@ export function usePublicNavLinks(): PublicNavLink[] {
 
   const hasServices = tenant?.feature_flags?.has_services ?? false;
   const hasInstructors = tenant?.feature_flags?.has_instructors ?? false;
+  const hasBlog = tenant?.feature_flags?.has_blog ?? false;
 
   return useMemo(
     () => [
@@ -60,7 +49,7 @@ export function usePublicNavLinks(): PublicNavLink[] {
       ...(hasServices
         ? [{ label: "الخدمات", href: routes.publicServices, icon: BriefcaseBusiness }]
         : []),
-      { label: "المدونة", href: "/blog", icon: Newspaper },
+      ...(hasBlog ? [{ label: "المدونة", href: "/blog", icon: Newspaper }] : []),
       ...(hasInstructors
         ? [{ label: "المدربون", href: "/instructors", icon: Users }]
         : []),
@@ -68,7 +57,7 @@ export function usePublicNavLinks(): PublicNavLink[] {
         ? [{ label: aboutPage.navLabel, href: routes.publicAbout, icon: getAboutIcon(aboutPage.navIcon) }]
         : []),
     ],
-    [hasServices, hasInstructors, aboutPage],
+    [hasServices, hasInstructors, hasBlog, aboutPage],
   );
 }
 

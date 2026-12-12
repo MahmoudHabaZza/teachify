@@ -12,6 +12,7 @@ import { BrandThemeProvider } from "@/components/layout/BrandThemeProvider";
 import { ActiveExamProvider } from "@/features/exam-session/providers/ActiveExamProvider";
 import type { TenantByDomainResponse } from "@/features/tenant-bootstrap/types";
 import { InstallPromptBridge } from "@/components/pwa/InstallPromptBridge";
+import { PwaUpdateBridge } from "@/components/pwa/PwaUpdateBridge";
 import {
   tenantSeedPlatformBranding,
   tenantSeedToActiveTenant,
@@ -84,6 +85,7 @@ export function AppProviders({
             >
               <PauseAnimationsWhileScrolling />
               <InstallPromptBridge />
+              <PwaUpdateBridge />
               <TenantFontProvider />
               <BrandThemeProvider />
               {children}

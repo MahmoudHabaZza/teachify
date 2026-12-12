@@ -49,6 +49,8 @@ class PublicHeroController extends Controller
             'badge1Text' => $this->valueOrFallback($heroValues, 'badge1Text', 'معلم محترف'),
             'badge2Text' => $this->valueOrFallback($heroValues, 'badge2Text', ''),
             'isActive' => (bool) ($heroValues['isActive'] ?? true),
+            'design' => ($heroValues['design'] ?? null) === 'geomatics' ? 'geomatics' : 'classic',
+            'geomatics' => is_array($heroValues['geomatics'] ?? null) ? $heroValues['geomatics'] : [],
             'bgStyle' => $this->valueOrFallback($heroValues, 'bgStyle', 'math'),
             'socialLinks' => [
                 'facebook' => $this->valueOrFallback($socialValues, 'facebook', ''),

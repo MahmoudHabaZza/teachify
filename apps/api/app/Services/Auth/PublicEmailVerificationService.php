@@ -7,7 +7,9 @@ use App\Models\TenantUser;
 use App\Models\User;
 use App\Services\Mail\TenantMailService;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class PublicEmailVerificationService
 {
@@ -24,7 +26,17 @@ class PublicEmailVerificationService
             'email_verification_tenant_id' => $tenant->id,
         ])->save();
 
-        $this->send($user, $tenant, $code, $token);
+        dispatch(function () use ($user, $tenant, $code, $token): void {
+            try {
+                $this->send($user, $tenant, $code, $token);
+            } catch (Throwable $exception) {
+                Log::warning('Student email verification delivery failed after registration response.', [
+                    'tenant_id' => $tenant->id,
+                    'user_id' => $user->id,
+                    'exception' => $exception,
+                ]);
+            }
+        })->afterResponse();
     }
 
     public function resend(User $user, Tenant $tenant): void

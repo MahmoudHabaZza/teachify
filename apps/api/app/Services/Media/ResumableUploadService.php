@@ -83,7 +83,7 @@ class ResumableUploadService
             'uploaded_chunks' => [],
             'completed' => false,
             'status' => 'active',
-            'expires_at' => now()->addMinutes(120),
+            'expires_at' => now()->addHours(72),
         ])->save();
 
         $intent = [
@@ -677,8 +677,8 @@ class ResumableUploadService
         for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
             try {
                 $client = new GuzzleClient([
-                    'timeout' => 600,
-                    'connect_timeout' => 30,
+                    'timeout' => 7200,
+                    'connect_timeout' => 60,
                     'retry' => false,
                 ]);
                 $response = $client->put($url, [

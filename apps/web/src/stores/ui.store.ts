@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { safeBrowserStorage } from "@/lib/safe-storage";
 
 export type ThemeMode = "light" | "dark";
 
@@ -55,7 +56,7 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: "ui-state",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeBrowserStorage),
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<UiState> | undefined;
         const storedTheme = persisted?.theme;

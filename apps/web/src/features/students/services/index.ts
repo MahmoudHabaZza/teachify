@@ -159,12 +159,12 @@ export const studentsService = {
     return data.invitation;
   },
 
-  async delete(id: string): Promise<void> {
-    await api.delete(`/students/${id}`);
+  async delete(id: string, ban = false): Promise<void> {
+    await api.delete(`/students/${id}`, { data: { ban } });
   },
 
-  async bulkDelete(ids: string[]): Promise<void> {
-    await api.post("/students/bulk-destroy", { ids: ids.map(Number) });
+  async bulkDelete(ids: string[], ban = false): Promise<void> {
+    await api.post("/students/bulk-destroy", { ids: ids.map(Number), ban });
   },
 
   async activate(id: string): Promise<Student> {

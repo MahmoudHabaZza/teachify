@@ -17,6 +17,7 @@ import { usePublicHero } from "@/features/homepage/hero/hooks";
 import type { HeroSettings } from "@/features/homepage/hero/types";
 import { useActiveTenant } from "@/hooks/useActiveTenant";
 import { toAbsoluteAssetUrl } from "@/lib/url";
+import { GeomaticsHeroSection } from "./GeomaticsHeroSection";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -441,11 +442,13 @@ function HeroTeacherPhoto({ imageUrl, alt }: { imageUrl: string | null; alt: str
 
 export function HeroSection({
   initialHero,
+  preview = false,
 }: {
   initialHero?: HeroSettings | null;
+  preview?: boolean;
 }) {
   const { data: fetchedHero } = usePublicHero();
-  const hero = fetchedHero ?? initialHero ?? null;
+  const hero = preview ? initialHero ?? fetchedHero ?? null : fetchedHero ?? initialHero ?? null;
   const { tenant } = useActiveTenant();
   const tenantName = tenant?.name ?? "";
 
@@ -472,6 +475,9 @@ export function HeroSection({
   const heroName = hero?.teacherName || "المعلم";
 
   if (hero && !hero.isActive) return null;
+  if (hero?.design === "geomatics") {
+    return <GeomaticsHeroSection hero={hero} tenantName={tenantName} />;
+  }
 
   return (
     <section

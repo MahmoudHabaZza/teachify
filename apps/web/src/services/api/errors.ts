@@ -26,6 +26,12 @@ export function normalizeApiError(error: unknown): ApiError {
 
   const axiosError = error as AxiosError<LaravelValidationPayload>;
   const status = axiosError.response?.status ?? 0;
+  const configRequestId = axiosError.config?.headers?.get?.("X-Request-ID");
+  const responseRequestId = axiosError.response?.headers?.["x-request-id"];
+  const requestId =
+    (typeof responseRequestId === "string" && responseRequestId) ||
+    (typeof configRequestId === "string" && configRequestId) ||
+    undefined;
 
   // Network failure / timeout / aborted.
   if (!axiosError.response) {
@@ -34,6 +40,7 @@ export function normalizeApiError(error: unknown): ApiError {
       message: NETWORK_MESSAGE,
       fieldErrors: {},
       isNetworkError: true,
+      requestId,
       raw: error,
     };
   }
@@ -52,6 +59,7 @@ export function normalizeApiError(error: unknown): ApiError {
     message,
     fieldErrors,
     isNetworkError: false,
+    requestId,
     raw: payload,
   };
 }

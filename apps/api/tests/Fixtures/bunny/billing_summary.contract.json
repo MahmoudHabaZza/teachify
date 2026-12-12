@@ -1,0 +1,4 @@
+[
+  {"PullZoneId": 101, "MonthlyUsage": 1.2345, "MonthlyBandwidthUsed": 123456789},
+  {"PullZoneId": 202, "MonthlyUsage": 7.89, "MonthlyBandwidthUsed": 987654321}
+]

@@ -30,6 +30,8 @@ class SetTenantContext
 
     public function handle($job, Closure $next): void
     {
+        $previousTenant = app()->bound('currentTenant') ? app('currentTenant') : null;
+        $previousTenantModel = app()->bound(Tenant::class) ? app(Tenant::class) : null;
         $tenant = app(TenantRepository::class)->findById($this->tenantId);
 
         if ($tenant === null) {
@@ -46,8 +48,10 @@ class SetTenantContext
         try {
             $next($job);
         } finally {
-            app()->forgetInstance(Tenant::class);
-            app()->forgetInstance('currentTenant');
+            if ($previousTenantModel) app()->instance(Tenant::class, $previousTenantModel);
+            else app()->forgetInstance(Tenant::class);
+            if ($previousTenant) app()->instance('currentTenant', $previousTenant);
+            else app()->forgetInstance('currentTenant');
         }
     }
 }

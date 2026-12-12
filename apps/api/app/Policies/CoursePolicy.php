@@ -23,7 +23,7 @@ class CoursePolicy
                 && $this->auth()->hasPermission($user, currentTenant(), 'courses.update');
         }
 
-        if ($this->isTenantOperator($user, currentTenant()) || $this->isAssignedInstructor($user, $course)) {
+        if ($this->auth()->hasPermission($user, currentTenant(), 'courses.view')) {
             return true;
         }
 
@@ -50,7 +50,7 @@ class CoursePolicy
             return false;
         }
 
-        if ($this->isTenantOperator($user, currentTenant())) {
+        if (! $this->auth()->hasRole($user, currentTenant(), 'instructor')) {
             return $this->auth()->hasPermission($user, currentTenant(), 'courses.update');
         }
 
@@ -64,7 +64,7 @@ class CoursePolicy
             return false;
         }
 
-        if ($this->isTenantOperator($user, currentTenant())) {
+        if (! $this->auth()->hasRole($user, currentTenant(), 'instructor')) {
             return $this->auth()->hasPermission($user, currentTenant(), 'courses.publish');
         }
 
@@ -78,7 +78,7 @@ class CoursePolicy
             return false;
         }
 
-        if ($this->isTenantOperator($user, currentTenant())) {
+        if (! $this->auth()->hasRole($user, currentTenant(), 'instructor')) {
             return $this->auth()->hasPermission($user, currentTenant(), 'courses.delete');
         }
 
@@ -95,7 +95,7 @@ class CoursePolicy
     public function feature(User $user, Course $course): bool
     {
         return $course->tenant_id === currentTenant()->id
-            && (($this->isTenantOperator($user, currentTenant())
+            && ((! $this->auth()->hasRole($user, currentTenant(), 'instructor')
                     && $this->auth()->hasPermission($user, currentTenant(), 'courses.feature'))
                 || ($this->isAssignedInstructor($user, $course)
                     && $this->auth()->hasPermission($user, currentTenant(), 'courses.update')));
@@ -104,7 +104,7 @@ class CoursePolicy
     public function assignInstructors(User $user, Course $course): bool
     {
         return $course->tenant_id === currentTenant()->id
-            && $this->isTenantOperator($user, currentTenant())
+            && ! $this->auth()->hasRole($user, currentTenant(), 'instructor')
             && $this->auth()->hasPermission($user, currentTenant(), 'courses.assign_instructors');
     }
 
@@ -114,7 +114,7 @@ class CoursePolicy
             return false;
         }
 
-        if ($this->isTenantOperator($user, currentTenant())) {
+        if (! $this->auth()->hasRole($user, currentTenant(), 'instructor')) {
             return $this->auth()->hasPermission($user, currentTenant(), 'courses.manage_settings');
         }
 

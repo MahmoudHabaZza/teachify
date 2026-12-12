@@ -13,9 +13,9 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class InstructorFeatureManagementService
 {
-    public function disable(Tenant $tenant, string $mode): void
+    public function disable(Tenant $tenant, string $mode, array $featureFlags = []): void
     {
-        DB::transaction(function () use ($tenant, $mode): void {
+        DB::transaction(function () use ($tenant, $mode, $featureFlags): void {
             if ($mode === 'purge') {
                 $memberships = TenantUser::query()
                     ->where('tenant_id', $tenant->id)
@@ -70,7 +70,7 @@ class InstructorFeatureManagementService
                 }
             }
 
-            $flags = $tenant->feature_flags ?? [];
+            $flags = array_merge($tenant->feature_flags ?? [], $featureFlags);
             $flags['has_instructors'] = false;
             $tenant->forceFill(['feature_flags' => $flags])->save();
         });

@@ -5,6 +5,7 @@ import { preload } from "react-dom";
 import type { Metadata } from "next";
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { HeroSection } from "@/components/home/HeroSection";
+import { HomeServicesSection } from "@/components/home/HomeServicesSection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { heroKeys } from "@/features/homepage/hero/query-keys";
 import { heroServerService } from "@/features/homepage/hero/server-services";
@@ -12,8 +13,11 @@ import { whyChooseUsKeys } from "@/features/homepage/why-choose-us/keys";
 import { whyChooseUsServerService } from "@/features/homepage/why-choose-us/server-services";
 import { stagesKeys } from "@/features/homepage/educational-stages/keys";
 import { stagesServerService } from "@/features/homepage/educational-stages/server-services";
+import type { PublicStagesResponse } from "@/features/homepage/educational-stages/types";
 import { communitySectionKeys } from "@/features/homepage/community/keys";
 import { communitySectionServerService } from "@/features/homepage/community/server-services";
+import { serviceServerService } from "@/features/services/server-services";
+import type { ServiceRecord } from "@/features/services/types";
 import { getQueryClient } from "@/lib/get-query-client";
 import { routes } from "@/constants/routes";
 import {
@@ -42,54 +46,99 @@ const PublicCommunitySection = dynamic(
   { ssr: true }
 );
 
-function SectionFallback({ className }: { className?: string }) {
+function SectionFallback({
+  className,
+  tone = "neutral",
+}: {
+  className?: string;
+  tone?: "neutral" | "warm";
+}) {
   return (
-    <section className={`relative w-full overflow-hidden py-12 sm:py-16 lg:py-24 ${className ?? ""}`} dir="rtl">
-      <div className="mx-auto flex min-h-[300px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground/20 border-t-muted-foreground/40" />
+    <section
+      aria-hidden="true"
+      className={`relative w-full overflow-hidden py-12 sm:py-16 lg:py-24 ${className ?? ""}`}
+      dir="rtl"
+      style={{
+        background:
+          tone === "warm"
+            ? "linear-gradient(170deg, color-mix(in srgb, var(--brand-secondary) 5%, hsl(var(--background))) 0%, hsl(var(--background)) 55%, color-mix(in srgb, var(--brand-primary) 4%, hsl(var(--background))) 100%)"
+            : "hsl(var(--background))",
+      }}
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-muted/60" />
+        <div className="mt-4 h-4 max-w-xl animate-pulse rounded bg-muted/40" />
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="h-44 animate-pulse rounded-2xl border border-border/40 bg-card/50" />
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
-function getHomeSectionsData() {
-  return Promise.all([
-    whyChooseUsServerService.getPublicWhyChooseUs(),
-    stagesServerService.getPublicStages(),
-    stagesServerService.getPublicStagesStats(),
-    communitySectionServerService.getPublicCommunitySection(),
-  ]);
-}
-
-type HomeSectionsData = Awaited<ReturnType<typeof getHomeSectionsData>>;
-
-async function HomeSections({ data }: { data: Promise<HomeSectionsData> }) {
-  const [whyChooseUs, stages, stageStats, communitySection] = await data;
+async function HomeWhyChooseUs({
+  data,
+}: {
+  data: ReturnType<typeof whyChooseUsServerService.getPublicWhyChooseUs>;
+}) {
+  const whyChooseUs = await data;
   const queryClient = getQueryClient();
-
   if (whyChooseUs) {
     queryClient.setQueryData(whyChooseUsKeys.public, whyChooseUs);
   }
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <WhyChooseUsOrbit settings={whyChooseUs ?? undefined} />
+    </HydrationBoundary>
+  );
+}
+
+async function HomeEducationalStages({
+  data,
+}: {
+  data: Promise<PublicStagesResponse | null>;
+}) {
+  const stages = await data;
+  const queryClient = getQueryClient();
   if (stages) {
     queryClient.setQueryData(stagesKeys.public, stages);
   }
-  if (stageStats) {
-    queryClient.setQueryData(stagesKeys.statsAll, stageStats);
-  }
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <EducationalStagesSection />
+    </HydrationBoundary>
+  );
+}
+
+async function HomeCommunity({
+  data,
+}: {
+  data: ReturnType<typeof communitySectionServerService.getPublicCommunitySection>;
+}) {
+  const communitySection = await data;
+  const queryClient = getQueryClient();
   queryClient.setQueryData(communitySectionKeys.public, communitySection);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <Suspense fallback={<SectionFallback />}>
-        <WhyChooseUsOrbit />
-      </Suspense>
-      <Suspense fallback={<SectionFallback />}>
-        <EducationalStagesSection />
-      </Suspense>
-      <Suspense fallback={<SectionFallback />}>
-        <PublicCommunitySection />
-      </Suspense>
+      <PublicCommunitySection />
     </HydrationBoundary>
+  );
+}
+
+async function HomeServices({ data }: { data: Promise<ServiceRecord[]> }) {
+  const services = await data;
+  if (services.length === 0) return null;
+
+  return (
+    <HomeServicesSection
+      services={services.slice(0, 3)}
+      totalCount={services.length}
+    />
   );
 }
 
@@ -122,7 +171,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function HomePage() {
-  const sectionsData = getHomeSectionsData();
+  // Start each below-the-fold request independently so a slow stats/community
+  // endpoint cannot hold the two main homepage sections behind one boundary.
+  const whyChooseUsData = whyChooseUsServerService.getPublicWhyChooseUs();
+  const servicesData = serviceServerService.getPublicServices();
+  const stagesData = stagesServerService.getPublicStages();
+  const communityData = communitySectionServerService.getPublicCommunitySection();
   const [hero, tenant, origin] = await Promise.all([
     heroServerService.getPublicHero(),
     getTenantSeoContext(),
@@ -144,8 +198,17 @@ async function HomePage() {
       <JsonLd data={organizationJsonLd(tenant, origin)} />
       <JsonLd data={webSiteJsonLd(tenant, origin)} />
       <HeroSection initialHero={hero} />
-      <Suspense fallback={<SectionFallback className="min-h-[900px]" />}>
-        <HomeSections data={sectionsData} />
+      <Suspense fallback={<SectionFallback className="min-h-[600px]" tone="warm" />}>
+        <HomeWhyChooseUs data={whyChooseUsData} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <HomeServices data={servicesData} />
+      </Suspense>
+      <Suspense fallback={<SectionFallback className="min-h-[700px]" tone="warm" />}>
+        <HomeEducationalStages data={stagesData} />
+      </Suspense>
+      <Suspense fallback={<SectionFallback className="min-h-[500px]" />}>
+        <HomeCommunity data={communityData} />
       </Suspense>
     </HydrationBoundary>
   );

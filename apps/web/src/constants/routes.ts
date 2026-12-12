@@ -19,6 +19,7 @@ export const routes = {
   dashboardBlog: "/teacher/blog",
   dashboardBlogDesign: "/teacher/settings/blog-design",
   dashboardServices: "/teacher/services",
+  dashboardPaymentHistory: "/teacher/payment-history",
   // Teacher SEO & Content Studio — under /teacher/seo/
   seoStudio: "/teacher/seo",
   seoContent: "/teacher/seo/content",
@@ -34,6 +35,7 @@ export const routes = {
   dashboardExams: "/teacher/exams",
   dashboardGrading: "/teacher/grading",
   dashboardRechargeCodes: "/teacher/recharge-codes",
+  dashboardBilling: "/teacher/billing",
   dashboardDiscussions: "/teacher/discussions",
   dashboardNotifications: "/teacher/notifications",
   dashboardAnalytics: "/teacher/analytics",
@@ -70,6 +72,7 @@ export const routes = {
   dashboardRolePermissionMatrix: "/teacher/role-permission-matrix",
   dashboardRoles: "/teacher/roles",
   dashboardUsers: "/teacher/users",
+  dashboardStaff: "/teacher/staff",
   dashboardPermissions: "/teacher/permissions",
   // Tenant-specific route aliases
   tenantDashboard: "/teacher/dashboard",

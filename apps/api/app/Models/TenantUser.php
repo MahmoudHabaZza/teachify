@@ -49,6 +49,7 @@ class TenantUser extends Model
         'last_accessed_at',
         'last_login_at',
         'last_login_ip',
+        'deletion_banned',
     ];
 
     protected function casts(): array
@@ -59,6 +60,7 @@ class TenantUser extends Model
             'must_change_password' => 'boolean',
             'last_accessed_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'deletion_banned' => 'boolean',
         ];
     }
 

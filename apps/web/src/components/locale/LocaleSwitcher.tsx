@@ -60,7 +60,12 @@ export function LocaleSwitcher({
       setOpen(false);
       if (next === locale) return;
       setLocale(next);
+      document.documentElement.classList.add("locale-switching");
       persistLocale(next);
+      window.dispatchEvent(new CustomEvent("teachify:locale-change", { detail: { locale: next } }));
+      window.setTimeout(() => {
+        document.documentElement.classList.remove("locale-switching");
+      }, 130);
       startTransition(() => router.refresh());
     },
     [locale, router],

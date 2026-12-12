@@ -44,6 +44,8 @@ export interface ApiError {
   fieldErrors: Record<string, string[]>;
   /** Whether the request failed due to a network/timeout problem. */
   isNetworkError: boolean;
+  /** Correlation id to find the matching server-side auth request log. */
+  requestId?: string;
   /** Raw server payload for advanced handling. */
   raw: unknown;
 }

@@ -29,6 +29,13 @@ class TenantMailService
             $message->to($to)->subject($subject);
             if ($fromAddress) {
                 $message->from($fromAddress, $fromName ?: null);
+                $message->replyTo($fromAddress, $fromName ?: null);
+
+                if (method_exists($message, 'getHeaders')) {
+                    $headers = $message->getHeaders();
+                    $headers->addTextHeader('X-Auto-Response-Suppress', 'All');
+                    $headers->addTextHeader('Auto-Submitted', 'auto-generated');
+                }
             }
         });
     }
@@ -72,11 +79,20 @@ class TenantMailService
         }
 
         $name = 'tenant_mail_'.$tenant->id;
+        $manager = app('mail.manager');
+        if (method_exists($manager, 'purge')) {
+            $manager->purge($name);
+        }
+
+        $encryption = ($mail['encryption'] ?? 'tls') === 'null'
+            ? null
+            : ($mail['encryption'] ?? 'tls');
         config(["mail.mailers.$name" => [
             'transport' => $mail['mailer'] ?? 'smtp',
+            'scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp',
             'host' => $mail['host'] ?? '',
             'port' => (int) ($mail['port'] ?? 587),
-            'encryption' => ($mail['encryption'] ?? 'tls') === 'null' ? null : ($mail['encryption'] ?? 'tls'),
+            'encryption' => $encryption,
             'username' => $mail['username'] ?? null,
             'password' => $password,
             'timeout' => null,

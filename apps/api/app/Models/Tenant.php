@@ -70,6 +70,31 @@ class Tenant extends Model
         return $this->hasMany(TenantUser::class);
     }
 
+    public function billingWallet(): HasOne
+    {
+        return $this->hasOne(BillingWallet::class);
+    }
+
+    public function billingWalletTransactions(): HasMany
+    {
+        return $this->hasMany(BillingWalletTransaction::class);
+    }
+
+    public function bunnySettings(): HasOne
+    {
+        return $this->hasOne(TenantBunnySetting::class);
+    }
+
+    public function billingUsageSnapshots(): HasMany
+    {
+        return $this->hasMany(UsageSnapshot::class);
+    }
+
+    public function chargePreviews(): HasMany
+    {
+        return $this->hasMany(ChargePreview::class);
+    }
+
     /**
      * The tenant's assigned plan from the canonical catalogue. NULL means the
      * tenant has no plan yet and falls back to the default limits.

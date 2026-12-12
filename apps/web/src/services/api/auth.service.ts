@@ -8,9 +8,11 @@ import type {
   RefreshResponse,
 } from "@/types/auth.types";
 
+const AUTH_REQUEST_TIMEOUT_MS = 45_000;
+
 export const authService = {
   async login(payload: LoginRequest): Promise<LoginResponse> {
-    const { data } = await api.post<LoginResponse>("/tenant/auth/login", payload);
+    const { data } = await api.post<LoginResponse>("/tenant/auth/login", payload, { timeout: AUTH_REQUEST_TIMEOUT_MS });
     return data;
   },
 

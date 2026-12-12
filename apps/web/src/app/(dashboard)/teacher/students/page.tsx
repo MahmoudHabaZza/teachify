@@ -144,11 +144,13 @@ function StudentsPage() {
     setDeleteOpen(true);
   }, []);
 
-  const confirmDelete = useCallback(() => {
+  const confirmDelete = useCallback((ban: boolean) => {
     if (!deleteTarget) return;
-    deleteStudent.mutate(deleteTarget.id, {
+    deleteStudent.mutate({ id: deleteTarget.id, ban }, {
       onSuccess: () => {
-        toast.success(`تم حذف الطالب ${deleteTarget.fullName}`);
+        toast.success(ban
+          ? `تم حذف ${deleteTarget.fullName} وحظر تسجيله مجدداً`
+          : `تم حذف الطالب ${deleteTarget.fullName}، ويمكنه التسجيل مرة أخرى`);
         setDeleteOpen(false);
         setDeleteTarget(null);
       },
@@ -182,12 +184,14 @@ function StudentsPage() {
     [selectedIds, bulkSuspend, bulkActivate],
   );
 
-  const confirmBulkDelete = useCallback(() => {
+  const confirmBulkDelete = useCallback((ban: boolean) => {
     if (selectedIds.size === 0) return;
     const ids = Array.from(selectedIds);
-    bulkDelete.mutate(ids, {
+    bulkDelete.mutate({ ids, ban }, {
       onSuccess: () => {
-        toast.success(`تم حذف ${ids.length} طالب`);
+        toast.success(ban
+          ? `تم حذف ${ids.length} طالب وحظر تسجيلهم مجدداً`
+          : `تم حذف ${ids.length} طالب، ويمكنهم التسجيل مرة أخرى`);
         setBulkDeleteOpen(false);
         setSelectedIds(new Set());
       },
@@ -340,24 +344,28 @@ function StudentsPage() {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="حذف الطالب"
-        description={
-          deleteTarget ? `هل أنت متأكد من حذف الطالب "${deleteTarget.fullName}"؟ لا يمكن التراجع عن هذا الإجراء.` : ""
-        }
-        confirmLabel="حذف"
+        description={deleteTarget
+          ? `اختر نوع الحذف للطالب "${deleteTarget.fullName}". الحذف العادي يسمح له بالتسجيل مجدداً، والحذف مع الحظر يمنعه من إنشاء حساب جديد.`
+          : ""}
+        confirmLabel="حذف فقط"
+        secondaryConfirmLabel="حذف مع الحظر"
+        onSecondaryConfirm={() => confirmDelete(true)}
         destructive
         loading={deleteStudent.isPending}
-        onConfirm={confirmDelete}
+        onConfirm={() => confirmDelete(false)}
       />
 
       <AppConfirmDialog
         open={bulkDeleteOpen}
         onOpenChange={setBulkDeleteOpen}
         title="حذف الطلاب المحددين"
-        description={`هل أنت متأكد من حذف ${selectedIds.size} طالب؟ لا يمكن التراجع عن هذا الإجراء.`}
-        confirmLabel="حذف"
+        description={`اختر نوع الحذف لـ ${selectedIds.size} طالب. الحذف العادي يسمح لهم بالتسجيل مجدداً، والحذف مع الحظر يمنعهم من إنشاء حسابات جديدة.`}
+        confirmLabel="حذف فقط"
+        secondaryConfirmLabel="حذف مع الحظر"
+        onSecondaryConfirm={() => confirmBulkDelete(true)}
         destructive
         loading={bulkDelete.isPending}
-        onConfirm={confirmBulkDelete}
+        onConfirm={() => confirmBulkDelete(false)}
       />
     </AppPage>
   );

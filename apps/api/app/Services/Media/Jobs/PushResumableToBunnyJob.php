@@ -27,7 +27,7 @@ class PushResumableToBunnyJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 1800;
+    public int $timeout = 7200;
 
     public int $backoff = 60;
 
@@ -84,6 +84,11 @@ class PushResumableToBunnyJob implements ShouldQueue
                     ]),
                 ])->save();
             }
+
+            $session->forceFill([
+                'status' => 'failed',
+                'completed' => false,
+            ])->save();
 
             throw $e;
         }

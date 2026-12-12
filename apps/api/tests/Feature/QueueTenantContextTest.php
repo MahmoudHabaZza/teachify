@@ -24,6 +24,8 @@ class QueueTenantContextTest extends TestCase
     public function test_middleware_binds_tenant_for_job_and_releases_afterwards(): void
     {
         [$tenant] = $this->tenantWithAdmin();
+        app()->forgetInstance(Tenant::class);
+        app()->forgetInstance('currentTenant');
 
         $middleware = new SetTenantContext($tenant->id);
 
@@ -37,6 +39,20 @@ class QueueTenantContextTest extends TestCase
         // Long-lived worker safety: the binding must not leak into the next job.
         $this->expectException(\RuntimeException::class);
         currentTenant();
+    }
+
+    public function test_middleware_restores_an_existing_context_after_synchronous_job(): void
+    {
+        [$outerTenant] = $this->tenantWithAdmin();
+        [$jobTenant] = $this->tenantWithAdmin();
+        app()->instance(Tenant::class, $outerTenant);
+        app()->instance('currentTenant', $outerTenant);
+
+        (new SetTenantContext($jobTenant->id))->handle(new \stdClass(), function () use ($jobTenant): void {
+            $this->assertTrue($jobTenant->is(currentTenant()));
+        });
+
+        $this->assertTrue($outerTenant->is(currentTenant()));
     }
 
     public function test_missing_tenant_fails_loudly_instead_of_running_unscoped(): void

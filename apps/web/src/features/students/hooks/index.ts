@@ -66,7 +66,7 @@ export function useInviteStudent() {
 export function useDeleteStudent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => studentsService.delete(id),
+    mutationFn: ({ id, ban }: { id: string; ban: boolean }) => studentsService.delete(id, ban),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [STUDENTS_QUERY_KEY] });
     },
@@ -76,7 +76,7 @@ export function useDeleteStudent() {
 export function useBulkDeleteStudents() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (ids: string[]) => studentsService.bulkDelete(ids),
+    mutationFn: ({ ids, ban }: { ids: string[]; ban: boolean }) => studentsService.bulkDelete(ids, ban),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [STUDENTS_QUERY_KEY] });
     },

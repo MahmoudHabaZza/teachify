@@ -1,0 +1,1 @@
+{"success": true, "data": {"encoded": {"720p-h264": {"codec": "h264", "resolution": "720p", "size": 256}, "1080p-h264": {"codec": "h264", "resolution": "1080p", "size": 512}}, "thumbnails": 24, "previews": 32, "originals": 128, "mp4Fallback": 64, "miscellaneous": 8}}

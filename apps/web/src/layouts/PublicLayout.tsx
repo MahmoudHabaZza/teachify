@@ -4,6 +4,7 @@ import { PublicFooter } from "@/components/home/PublicFooter";
 import { WhatsAppFloatButton } from "@/components/home/WhatsAppFloatButton";
 import { InstallAppBannerMount } from "@/components/pwa/InstallAppBannerMount";
 import { PublicNewsTicker } from "@/components/home/PublicNewsTicker";
+import { NewsTickerLoading } from "@/components/home/NewsTickerLoading";
 
 const PublicNavbar = dynamic(
   () => import("@/components/home/PublicNavbar").then((m) => m.PublicNavbar),
@@ -22,7 +23,7 @@ const MobileSecondaryNav = dynamic(
 function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="community-theme flex min-h-screen flex-col bg-background">
-      <Suspense fallback={<div aria-hidden="true" className="h-11" />}>
+      <Suspense fallback={<NewsTickerLoading />}>
         <PublicNewsTicker />
       </Suspense>
       <PublicNavbar />
