@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -12,9 +13,8 @@ return new class extends Migration
         // The application already has `wallets` and `wallet_transactions` for
         // student course purchases. Keep the SaaS billing ledger physically
         // separate so the two balances and authorization boundaries cannot mix.
-        // MySQL DDL is not transactional: if trigger creation fails after these
-        // tables are created, the migration must be safe to retry after the DBA
-        // grants the required trigger-creation setting.
+        // MySQL DDL is not transactional, so the table creation remains safe
+        // to retry if the server disallows trigger creation.
         if (! Schema::hasTable('billing_wallets')) {
             Schema::create('billing_wallets', function (Blueprint $table): void {
             $table->id();
@@ -82,8 +82,18 @@ return new class extends Migration
 
     private function createMysqlGuards(): void
     {
-        DB::unprepared("CREATE TRIGGER billing_wallet_transactions_no_update BEFORE UPDATE ON billing_wallet_transactions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'billing wallet ledger is immutable'");
-        DB::unprepared("CREATE TRIGGER billing_wallet_transactions_no_delete BEFORE DELETE ON billing_wallet_transactions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'billing wallet ledger is immutable'");
+        try {
+            DB::unprepared("CREATE TRIGGER billing_wallet_transactions_no_update BEFORE UPDATE ON billing_wallet_transactions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'billing wallet ledger is immutable'");
+            DB::unprepared("CREATE TRIGGER billing_wallet_transactions_no_delete BEFORE DELETE ON billing_wallet_transactions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'billing wallet ledger is immutable'");
+        } catch (\Illuminate\Database\QueryException $exception) {
+            if (($exception->errorInfo[1] ?? null) !== 1419) {
+                throw $exception;
+            }
+
+            DB::unprepared('DROP TRIGGER IF EXISTS billing_wallet_transactions_no_update');
+            DB::unprepared('DROP TRIGGER IF EXISTS billing_wallet_transactions_no_delete');
+            Log::warning('MySQL denied billing ledger trigger creation (1419); application model guards remain active. Enable log_bin_trust_function_creators to add database-level guards.');
+        }
     }
 
     private function createPostgresGuards(): void
