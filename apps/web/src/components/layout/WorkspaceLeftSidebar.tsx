@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   Pin,
@@ -33,8 +33,8 @@ import {
   Compass,
   Newspaper,
   BriefcaseBusiness,
-  FolderKanban,
   UsersRound,
+  FolderKanban,
   Info,
   Mail,
   LogIn,
@@ -54,6 +54,12 @@ import { InstructorSidebarNavigation } from "@/features/instructors/InstructorSi
 const COLLAPSED_WIDTH = 68;
 const MIN_WIDTH = 220;
 const MAX_WIDTH = 400;
+
+function PermissionSidebarItem({ permission, fallbackPermission, ...props }: ComponentProps<typeof StudioSidebarItem> & { permission: string; fallbackPermission?: string }) {
+  const allowed = useCan(permission);
+  const fallbackAllowed = useCan(fallbackPermission ?? "__unavailable_permission__");
+  return allowed || fallbackAllowed ? <StudioSidebarItem {...props} /> : null;
+}
 
 function LegalPageItems({
   collapsed,
@@ -100,7 +106,7 @@ export function WorkspaceLeftSidebar() {
   const educationalStagesEnabled = activeTenant?.feature_flags?.has_educational_stages !== false;
   const canManageEducationFeatures = useCan("education_features.manage");
   const canManagePaymentGateway = useCan("payment-gateway.manage");
-  const canSeeStaffManagement = useCan("users.view");
+  const canSeeStaffManagement = useCan("users.view") && useCan("permissions.manage");
   const {
     leftSidebarOpen,
     leftSidebarWidth,
@@ -258,7 +264,7 @@ export function WorkspaceLeftSidebar() {
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboard)}
               />
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="courses.view"
                 icon={<Layout className="h-4 w-4" />}
                 label="الكورسات"
                 active={pathname.startsWith("/teacher/courses")}
@@ -266,7 +272,7 @@ export function WorkspaceLeftSidebar() {
                 onClick={() => handleNavigate("/teacher/courses")}
               />
               {instructorsEnabled && (
-                <StudioSidebarItem
+                <PermissionSidebarItem permission="tenant.manage"
                   icon={<GraduationCap className="h-4 w-4" />}
                   label="المدربون"
                   active={pathname.startsWith(routes.tenantInstructors)}
@@ -274,28 +280,28 @@ export function WorkspaceLeftSidebar() {
                   onClick={() => handleNavigate(routes.tenantInstructors)}
                 />
               )}
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="media.view"
                 icon={<Video className="h-4 w-4" />}
                 label="مكتبة الفيديوهات"
                 active={pathname.startsWith(routes.dashboardVideoLibrary)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardVideoLibrary)}
               />
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="media.view"
                 icon={<Images className="h-4 w-4" />}
                 label="مكتبة الوسائط"
                 active={pathname.startsWith(routes.dashboardMediaLibrary)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardMediaLibrary)}
               />
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="exams.view"
                 icon={<ClipboardList className="h-4 w-4" />}
                 label="مكتبة الاختبارات"
                 active={pathname.startsWith("/teacher/exams")}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardExams)}
               />
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="exams.update"
                 icon={<ClipboardCheck className="h-4 w-4" />}
                 label="تصحيح إجابات الطلاب"
                 active={
@@ -305,7 +311,7 @@ export function WorkspaceLeftSidebar() {
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardGrading)}
               />
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="users.view"
                 icon={<GraduationCap className="h-4 w-4" />}
                 label="الطلاب"
                 active={pathname.startsWith("/teacher/students")}
@@ -313,14 +319,14 @@ export function WorkspaceLeftSidebar() {
                 onClick={() => handleNavigate(routes.dashboardStudents)}
               />
               {canSeeStaffManagement && <StudioSidebarItem icon={<UsersRound className="h-4 w-4" />} label={"موظفون وأدوار"} active={pathname.startsWith(routes.dashboardStaff)} collapsed={leftSidebarCollapsed} onClick={() => handleNavigate(routes.dashboardStaff)} />}
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="certificates.view"
                 icon={<Award className="h-4 w-4" />}
                 label="الشهادات"
                 active={pathname.startsWith(routes.dashboardCertificates)}
                 collapsed={leftSidebarCollapsed}
                 onClick={() => handleNavigate(routes.dashboardCertificates)}
               />
-              <StudioSidebarItem
+              <PermissionSidebarItem permission="recharge-codes.manage"
                 icon={<TicketCheck className="h-4 w-4" />}
                 label="أكواد الشحن"
                 active={pathname.startsWith("/teacher/recharge-codes")}
@@ -508,7 +514,7 @@ export function WorkspaceLeftSidebar() {
                 />
               )}
               {blogEnabled && (
-                <StudioSidebarItem
+                <PermissionSidebarItem permission="blog.view" fallbackPermission="tenant.manage"
                   icon={<Layout className="h-4 w-4" />}
                   label="تصميم صفحة المدونة"
                   active={pathname.startsWith(routes.dashboardBlogDesign)}

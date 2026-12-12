@@ -524,12 +524,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/projects', [TenantProjectController::class, 'store'])->middleware('permission:tenant.manage');
         Route::put('/projects/{project}', [TenantProjectController::class, 'update'])->whereNumber('project')->middleware('permission:tenant.manage');
         Route::delete('/projects/{project}', [TenantProjectController::class, 'destroy'])->whereNumber('project')->middleware('permission:tenant.manage');
-        Route::get('/services', [TenantServiceController::class, 'index'])->middleware('permission:tenant.manage');
-        Route::get('/services/instructors', [TenantServiceController::class, 'instructors'])->middleware('permission:tenant.manage');
-        Route::post('/services/upload-image', [TenantServiceController::class, 'uploadImage'])->middleware(['permission:tenant.manage', 'throttle:30,1']);
-        Route::post('/services', [TenantServiceController::class, 'store'])->middleware('permission:tenant.manage');
-        Route::put('/services/{service}', [TenantServiceController::class, 'update'])->whereNumber('service')->middleware('permission:tenant.manage');
-        Route::delete('/services/{service}', [TenantServiceController::class, 'destroy'])->whereNumber('service')->middleware('permission:tenant.manage');
+        Route::get('/services', [TenantServiceController::class, 'index'])->middleware('any-permission:tenant.manage,services.view');
+        Route::get('/services/instructors', [TenantServiceController::class, 'instructors'])->middleware('any-permission:tenant.manage,services.view');
+        Route::post('/services/upload-image', [TenantServiceController::class, 'uploadImage'])->middleware(['any-permission:tenant.manage,services.create,services.update', 'throttle:30,1']);
+        Route::post('/services', [TenantServiceController::class, 'store'])->middleware('any-permission:tenant.manage,services.create');
+        Route::put('/services/{service}', [TenantServiceController::class, 'update'])->whereNumber('service')->middleware('any-permission:tenant.manage,services.update');
+        Route::delete('/services/{service}', [TenantServiceController::class, 'destroy'])->whereNumber('service')->middleware('any-permission:tenant.manage,services.delete');
         Route::get('/public/courses/{slug}/enrollment', [PublicEnrollmentCheckController::class, 'show']);
         Route::get('/public/courses/{slug}/direct-payment/quote', [DirectCoursePaymentController::class, 'quote'])
             ->middleware('throttle:60,1');
