@@ -12,16 +12,22 @@ return new class extends Migration
         // The application already has `wallets` and `wallet_transactions` for
         // student course purchases. Keep the SaaS billing ledger physically
         // separate so the two balances and authorization boundaries cannot mix.
-        Schema::create('billing_wallets', function (Blueprint $table): void {
+        // MySQL DDL is not transactional: if trigger creation fails after these
+        // tables are created, the migration must be safe to retry after the DBA
+        // grants the required trigger-creation setting.
+        if (! Schema::hasTable('billing_wallets')) {
+            Schema::create('billing_wallets', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('tenant_id')->unique()->constrained()->restrictOnDelete();
             $table->decimal('balance', 18, 2)->default(0);
             $table->string('currency', 3)->default('EGP');
             $table->timestamps();
             $table->unique(['id', 'tenant_id'], 'billing_wallet_id_tenant_unique');
-        });
+            });
+        }
 
-        Schema::create('billing_wallet_transactions', function (Blueprint $table): void {
+        if (! Schema::hasTable('billing_wallet_transactions')) {
+            Schema::create('billing_wallet_transactions', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->restrictOnDelete();
             $table->unsignedBigInteger('billing_wallet_id');
@@ -45,7 +51,8 @@ return new class extends Migration
             $table->unique(['tenant_id', 'reference'], 'billing_wallet_tx_reference_unique');
             $table->index(['tenant_id', 'created_at']);
             $table->index(['tenant_id', 'type', 'created_at']);
-        });
+            });
+        }
 
         $this->createImmutableLedgerGuards();
     }
