@@ -230,7 +230,8 @@ body.page-is-scrolling .contact-topbar__megaphone {
   }
 }
 
-/* Compact mobile rail: render each social/contact icon inline with no wrapping. */
+/* Compact horizontal contact rail: keep the same height and let touch users
+   swipe to every contact method and social link. */
 @media (max-width: 1023px) {
   .contact-topbar__inner {
     box-sizing: border-box;
@@ -238,11 +239,11 @@ body.page-is-scrolling .contact-topbar__megaphone {
     max-width: 100%;
     height: 40px;
     min-height: 40px;
-    padding: 0 4px;
+    padding: 0 2px;
     overflow: hidden;
   }
 
-  .contact-topbar__inner > div {
+  .contact-topbar__scroll {
     display: flex;
     width: 100%;
     min-width: 0;
@@ -250,78 +251,103 @@ body.page-is-scrolling .contact-topbar__megaphone {
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: center;
-    gap: 2px;
+    justify-content: flex-start;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+
+  .contact-topbar__scroll::-webkit-scrollbar {
+    display: none;
   }
 
   .contact-topbar__group {
     width: auto;
     min-width: max-content;
-    flex: 0 0 auto;
+    flex: 0 0 max-content;
     flex-wrap: nowrap;
-    justify-content: center;
-    gap: 1px;
+    justify-content: flex-start;
+    gap: 4px;
   }
 
   .contact-topbar__item {
-    width: 22px;
-    min-width: 22px;
-    max-width: 22px;
+    width: max-content;
+    min-width: max-content;
+    max-width: none;
     min-height: 30px;
     height: 30px;
-    flex: 0 0 22px;
-    justify-content: center;
-    gap: 0;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    gap: 6px;
     overflow: visible;
-    padding: 0;
+    padding: 0 8px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .contact-topbar__icon { width: 18px; height: 18px; }
+  .contact-topbar__item > .contact-topbar__label {
+    display: block;
+    max-width: none;
+    overflow: visible;
+    font-size: 11px;
+    line-height: 1;
     white-space: nowrap;
   }
 
-  .contact-topbar__optional-contact { display: none; }
-
-  .contact-topbar__item > .contact-topbar__label { display: none; }
-
-  .contact-topbar__icon { width: 18px; height: 18px; }
-
   .contact-topbar__extras {
     display: flex;
-    width: auto;
-    min-width: 0;
-    flex: 1 1 auto;
+    width: max-content;
+    min-width: max-content;
+    flex: 0 0 max-content;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     flex-direction: row;
     flex-wrap: nowrap;
-    gap: 0;
+    gap: 8px;
   }
 
-  .contact-topbar__message { display: none; }
+  .contact-topbar__message {
+    display: inline-flex;
+    max-width: none;
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+  .contact-topbar__message span { white-space: nowrap; }
 
   .contact-topbar nav {
     display: flex;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    flex: 1 1 auto;
+    width: max-content;
+    min-width: max-content;
+    max-width: none;
+    flex: 0 0 auto;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: space-evenly;
-    gap: 0;
+    justify-content: flex-start;
+    gap: 6px;
     perspective: none;
   }
 
   .contact-topbar nav .contact-topbar__social {
     display: grid;
-    width: clamp(18px, 7vw, 24px);
-    min-width: 18px;
-    max-width: 24px;
-    height: clamp(18px, 7vw, 24px);
-    flex: 1 1 0;
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
     overflow: hidden;
     border-width: 1px;
     box-shadow: none;
     animation: none;
     transform: none;
+    scroll-snap-align: start;
   }
 
   .contact-topbar nav .contact-topbar__social svg {
@@ -330,12 +356,26 @@ body.page-is-scrolling .contact-topbar__megaphone {
     animation: none;
     transform: none;
   }
+
+  .contact-topbar__scroll-hint {
+    position: absolute;
+    z-index: 3;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    width: 34px;
+    place-items: center;
+    color: var(--tb-sec-text);
+    background: linear-gradient(to left, var(--tb-bg) 38%, transparent);
+    pointer-events: none;
+  }
+
+  [dir="rtl"] .contact-topbar__scroll-hint {
+    background: linear-gradient(to right, var(--tb-bg) 38%, transparent);
+  }
+  [dir="ltr"] .contact-topbar__scroll-hint svg { transform: rotate(180deg); }
 }
 
-@media (max-width: 767px) {
-  .contact-topbar__inner { padding-inline: 3px; }
-  .contact-topbar__item { width: 20px; min-width: 20px; max-width: 20px; flex-basis: 20px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .contact-topbar nav .contact-topbar__social { animation: none; }
 }

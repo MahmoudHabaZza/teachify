@@ -15,8 +15,7 @@ function prefersReducedMotion(): boolean {
 /**
  * Compact navigation strip for phones and tablets (< lg).
  *
- * Keep every destination in one fixed-height row. Compact icon targets prevent
- * extra links from wrapping or creating a horizontal scroll area on phones.
+ * Keep every destination in one fixed-height row with its name under the icon.
  */
 export function MobileSecondaryNav() {
   const pathname = usePathname();
@@ -90,7 +89,7 @@ export function MobileSecondaryNav() {
               >
                 <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
               </span>
-              <span className="sr-only">
+              <span className="line-clamp-2 max-w-full break-words text-[9px] font-semibold leading-[10px] sm:text-[10px] sm:leading-3">
                 {link.label}
               </span>
             </Link>

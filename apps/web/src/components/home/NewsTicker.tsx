@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { Megaphone, ArrowLeft, ChevronUp, ChevronDown, Mail, Phone, MapPin } from "lucide-react";
+import { Megaphone, ArrowLeft, ChevronLeft, ChevronUp, ChevronDown, Mail, Phone, MapPin } from "lucide-react";
 import { usePlatformBranding } from "@/hooks/usePlatformBranding";
 import { useBrandColors } from "@/hooks/useBrandColors";
 import { usePublicNews } from "@/features/homepage/news/hooks";
@@ -64,10 +64,12 @@ export function NewsTicker({
   const measureRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const topbarScrollRef = useRef<HTMLDivElement>(null);
   const [duration, setDuration] = useState(0);
   const [copies, setCopies] = useState(2);
   const [shift, setShift] = useState(0);
   const [inView, setInView] = useState(true);
+  const [topbarHasOverflow, setTopbarHasOverflow] = useState(false);
 
   // This is a public-site surface: use the website palette (ألوان الموقع),
   // never the dashboard appearance palette.
@@ -198,6 +200,32 @@ export function NewsTicker({
 
   const mounted = !isLoading && enabled;
   useEffect(() => {
+    if (config.layout !== "topbar" || !enabled || isLoading) {
+      setTopbarHasOverflow(false);
+      return;
+    }
+
+    const scroller = topbarScrollRef.current;
+    if (!scroller) return;
+
+    const measureOverflow = () => {
+      const hasOverflow = scroller.scrollWidth > scroller.clientWidth + 2;
+      setTopbarHasOverflow((current) => current === hasOverflow ? current : hasOverflow);
+    };
+
+    measureOverflow();
+    const observer = new ResizeObserver(measureOverflow);
+    observer.observe(scroller);
+    Array.from(scroller.children).forEach((child) => observer.observe(child));
+    window.addEventListener("resize", measureOverflow);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measureOverflow);
+    };
+  }, [config.layout, enabled, isLoading, data]);
+
+  useEffect(() => {
     if (!mounted) return;
     const root = rootRef.current;
     if (!root) return;
@@ -237,9 +265,13 @@ export function NewsTicker({
       >
         <div
           className="contact-topbar__inner relative mx-auto w-full max-w-7xl px-3 py-2 sm:px-6 lg:h-10 lg:overflow-visible lg:px-4 lg:py-0"
-          style={{ "--tb-sec": secondary, "--tb-sec-text": contrastText(secondary) } as CSSProperties}
+          style={{ "--tb-sec": secondary, "--tb-sec-text": contrastText(secondary), "--tb-bg": topBg } as CSSProperties}
         >
-        <div className="flex w-full min-w-0 flex-col items-stretch justify-center gap-2 lg:h-full lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <div
+          ref={topbarScrollRef}
+          tabIndex={0}
+          className="contact-topbar__scroll flex w-full min-w-0 flex-col items-stretch justify-center gap-2 lg:h-full lg:flex-row lg:items-center lg:justify-between lg:gap-4"
+        >
           {contact.length > 0 && (
           <div className="contact-topbar__group flex w-full min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 lg:w-auto lg:flex-nowrap lg:justify-start lg:gap-0">
             {contact.map(({ href, label, Icon }) => {
@@ -283,6 +315,11 @@ export function NewsTicker({
             {!contact.length && !topbar.message && !socialLinks.length && <span className="opacity-75">{config.label}</span>}
           </div>
         </div>
+        {topbarHasOverflow && (
+          <span className="contact-topbar__scroll-hint lg:hidden" aria-hidden="true">
+            <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+          </span>
+        )}
         </div>
       </div>
     );
