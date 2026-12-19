@@ -33,7 +33,7 @@ class PushResumableToBunnyJob implements ShouldQueue
     public int $backoff = 60;
 
     /** Must match the dedicated Bunny supervisor worker (default workers are too short). */
-    public string $queue = 'bunny';
+    public const QUEUE = 'bunny';
 
     public int $sessionId;
 
@@ -43,6 +43,11 @@ class PushResumableToBunnyJob implements ShouldQueue
     {
         $this->sessionId = $sessionId;
         $this->tenantId = $tenantId;
+
+        // Illuminate\Bus\Queueable already declares an untyped $queue property.
+        // Redeclaring it here (even typed) makes the trait/class composition
+        // fatal in PHP 8.4, so set it through the trait's own API instead.
+        $this->onQueue(self::QUEUE);
     }
 
     public function handle(ResumableUploadService $service): void
