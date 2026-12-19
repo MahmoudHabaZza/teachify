@@ -683,7 +683,11 @@ class ResumableUploadService
         // as a chunked transfer and Bunny stores 0 bytes, leaving the video stuck
         // in "Processing" forever. Pinning the length forces a fixed-length body
         // so the bytes actually reach Bunny.
-        $headers['Content-Length'] = filesize($assembledAbs);
+        // Guzzle 7.9+ validates request options strictly: header values must be
+        // strings (or arrays of strings), so an int Content-Length is rejected
+        // before the PUT is even attempted. Cast to string to keep the fixed
+        // length body (required by Bunny Stream) intact.
+        $headers['Content-Length'] = (string) filesize($assembledAbs);
 
         $maxRetries = 3;
         $lastException = null;
