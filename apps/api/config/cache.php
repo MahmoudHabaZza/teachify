@@ -20,6 +20,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rate Limiter Store
+    |--------------------------------------------------------------------------
+    |
+    | Every throttled request increments a shared counter. Keeping those
+    | counters in MySQL makes parallel resumable-upload chunk PUTs race on
+    | INSERT IGNORE of the same key, which deadlocks (SQLSTATE 40001) and
+    | aborts the upload. The file store locks each counter file, so rate
+    | limiting stays reliable without touching the application cache store.
+    |
+    */
+    'limiter' => env('CACHE_LIMITER_STORE', 'file'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------
     |
