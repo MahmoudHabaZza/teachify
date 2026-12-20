@@ -43,11 +43,17 @@ class PlatformBunnySettingResource extends JsonResource
             'hasStoragePassword' => filled($settings->storage_zone_password),
             'hasStreamApiKey' => filled($settings->stream_api_key),
             'hasSignedUrlSecret' => filled($settings->signed_url_secret),
+            'hasBillingApiKey' => filled($settings->billing_api_key),
             'apiKeyMasked' => $this->mask($settings->api_key),
             'streamApiKeyMasked' => $this->mask($settings->stream_api_key),
+            'billingApiKeyMasked' => $this->mask($settings->billing_api_key),
             'storageZonePasswordMasked' => $this->mask($settings->storage_zone_password),
             'signedUrlSecretMasked' => $this->mask($settings->signed_url_secret),
             'metadata' => $settings->metadata,
+            'pullZoneId' => $settings->pull_zone_id,
+            'storageZoneId' => $settings->storage_zone_id,
+            'billingCurrency' => $settings->billing_currency,
+            'accountId' => $settings->account_id,
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Models\BunnyRawSnapshot;
 use App\Models\ChargePreview;
 use App\Models\PricingVersion;
 use App\Models\PlatformAdmin;
+use App\Models\PlatformBunnySetting;
 use App\Models\ReconciliationRun;
 use App\Models\Tenant;
 use App\Models\TenantBunnySetting;
@@ -53,6 +54,19 @@ class BunnyUsagePhase2Test extends TestCase
     public function test_documented_bunny_summary_and_stream_list_routes_use_the_expected_keys_and_response_shapes(): void
     {
         config(['services.bunny.api_key' => 'central-test-key']);
+        // Create platform Bunny settings with billing API key for billingSummary()
+        PlatformBunnySetting::create([
+            'storage_zone_name' => 'test-zone',
+            'storage_zone_password' => 'test-password',
+            'storage_zone_region' => 'de',
+            'library_id' => 'test-lib',
+            'api_key' => 'central-test-key',
+            'stream_api_key' => 'stream-test-key',
+            'billing_api_key' => 'billing-test-key',
+            'enabled' => true,
+            'connection_status' => 'connected',
+        ]);
+        
         $summaryFixture = file_get_contents(base_path('tests/Fixtures/bunny/billing_summary.contract.json'));
         $videosFixture = file_get_contents(base_path('tests/Fixtures/bunny/videos.contract.json'));
         Http::fake([
@@ -66,7 +80,7 @@ class BunnyUsagePhase2Test extends TestCase
         $this->assertTrue($summary->successful());
         $this->assertSame(101, $summary->data[0]['PullZoneId']);
         $this->assertSame(2, $videos->data['totalItems']);
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/billing/summary') && $request->hasHeader('AccessKey', 'central-test-key'));
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/billing/summary') && $request->hasHeader('AccessKey', 'billing-test-key'));
         Http::assertSent(fn ($request) => str_contains($request->url(), '/library/909/videos') && $request->hasHeader('AccessKey', 'library-test-key'));
     }
 

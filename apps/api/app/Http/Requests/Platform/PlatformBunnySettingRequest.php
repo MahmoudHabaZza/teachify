@@ -24,6 +24,7 @@ class PlatformBunnySettingRequest extends FormRequest
             'library_id' => ['sometimes', 'nullable', 'string', 'max:255'],
             'api_key' => ['sometimes', 'nullable', 'string', 'max:512'],
             'stream_api_key' => ['sometimes', 'nullable', 'string', 'max:512'],
+            'billing_api_key' => ['sometimes', 'nullable', 'string', 'max:512'],
             'signed_url_secret' => ['sometimes', 'nullable', 'string', 'max:512'],
             'enabled' => ['sometimes', 'boolean'],
             'default_privacy' => ['sometimes', 'string', 'in:private,public,paid'],
@@ -36,6 +37,10 @@ class PlatformBunnySettingRequest extends FormRequest
             'enable_transcoding' => ['sometimes', 'boolean'],
             'default_thumbnail_time' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3600'],
             'metadata' => ['sometimes', 'nullable', 'array'],
+            'pull_zone_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'storage_zone_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'billing_currency' => ['sometimes', 'string', 'size:3'],
+            'account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 }

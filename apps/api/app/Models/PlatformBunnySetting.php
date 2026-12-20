@@ -26,6 +26,7 @@ class PlatformBunnySetting extends Model
         'library_id',
         'api_key',
         'stream_api_key',
+        'billing_api_key',
         'signed_url_secret',
         'enabled',
         'default_privacy',
@@ -44,6 +45,10 @@ class PlatformBunnySetting extends Model
         'last_error',
         'last_verified_at',
         'metadata',
+        'pull_zone_id',
+        'storage_zone_id',
+        'billing_currency',
+        'account_id',
     ];
 
     protected function casts(): array
@@ -52,6 +57,7 @@ class PlatformBunnySetting extends Model
             'storage_zone_password' => Encrypted::class,
             'api_key' => Encrypted::class,
             'stream_api_key' => Encrypted::class,
+            'billing_api_key' => Encrypted::class,
             'signed_url_secret' => Encrypted::class,
             'enabled' => 'boolean',
             'enable_stream' => 'boolean',
@@ -67,6 +73,9 @@ class PlatformBunnySetting extends Model
             'default_thumbnail_time' => 'integer',
             'last_verified_at' => 'datetime',
             'metadata' => 'array',
+            'pull_zone_id' => 'integer',
+            'storage_zone_id' => 'integer',
+            'account_id' => 'integer',
         ];
     }
 
@@ -109,6 +118,21 @@ class PlatformBunnySetting extends Model
         return filled($this->library_id) && filled($this->stream_api_key);
     }
 
+    public function hasBillingCredentials(): bool
+    {
+        return filled($this->billing_api_key);
+    }
+
+    public function hasPullZoneId(): bool
+    {
+        return filled($this->pull_zone_id);
+    }
+
+    public function hasStorageZoneId(): bool
+    {
+        return filled($this->storage_zone_id);
+    }
+
     /**
      * Resolve the configuration consumed by the media providers.
      *
@@ -148,6 +172,14 @@ class PlatformBunnySetting extends Model
             $base['api_key'] = $this->stream_api_key;
             $base['pull_zone'] = $this->cdn_hostname;
             $base['collection_prefix'] = 'platform';
+        }
+
+        if ($service === 'billing') {
+            $base['billing_api_key'] = $this->billing_api_key;
+            $base['pull_zone_id'] = $this->pull_zone_id;
+            $base['storage_zone_id'] = $this->storage_zone_id;
+            $base['billing_currency'] = $this->billing_currency;
+            $base['account_id'] = $this->account_id;
         }
 
         return $base;

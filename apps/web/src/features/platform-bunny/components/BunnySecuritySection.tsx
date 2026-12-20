@@ -62,6 +62,12 @@ export function BunnySecuritySection({ settings }: BunnySectionProps) {
           hasValue={settings.hasStreamApiKey}
         />
         <BunnySecretField
+          label={m.billingApiKey}
+          field="billing_api_key"
+          maskedValue={settings.billingApiKeyMasked}
+          hasValue={settings.hasBillingApiKey}
+        />
+        <BunnySecretField
           label={m.storageZonePassword}
           field="storage_zone_password"
           maskedValue={settings.storageZonePasswordMasked}

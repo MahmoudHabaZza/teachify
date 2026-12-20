@@ -53,12 +53,12 @@ class BunnyService
 
     public function billingSummary(): BunnyApiResponse
     {
-        return $this->core(null, 'GET', '/billing/summary');
+        return $this->billingRequest('GET', '/billing/summary');
     }
 
     public function pullZoneStatistics(int $pullZoneId, string $fromUtc, string $toUtc): BunnyApiResponse
     {
-        return $this->core(null, 'GET', '/statistics', [
+        return $this->billingRequest('GET', '/statistics', [
             'dateFrom' => $fromUtc,
             'dateTo' => $toUtc,
             'pullZone' => $pullZoneId,
@@ -69,7 +69,7 @@ class BunnyService
 
     public function storageZoneStatistics(int $storageZoneId, string $fromUtc, string $toUtc): BunnyApiResponse
     {
-        return $this->core(null, 'GET', "/storagezone/{$storageZoneId}/statistics", [
+        return $this->billingRequest('GET', "/storagezone/{$storageZoneId}/statistics", [
             'dateFrom' => $fromUtc,
             'dateTo' => $toUtc,
         ]);
@@ -77,7 +77,7 @@ class BunnyService
 
     public function accountBillingDetails(): BunnyApiResponse
     {
-        return $this->core(null, 'GET', '/billing');
+        return $this->billingRequest('GET', '/billing');
     }
 
     /** Create a tenant library with only the documented free encoding features enabled. */
@@ -137,6 +137,17 @@ class BunnyService
         $key = $centralKey ?: config('services.bunny.api_key');
         if (! is_string($key) || $key === '') {
             throw new BunnyTransportException('The central Bunny API key is not configured.');
+        }
+
+        return $this->request('https://api.bunny.net', $method, $path, $key, $params, $body);
+    }
+
+    private function billingRequest(string $method, string $path, array $params = [], array $body = []): BunnyApiResponse
+    {
+        $settings = PlatformBunnySetting::active();
+        $key = $settings?->billing_api_key;
+        if (! is_string($key) || $key === '') {
+            throw new BunnyTransportException('The Bunny Billing API key is not configured. Add a key with Billing.Read scope in the platform settings.');
         }
 
         return $this->request('https://api.bunny.net', $method, $path, $key, $params, $body);

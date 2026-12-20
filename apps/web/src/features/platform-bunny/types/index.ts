@@ -38,19 +38,27 @@ export interface BunnySettings {
   hasStoragePassword: boolean;
   hasStreamApiKey: boolean;
   hasSignedUrlSecret: boolean;
+  hasBillingApiKey: boolean;
   apiKeyMasked: string | null;
   streamApiKeyMasked: string | null;
   storageZonePasswordMasked: string | null;
   signedUrlSecretMasked: string | null;
+  billingApiKeyMasked: string | null;
   metadata: Record<string, unknown> | null;
   storageZonePasswordValue?: string | null;
   apiKeyValue?: string | null;
   streamApiKeyValue?: string | null;
+  billingApiKeyValue?: string | null;
+  pullZoneId: number | null;
+  storageZoneId: number | null;
+  billingCurrency: string;
+  accountId: number | null;
 }
 
 export type BunnySecretField =
   | "api_key"
   | "stream_api_key"
+  | "billing_api_key"
   | "storage_zone_password"
   | "signed_url_secret";
 
@@ -69,6 +77,7 @@ export const BUNNY_SECTIONS = [
   "connection",
   "storage",
   "streaming",
+  "billing",
   "security",
   "upload",
   "verification",

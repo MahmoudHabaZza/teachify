@@ -274,7 +274,7 @@ class PlatformBunnySettingService
      */
     public function revealSecret(string $field, User $actor): ?string
     {
-        $allowed = ['api_key', 'stream_api_key', 'storage_zone_password', 'signed_url_secret'];
+        $allowed = ['api_key', 'stream_api_key', 'billing_api_key', 'storage_zone_password', 'signed_url_secret'];
 
         if (! in_array($field, $allowed, true)) {
             return null;
@@ -384,7 +384,7 @@ class PlatformBunnySettingService
      */
     public function maskSecrets(array $data): array
     {
-        $secretKeys = ['api_key', 'stream_api_key', 'storage_zone_password', 'signed_url_secret'];
+        $secretKeys = ['api_key', 'stream_api_key', 'billing_api_key', 'storage_zone_password', 'signed_url_secret'];
 
         foreach ($secretKeys as $key) {
             if (array_key_exists($key, $data)) {
@@ -514,6 +514,7 @@ class PlatformBunnySettingService
             || isset($candidate['storage_zone_password'])
             || isset($candidate['api_key'])
             || isset($candidate['stream_api_key'])
+            || isset($candidate['billing_api_key'])
             || isset($candidate['library_id'])
             || isset($candidate['storage_zone_region'])
             || isset($candidate['enable_stream']);

@@ -8,6 +8,7 @@ const SNAKE_MAP: Record<string, string> = {
   libraryId: "library_id",
   apiKey: "api_key",
   streamApiKey: "stream_api_key",
+  billingApiKey: "billing_api_key",
   signedUrlSecret: "signed_url_secret",
   defaultPrivacy: "default_privacy",
   defaultExpirationDays: "default_expiration_days",
@@ -23,6 +24,10 @@ const SNAKE_MAP: Record<string, string> = {
   lastVerifiedAt: "last_verified_at",
   metadata: "metadata",
   enabled: "enabled",
+  pullZoneId: "pull_zone_id",
+  storageZoneId: "storage_zone_id",
+  billingCurrency: "billing_currency",
+  accountId: "account_id",
 };
 
 /**
@@ -100,6 +105,10 @@ export function buildUpdatePayload(
     enableChecksumValidation: draft.enableChecksumValidation,
     defaultThumbnailTime: draft.defaultThumbnailTime,
     enabled: draft.enabled,
+    pullZoneId: draft.pullZoneId,
+    storageZoneId: draft.storageZoneId,
+    billingCurrency: draft.billingCurrency ?? "USD",
+    accountId: draft.accountId,
   };
 
   if (draft.storageZonePasswordValue) {
@@ -110,6 +119,9 @@ export function buildUpdatePayload(
   }
   if (draft.streamApiKeyValue) {
     payload.streamApiKey = draft.streamApiKeyValue;
+  }
+  if (draft.billingApiKeyValue) {
+    payload.billingApiKey = draft.billingApiKeyValue;
   }
 
   return payload;
@@ -141,10 +153,16 @@ export function emptyBunnySettings(): BunnySettings {  return {
     hasStoragePassword: false,
     hasStreamApiKey: false,
     hasSignedUrlSecret: false,
+    hasBillingApiKey: false,
     apiKeyMasked: null,
     streamApiKeyMasked: null,
+    billingApiKeyMasked: null,
     storageZonePasswordMasked: null,
     signedUrlSecretMasked: null,
     metadata: null,
+    pullZoneId: null,
+    storageZoneId: null,
+    billingCurrency: "USD",
+    accountId: null,
   };
 }

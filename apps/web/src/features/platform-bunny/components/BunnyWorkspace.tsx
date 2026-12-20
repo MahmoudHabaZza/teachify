@@ -11,6 +11,7 @@ import {
   Activity,
   AlertTriangle,
   Save,
+  DollarSign,
 } from "lucide-react";
 import { motion, MotionConfig } from "framer-motion";
 import { cn } from "@/lib/cn";
@@ -24,6 +25,7 @@ import { useBunnySettingsUIStore } from "../store";
 import { BunnyConnectionSection } from "./BunnyConnectionSection";
 import { BunnyStorageSection } from "./BunnyStorageSection";
 import { BunnyStreamingSection } from "./BunnyStreamingSection";
+import { BunnyBillingSection } from "./BunnyBillingSection";
 import { BunnySecuritySection } from "./BunnySecuritySection";
 import { BunnyUploadDefaultsSection } from "./BunnyUploadDefaultsSection";
 import { BunnyVerificationSection } from "./BunnyVerificationSection";
@@ -38,12 +40,14 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   upload: Upload,
   activity: Activity,
   "alert-triangle": AlertTriangle,
+  "dollar-sign": DollarSign,
 };
 
 const SECTION_TITLES: Record<BunnySection, string> = {
   connection: m.navConnection,
   storage: m.navStorage,
   streaming: m.navStreaming,
+  billing: m.navBilling,
   security: m.navSecurity,
   upload: m.navUpload,
   verification: m.navVerification,
@@ -168,6 +172,14 @@ export function BunnyWorkspace() {
             )}
             {activeSection === "streaming" && (
               <BunnyStreamingSection
+                settings={settings}
+                draft={draft}
+                onChange={handleChange}
+                saving={update.isPending}
+              />
+            )}
+            {activeSection === "billing" && (
+              <BunnyBillingSection
                 settings={settings}
                 draft={draft}
                 onChange={handleChange}

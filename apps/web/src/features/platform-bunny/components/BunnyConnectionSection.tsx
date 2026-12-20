@@ -136,6 +136,15 @@ export function BunnyConnectionSection({
           value={draft.streamApiKeyValue ?? ""}
           onChange={(e) => onChange({ streamApiKeyValue: e.target.value })}
         />
+        <StudioInput
+          label={m.billingApiKey}
+          hint={m.billingApiKeyHint}
+          type="password"
+          autoComplete="new-password"
+          placeholder="••••••••"
+          value={draft.billingApiKeyValue ?? ""}
+          onChange={(e) => onChange({ billingApiKeyValue: e.target.value })}
+        />
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-studio-border pt-4">

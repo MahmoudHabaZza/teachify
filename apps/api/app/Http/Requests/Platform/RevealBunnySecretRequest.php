@@ -17,7 +17,7 @@ class RevealBunnySecretRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'field' => ['required', 'string', 'in:api_key,stream_api_key,storage_zone_password,signed_url_secret'],
+            'field' => ['required', 'string', 'in:api_key,stream_api_key,billing_api_key,storage_zone_password,signed_url_secret'],
             'confirm' => ['required', 'boolean', 'accepted'],
         ];
     }
