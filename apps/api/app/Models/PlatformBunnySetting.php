@@ -75,7 +75,6 @@ class PlatformBunnySetting extends Model
             'metadata' => 'array',
             'pull_zone_id' => 'integer',
             'storage_zone_id' => 'integer',
-            'account_id' => 'integer',
         ];
     }
 

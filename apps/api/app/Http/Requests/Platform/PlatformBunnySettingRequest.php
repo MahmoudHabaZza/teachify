@@ -40,7 +40,7 @@ class PlatformBunnySettingRequest extends FormRequest
             'pull_zone_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'storage_zone_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'billing_currency' => ['sometimes', 'string', 'size:3'],
-            'account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'account_id' => ['sometimes', 'nullable', 'string', 'max:64'],
         ];
     }
 }

@@ -54,10 +54,11 @@ export function BunnyBillingSection({ draft, onChange }: BunnySectionProps) {
         />
         <StudioInput
           label={m.accountId}
-          type="number"
-          placeholder="123456"
+          type="text"
+          autoComplete="off"
+          placeholder="abc123xyz"
           value={draft.accountId ?? ""}
-          onChange={(e) => onChange({ accountId: e.target.value ? parseInt(e.target.value, 10) : null })}
+          onChange={(e) => onChange({ accountId: e.target.value || null })}
         />
       </div>
 

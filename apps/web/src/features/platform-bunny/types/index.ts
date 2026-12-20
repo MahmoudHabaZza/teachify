@@ -52,7 +52,7 @@ export interface BunnySettings {
   pullZoneId: number | null;
   storageZoneId: number | null;
   billingCurrency: string;
-  accountId: number | null;
+  accountId: string | null;
 }
 
 export type BunnySecretField =
