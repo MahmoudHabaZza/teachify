@@ -70,7 +70,7 @@ export function BunnyWorkspace() {
   };
 
   const handleSave = () => {
-    update.mutate(buildUpdatePayload(draft), {
+    update.mutate(buildUpdatePayload(draft, Object.keys(overrides)), {
       onSuccess: () => {
         setOverrides({});
       },

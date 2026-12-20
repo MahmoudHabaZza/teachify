@@ -50,7 +50,19 @@ class PlatformBunnySettingService
         $requiresVerification = $this->hasCredentialChanges($candidate);
 
         if ($requiresVerification) {
-            $verification = $this->verifyConnection($candidate);
+            $verificationInput = array_merge(
+                $settings->only([
+                    'storage_zone_name',
+                    'storage_zone_password',
+                    'storage_zone_region',
+                    'api_key',
+                    'library_id',
+                    'stream_api_key',
+                    'enable_stream',
+                ]),
+                $candidate,
+            );
+            $verification = $this->verifyConnection($verificationInput);
 
             if ($verification['status'] !== PlatformBunnySetting::CONNECTION_CONNECTED) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
@@ -514,7 +526,6 @@ class PlatformBunnySettingService
             || isset($candidate['storage_zone_password'])
             || isset($candidate['api_key'])
             || isset($candidate['stream_api_key'])
-            || isset($candidate['billing_api_key'])
             || isset($candidate['library_id'])
             || isset($candidate['storage_zone_region'])
             || isset($candidate['enable_stream']);

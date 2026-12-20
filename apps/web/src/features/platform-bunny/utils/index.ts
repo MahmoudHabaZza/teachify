@@ -86,6 +86,7 @@ export function maskSecret(value: string | null): string | null {
  */
 export function buildUpdatePayload(
   draft: BunnySettings,
+  changedKeys?: Iterable<string>,
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     storageZoneName: draft.storageZoneName,
@@ -124,7 +125,23 @@ export function buildUpdatePayload(
     payload.billingApiKey = draft.billingApiKeyValue;
   }
 
-  return payload;
+  if (!changedKeys) {
+    return payload;
+  }
+
+  const changed = new Set(changedKeys);
+  const secretDraftKeys: Record<string, string> = {
+    storageZonePassword: "storageZonePasswordValue",
+    apiKey: "apiKeyValue",
+    streamApiKey: "streamApiKeyValue",
+    billingApiKey: "billingApiKeyValue",
+  };
+
+  return Object.fromEntries(
+    Object.entries(payload).filter(([key]) =>
+      changed.has(key) || changed.has(secretDraftKeys[key] ?? ""),
+    ),
+  );
 }
 
 export function emptyBunnySettings(): BunnySettings {  return {
