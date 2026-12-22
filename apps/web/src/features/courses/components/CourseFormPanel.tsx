@@ -23,6 +23,8 @@ import { instructorApi, instructorApiErrorMessage } from "@/features/instructors
 import { useEducationalStagesList } from "@/features/homepage/educational-stages/hooks";
 import { mediaLibraryService } from "@/features/media-library/services";
 import { compressCourseImage } from "../utils/compress-course-image";
+import { MediaPicker } from "@/features/media-library/components/MediaPicker";
+import type { MediaPickerResult } from "@/features/media-library/components/MediaPicker";
 
 const nonLangOptions = LANGUAGE_OPTIONS.filter((l) => l.value !== "all");
 const countryByCode = new Map(COUNTRY_OPTIONS.map((country) => [country.code, country]));
@@ -166,6 +168,7 @@ function CourseFormPanel({
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
 
   /* eslint-disable react-hooks/set-state-in-effect -- reset the local form when the drawer switches course */
   useEffect(() => {
@@ -242,6 +245,23 @@ function CourseFormPanel({
   }, []);
 
   const handleClose = useCallback(() => onOpenChange(false), [onOpenChange]);
+
+  const handleMediaSelect = useCallback(
+    (result: MediaPickerResult) => {
+      const assetId = result.ids?.[0] ?? result.id;
+      if (assetId) {
+        // Fetch the asset to get its CDN URL
+        mediaLibraryService.getAsset(assetId).then((asset) => {
+          if (asset?.cdnUrl) {
+            updateField("thumbnailPath", asset.cdnUrl);
+            setPendingImageFile(null);
+          }
+        });
+      }
+      setMediaPickerOpen(false);
+    },
+    [updateField]
+  );
 
   const handleSave = useCallback(async () => {
     if (!onSave || uploadingImage) return;
@@ -339,6 +359,15 @@ function CourseFormPanel({
               pending={Boolean(pendingImageFile)}
               uploading={uploadingImage}
               error={imageError}
+              onSelectFromLibrary={() => setMediaPickerOpen(true)}
+            />
+            <MediaPicker
+              open={mediaPickerOpen}
+              onClose={() => setMediaPickerOpen(false)}
+              onSelect={handleMediaSelect}
+              mode="single"
+              allowedTypes={["image"]}
+              library="media"
             />
           </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useCallback, type ChangeEvent } from "react";
-import { ImagePlus, X, Loader2 } from "lucide-react";
+import { ImagePlus, X, Loader2, Image } from "lucide-react";
 import { AppButton } from "@/components/ui";
 
 interface CourseImageUploaderProps {
@@ -12,6 +12,7 @@ interface CourseImageUploaderProps {
   pending?: boolean;
   uploading?: boolean;
   error?: string | null;
+  onSelectFromLibrary?: () => void;
 }
 
 function CourseImageUploader({
@@ -22,6 +23,7 @@ function CourseImageUploader({
   pending = false,
   uploading = false,
   error,
+  onSelectFromLibrary,
 }: CourseImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -101,27 +103,43 @@ function CourseImageUploader({
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-          className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/25 transition-colors hover:border-primary/40 hover:bg-primary/5"
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <span className="text-xs text-muted-foreground">جاري رفع الصورة...</span>
-            </>
-          ) : (
-            <>
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10">
-                <ImagePlus className="h-5 w-5 text-primary" />
-              </div>
-              <span className="text-sm font-medium">رفع صورة الكورس</span>
-              <span className="text-[11px] text-muted-foreground">JPG، PNG، WEBP — يتم ضغطها تلقائياً</span>
-            </>
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/25 transition-colors hover:border-primary/40 hover:bg-primary/5"
+          >
+            {uploading ? (
+              <>
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <span className="text-xs text-muted-foreground">جاري رفع الصورة...</span>
+              </>
+            ) : (
+              <>
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+                  <ImagePlus className="h-5 w-5 text-primary" />
+                </div>
+                <span className="text-sm font-medium">رفع صورة الكورس</span>
+                <span className="text-[11px] text-muted-foreground">JPG، PNG، WEBP — يتم ضغطها تلقائياً</span>
+              </>
+            )}
+          </button>
+          
+          {onSelectFromLibrary && (
+            <AppButton
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={onSelectFromLibrary}
+              disabled={uploading}
+            >
+              <Image className="h-4 w-4 mr-2" />
+              اختيار من مكتبة الوسائط
+            </AppButton>
           )}
-        </button>
+        </div>
       )}
 
       {pending && !uploading && (
