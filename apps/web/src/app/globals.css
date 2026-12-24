@@ -596,6 +596,9 @@ html[data-tenant-font="true"] .public-display-font {
     --studio-danger: 0 65% 50%;
   }
 
+  /* `html.dark` lives on the root while `.tenant-theme` wraps the dashboard,
+     so descendants of `.dark` must get the same dark palette too. */
+  .dark .tenant-theme,
   .dark.tenant-theme {
     --primary: 180 25% 45%;
     --primary-foreground: 0 0% 100%;
