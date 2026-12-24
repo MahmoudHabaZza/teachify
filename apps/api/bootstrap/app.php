@@ -6,6 +6,12 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
+// PHP-FPM runs as www-data while queue workers and scheduled commands run as
+// deplo; both belong to the www-data group and storage/ uses setgid dirs.
+// Give new files 0664 (group-writable) so either user can append to logs and
+// shared storage without Monolog chmod()ing files owned by the other user.
+umask(0002);
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withProviders([
         AuthServiceProvider::class,

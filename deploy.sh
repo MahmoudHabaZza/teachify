@@ -62,6 +62,65 @@ if $API_CHANGED; then
   ok ".env.production checked"
 fi
 
+# ── 2b. Shared storage permissions ───────────
+# PHP-FPM runs as www-data while PM2 queue workers / scheduler run as deplo.
+# Both are in the www-data group, so setgid dirs (2775) + group-writable files
+# (0664) let either user append to the same log/storage files. Without this,
+# a log file created by one user causes "Permission denied" for the other.
+log "Fixing shared storage permissions..."
+cd "$API"
+
+STORAGE_DIRS=(
+  "storage"
+  "storage/app"
+  "storage/app/public"
+  "storage/app/uploads"
+  "storage/scan-temp"
+  "storage/framework"
+  "storage/framework/cache"
+  "storage/framework/cache/data"
+  "storage/framework/sessions"
+  "storage/framework/testing"
+  "storage/framework/views"
+)
+for dir in "${STORAGE_DIRS[@]}"; do
+  if [ -d "$dir" ] && [ "$(stat -c '%U' "$dir" 2>/dev/null)" = "deplo" ]; then
+    chgrp www-data "$dir" 2>/dev/null || true
+    chmod 2775 "$dir" 2>/dev/null || true
+  fi
+done
+
+LOGS="$API/storage/logs"
+if [ -d "$LOGS" ] && [ "$(stat -c '%U' "$LOGS" 2>/dev/null)" != "deplo" ]; then
+  # Cannot chmod/chgrp a www-data-owned dir without root: recreate it as
+  # deplo:www-data with setgid and move the existing logs into place.
+  OLD_LOGS="$API/storage/.logs-prev-$$"
+  mv "$LOGS" "$OLD_LOGS"
+  mkdir -m 2775 "$LOGS"
+  chgrp www-data "$LOGS" 2>/dev/null || true
+  find "$OLD_LOGS" -mindepth 1 -maxdepth 1 -exec mv -t "$LOGS" -- {} + 2>/dev/null || true
+  rmdir "$OLD_LOGS" 2>/dev/null || true
+fi
+if [ -d "$LOGS" ]; then
+  chgrp www-data "$LOGS" 2>/dev/null || true
+  chmod 2775 "$LOGS" 2>/dev/null || true
+
+  # Files without the group-write bit (e.g. 0644 from an older PHP-FPM umask)
+  # cannot be made writable without owning them; archive them so Laravel
+  # recreates fresh 0664 group-writable files.
+  ARCHIVE="$API/storage/logs-archive-$(date +%Y%m%d-%H%M%S)"
+  if find "$LOGS" -maxdepth 1 -type f ! -perm -g=w -print -quit | grep -q .; then
+    mkdir -p "$ARCHIVE"
+    find "$LOGS" -maxdepth 1 -type f ! -perm -g=w -exec mv -t "$ARCHIVE" -- {} + 2>/dev/null || true
+    warn "Archived non-group-writable logs to $ARCHIVE"
+  fi
+
+  # Fix group/permissions on the deplo-owned log files we can change.
+  find "$LOGS" -maxdepth 1 -type f -user deplo -exec chgrp www-data {} + 2>/dev/null || true
+  find "$LOGS" -maxdepth 1 -type f -user deplo -exec chmod 664 {} + 2>/dev/null || true
+fi
+ok "storage permissions fixed"
+
 # ── 3. Backend (API) ─────────────────────────
 if $API_CHANGED; then
   log "Setting up API..."
