@@ -82,7 +82,7 @@ function CourseStudioHeader({
               ? "border-studio-warning/30 bg-studio-warning/10 text-studio-warning"
               : isSaved
                 ? "border-studio-success/25 bg-studio-success/10 text-studio-success"
-                : "border-studio-border bg-white/70 text-studio-fg-muted",
+                : "border-studio-border bg-studio-surface/70 text-studio-fg-muted",
           )}>
             {isSaving ? <Clock className="h-3.5 w-3.5 animate-pulse" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
             {isSaving ? "جارٍ الحفظ" : isSaved ? "محفوظ" : "جاهز"}

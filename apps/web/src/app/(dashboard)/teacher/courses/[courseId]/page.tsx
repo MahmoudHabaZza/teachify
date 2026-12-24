@@ -125,7 +125,9 @@ function CourseWorkspacePage() {
               onPublish={course.status !== "published" ? handlePublish : undefined}
             />
           </div>
-          <CourseInstructorAssignments course={course} />
+          <div className="cw-assignments">
+            <CourseInstructorAssignments course={course} />
+          </div>
         </>
       ) : (
         <section className="cw-panel">

@@ -126,7 +126,7 @@ function CourseStudioLectureOverview({
             <p className="nova-section-label">مسار المحاضرة</p>
             <h2 className="text-base font-extrabold text-studio-fg">الأقسام داخل هذه المحاضرة</h2>
           </div>
-          <span className="rounded-full border border-studio-border bg-white/80 px-3 py-1 text-[11px] font-bold text-studio-fg-muted">
+          <span className="rounded-full border border-studio-border bg-studio-surface/80 px-3 py-1 text-[11px] font-bold text-studio-fg-muted">
             {sectionList.length} قسم
           </span>
         </div>

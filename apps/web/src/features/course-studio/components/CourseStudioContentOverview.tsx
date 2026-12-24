@@ -77,8 +77,8 @@ function PreviewStage({ item }: { item: ContentItem }) {
           <p className="mt-3 truncate text-xs text-studio-fg-subtle" dir="ltr">{item.externalUrl}</p>
         )}
         <div className="mt-4 flex flex-wrap justify-center gap-2 text-[11px] font-bold text-studio-fg-subtle">
-          {item.mediaId && <span className="rounded-full bg-white px-3 py-1">معرف الوسائط: {item.mediaId}</span>}
-          {item.examId && <span className="rounded-full bg-white px-3 py-1">معرف الاختبار: {item.examId}</span>}
+          {item.mediaId && <span className="rounded-full bg-studio-soft px-3 py-1">معرف الوسائط: {item.mediaId}</span>}
+          {item.examId && <span className="rounded-full bg-studio-soft px-3 py-1">معرف الاختبار: {item.examId}</span>}
         </div>
       </div>
     </div>
@@ -135,7 +135,7 @@ function CourseStudioContentOverview({
 
       <motion.section variants={itemVariants} className="mb-5">
         <p className="nova-section-label mb-2">وصف المحتوى</p>
-        <p className="rounded-2xl border border-studio-border bg-white/80 p-4 text-sm leading-relaxed text-studio-fg-muted">
+        <p className="rounded-2xl border border-studio-border bg-studio-surface/80 p-4 text-sm leading-relaxed text-studio-fg-muted">
           {item.description || "لا يوجد وصف"}
         </p>
       </motion.section>

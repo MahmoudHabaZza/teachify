@@ -138,7 +138,7 @@ function CourseStudioSectionOverview({
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-studio-fg-muted">{section.description}</p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-[11px] font-bold text-studio-fg-muted">
+                <span className="inline-flex items-center gap-1 rounded-full bg-studio-surface/85 px-3 py-1 text-[11px] font-bold text-studio-fg-muted">
                   <Eye className="h-3.5 w-3.5" />
                   {visibility.label}
                 </span>
