@@ -124,20 +124,20 @@ function CourseStudioOnboarding({
       initial="hidden"
       animate="visible"
       className={cn(
-        "flex h-full w-full flex-col items-center justify-center",
-        isCanvas ? "px-8 py-16" : "px-4 py-12",
+        "flex h-full w-full flex-col items-center justify-center overflow-y-auto",
+        isCanvas ? "px-4 py-8 sm:px-6 sm:py-12" : "px-3 py-6",
         className,
       )}
     >
-      <motion.div variants={itemVariants} className={isCanvas ? "mb-8" : "mb-6"}>
+      <motion.div variants={itemVariants} className={isCanvas ? "mb-5 sm:mb-6" : "mb-4"}>
         {isCanvas ? <CanvasIllustration /> : <NavigatorIllustration />}
       </motion.div>
 
-      <motion.div variants={itemVariants} className="max-w-md space-y-2 text-center">
+      <motion.div variants={itemVariants} className="w-full max-w-md space-y-2 px-2 text-center">
         <h2
           className={cn(
             "font-bold tracking-tight text-studio-fg",
-            isCanvas ? "text-2xl sm:text-3xl" : "text-base",
+            isCanvas ? "text-xl sm:text-2xl" : "text-base",
           )}
         >
           {title}
@@ -145,7 +145,7 @@ function CourseStudioOnboarding({
         <p
           className={cn(
             "leading-relaxed text-studio-fg-muted",
-            isCanvas ? "text-sm" : "text-xs",
+            isCanvas ? "text-xs sm:text-sm" : "text-xs",
           )}
         >
           {description}
@@ -153,11 +153,11 @@ function CourseStudioOnboarding({
       </motion.div>
 
       {primaryAction && (
-        <motion.div variants={itemVariants} className={cn("mt-6", !isCanvas && "mt-4")}>
+        <motion.div variants={itemVariants} className={cn("mt-5", !isCanvas && "mt-3")}>
           <StudioButton
             onClick={primaryAction.onClick}
             variant="primary"
-            size={isCanvas ? "lg" : "sm"}
+            size={isCanvas ? "md" : "sm"}
             icon={<Plus className="h-4 w-4" />}
           >
             {primaryAction.label}
@@ -166,7 +166,7 @@ function CourseStudioOnboarding({
       )}
 
       {secondaryAction && (
-        <motion.div variants={itemVariants} className="mt-3">
+        <motion.div variants={itemVariants} className="mt-2">
           <StudioButton
             onClick={secondaryAction.onClick}
             variant="ghost"
@@ -181,23 +181,23 @@ function CourseStudioOnboarding({
       {shortcuts && shortcuts.length > 0 && (
         <motion.div
           variants={itemVariants}
-          className="mt-8 w-full max-w-sm rounded-xl border border-studio-border bg-studio-surface/50 p-4"
+          className="mt-6 w-full max-w-xs rounded-xl border border-studio-border bg-studio-surface/50 p-3 sm:max-w-sm sm:p-4"
         >
-          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-studio-fg-muted">
+          <div className="mb-2.5 flex items-center justify-center gap-2 text-xs font-medium text-studio-fg-muted">
             <Keyboard className="h-3.5 w-3.5" />
-            <span>اختصارات لوحة المفاتيح</span>
+            <span>اختصارات لوحة المفاتيح السريعة</span>
           </div>
-          <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
             {shortcuts.map((shortcut, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between text-xs"
+                className="flex items-center justify-between rounded-lg border border-studio-border/50 bg-studio-soft/50 px-2 py-1.5 text-xs"
               >
-                <span className="text-studio-fg-muted">{shortcut.label}</span>
-                <kbd className="flex items-center gap-1 rounded-md border border-studio-border bg-studio-soft px-1.5 py-0.5 text-[10px] text-studio-fg-subtle">
+                <span className="truncate text-[11px] text-studio-fg-muted">{shortcut.label}</span>
+                <kbd className="flex shrink-0 items-center gap-0.5 rounded border border-studio-border bg-studio-surface px-1 py-0.5 text-[10px] font-mono text-studio-fg">
                   {shortcut.keys.map((key, ki) => (
                     <span key={ki}>
-                      {ki > 0 && <span className="mx-0.5 text-studio-fg-subtle">+</span>}
+                      {ki > 0 && <span className="text-studio-fg-subtle">+</span>}
                       <span>{key}</span>
                     </span>
                   ))}
