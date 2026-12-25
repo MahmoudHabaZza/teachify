@@ -43,7 +43,7 @@ function CourseWorkspacePage() {
 
   if (isLoading) {
     return (
-      <div className="course-workspace-v2">
+      <div className="course-workspace-v3">
         <CourseStudio mode="loading" />
       </div>
     );
@@ -51,7 +51,7 @@ function CourseWorkspacePage() {
 
   if (!course) {
     return (
-      <div className="course-workspace-v2">
+      <div className="course-workspace-v3">
         <CourseStudio mode="empty" courseName="دورة غير موجودة" />
       </div>
     );
