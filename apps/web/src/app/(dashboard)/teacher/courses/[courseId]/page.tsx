@@ -60,7 +60,7 @@ function CourseWorkspacePage() {
   const hasSessions = course.deliveryMode === "sessions_only" || course.deliveryMode === "recorded_and_sessions" || course.deliveryMode === "blended";
 
   return (
-    <div className="course-workspace-v2 flex min-h-0 flex-1 flex-col gap-3">
+    <div className="course-workspace-v3 flex min-h-0 flex-1 flex-col gap-3">
       <section className="cw-topbar" aria-label="معلومات الدورة">
         <div className="cw-topbar-main">
           <Link href="/teacher/courses" className="cw-back" aria-label="العودة إلى الدورات">

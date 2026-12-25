@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback, useState, useMemo, type CSSProperties } from "react";
+import { useEffect, useCallback, useRef, useState, useMemo, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   HelpCircle,
@@ -91,19 +91,33 @@ interface CourseStudioProps {
   instructorMode?: boolean;
 }
 
-// الشاشات الصغيرة والمتوسطة بتستخدم وضع اللوحة الواحدة + الأدراج،
-// عشان مساحة العمل ما تتزاحمش في عرض أقل من 1024px.
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
+// نعرض الاستوديو حسب عرض مساحته الفعلية (لا عرض النافذة)، لأن الشريطين
+// الجانبيين في لوحة التحكم بياخدوا ~600px على اللابتوبات.
+// compact: لوحة واحدة + أدراج | split: مخطط + لوحة تحرير | full: ثلاثة أعمدة.
+type StudioLayout = "compact" | "split" | "full";
+
+function useStudioLayout() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState<number | null>(null);
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 1024);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
-  return isMobile;
+  const effectiveWidth = width ?? (typeof window !== "undefined" ? Math.max(320, window.innerWidth - 620) : 900);
+  const layout: StudioLayout = effectiveWidth < 700
+    ? "compact"
+    : effectiveWidth < 1100
+      ? "split"
+      : "full";
+
+  return { ref, layout, isCompact: layout === "compact", isSplit: layout === "split" };
 }
 
 function CourseStudio({
@@ -123,7 +137,7 @@ function CourseStudio({
   onPublish,
   instructorMode = false,
 }: CourseStudioProps) {
-  const isMobile = useIsMobile();
+  const { ref: studioRef, layout, isCompact, isSplit } = useStudioLayout();
   const store = useCourseStudioStore();
   const [editContentItem, setEditContentItem] = useState<ContentItem | null>(null);
 
@@ -951,32 +965,37 @@ function CourseStudio({
     [courseId, store.selectedSectionId, reorderLessons],
   );
 
-  const navigatorOpen = isMobile ? false : store.navigatorOpen;
+  const navigatorOpen = isCompact ? false : store.navigatorOpen;
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [previousIsMobile, setPreviousIsMobile] = useState(isMobile);
+  const [previousIsCompact, setPreviousIsCompact] = useState(isCompact);
 
-  // Reset the mobile drawer while rendering when the breakpoint changes, so the
+  // Reset the drawer while rendering when the layout changes, so the
   // effect below only synchronises the store (no cascading render from setState).
-  if (previousIsMobile !== isMobile) {
-    setPreviousIsMobile(isMobile);
+  if (previousIsCompact !== isCompact) {
+    setPreviousIsCompact(isCompact);
     setMobileNavOpen(false);
   }
 
+  const wasCompactRef = useRef(isCompact);
   useEffect(() => {
-    if (isMobile) {
+    if (isCompact) {
       store.setNavigatorOpen(false);
       store.setInspectorOpen(false);
+    } else if (wasCompactRef.current) {
+      // عند اتساع مساحة الاستوديو، نعيد إظهار المخطط تلقائياً
+      store.setNavigatorOpen(true);
     }
-  }, [isMobile]);
+    wasCompactRef.current = isCompact;
+  }, [isCompact]);
 
   const handleToggleNavigator = useCallback(() => {
-    if (isMobile) {
+    if (isCompact) {
       setMobileNavOpen((prev) => !prev);
     } else {
       store.toggleNavigator();
     }
-  }, [isMobile, store.toggleNavigator]);
+  }, [isCompact, store.toggleNavigator]);
 
   const handleToggleInspector = useCallback(() => {
     store.toggleInspector();
@@ -1030,10 +1049,12 @@ function CourseStudio({
 
   return (
     <motion.div
+      ref={studioRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2 }}
       className="nova-shell cw-studio flex h-full min-h-0 flex-col overflow-hidden"
+      data-studio-layout={layout}
       data-navigator-open={String(navigatorOpen || mobileNavOpen)}
       data-inspector-open={String(store.inspectorOpen)}
       style={
@@ -1051,7 +1072,7 @@ function CourseStudio({
         lastEdited={lastEdited}
         isSaving={isSaving}
         isSaved={isSaved}
-        navigatorOpen={isMobile ? mobileNavOpen : store.navigatorOpen}
+        navigatorOpen={isCompact ? mobileNavOpen : store.navigatorOpen}
         inspectorOpen={store.inspectorOpen}
         onToggleNavigator={handleToggleNavigator}
         onToggleInspector={handleToggleInspector}
@@ -1064,7 +1085,7 @@ function CourseStudio({
       </div>
 
       <div className="nova-workspace-area">
-        {isMobile ? (
+        {isCompact ? (
           <>
             <CourseStudioCanvas
               selectedLecture={selectedLecture}
@@ -1270,21 +1291,67 @@ function CourseStudio({
               onQuickStart={onQuickStart}
             />
 
-            <CourseStudioInspector
-              open={store.inspectorOpen}
-              width={inspectorWidth}
-              className="nova-float-panel nova-float-inspector"
-              selectedSection={selectedSection}
-              selectedContent={selectedContent}
-              lectures={lectures}
-              onEditSection={(s) => store.openEditSectionDialog(s)}
-              onDuplicateSection={handleDuplicateSection}
-              onArchiveSection={handleArchiveSection}
-              onDeleteSection={handleDeleteSection}
-              onRestoreSection={handleRestoreSection}
-              onMoveSection={handleMoveSection}
-              onClose={handleCloseInspector}
-            />
+            {isSplit ? (
+              <AnimatePresence>
+                {store.inspectorOpen && (
+                  <>
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute inset-0 z-40 bg-studio-overlay"
+                      onClick={handleCloseInspector}
+                      aria-hidden="true"
+                    />
+                    <motion.aside
+                      initial={{ x: "100%" }}
+                      animate={{ x: 0 }}
+                      exit={{ x: "100%" }}
+                      transition={{ type: "spring", stiffness: 300, damping: 32 }}
+                      className="cw-mobile-drawer cw-split-inspector absolute inset-y-0 end-0 z-50 flex w-[min(360px,88%)] max-w-full flex-col border-s border-studio-border bg-studio-surface"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="خصائص العنصر"
+                    >
+                      <div className="min-h-0 flex-1 overflow-y-auto">
+                        <CourseStudioInspector
+                          variant="drawer"
+                          open={store.inspectorOpen}
+                          width={360}
+                          selectedSection={selectedSection}
+                          selectedContent={selectedContent}
+                          lectures={lectures}
+                          onEditSection={(s) => { store.openEditSectionDialog(s); }}
+                          onDuplicateSection={handleDuplicateSection}
+                          onArchiveSection={handleArchiveSection}
+                          onDeleteSection={handleDeleteSection}
+                          onRestoreSection={handleRestoreSection}
+                          onMoveSection={handleMoveSection}
+                          onClose={handleCloseInspector}
+                        />
+                      </div>
+                    </motion.aside>
+                  </>
+                )}
+              </AnimatePresence>
+            ) : (
+              <CourseStudioInspector
+                open={store.inspectorOpen}
+                width={inspectorWidth}
+                className="nova-float-panel nova-float-inspector"
+                selectedSection={selectedSection}
+                selectedContent={selectedContent}
+                lectures={lectures}
+                onEditSection={(s) => { store.openEditSectionDialog(s); }}
+                onDuplicateSection={handleDuplicateSection}
+                onArchiveSection={handleArchiveSection}
+                onDeleteSection={handleDeleteSection}
+                onRestoreSection={handleRestoreSection}
+                onMoveSection={handleMoveSection}
+                onClose={handleCloseInspector}
+              />
+            )}
           </>
         )}
       </div>
