@@ -132,25 +132,32 @@ class BunnyBillingController extends Controller
         $assets = $query->orderByDesc('id')->forPage($page, $perPage)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename', 'created_at']);
         $videos = [];
         $sumViews = 0;
+        $sumWatchTime = 0.0;
+        $statisticsAvailableCount = 0;
         foreach ($assets as $asset) {
             $guid = (string) ($asset->bunny_video_id ?: $asset->external_id);
-            $stats = Cache::remember('bunny-billing:'.sha1($library.'|'.$guid.'|'.$from.'|'.$to), 120, function () use ($library, $guid, $from, $to) {
+            $stats = Cache::remember('bunny-billing:v2:'.sha1($library.'|'.$guid.'|'.$from.'|'.$to), 120, function () use ($library, $guid, $from, $to) {
                 return $this->withMissingVideoFallback(
                     fn () => $this->client->streamRequest('GET', 'library/'.$library.'/statistics?'.http_build_query([
                         'dateFrom' => Carbon::parse($from, 'UTC')->startOfDay()->toIso8601String(),
                         'dateTo' => Carbon::parse($to, 'UTC')->endOfDay()->toIso8601String(),
                         'videoGuid' => $guid,
                     ]), ['operation' => "billing_video_stats {$guid}", 'timeout' => 18]),
-                    ['data' => []],
+                    ['data' => [], '_resource_found' => false],
                     $guid,
                     'statistics',
                 );
             });
+            $statisticsAvailable = ($stats['_resource_found'] ?? true) !== false;
             $data = $stats['data'] ?? $stats;
             $views = $this->sumViews($data['viewsChart'] ?? []);
             $watchTime = $this->sumChart($data['watchTimeChart'] ?? [], ['watchTime', 'value', 'total']);
-            $sumViews += $views;
-            $videoData = Cache::remember('bunny-billing:video:'.sha1($library.'|'.$guid), 300, function () use ($library, $guid) {
+            if ($statisticsAvailable) {
+                $sumViews += $views;
+                $sumWatchTime += $watchTime;
+                $statisticsAvailableCount++;
+            }
+            $videoData = Cache::remember('bunny-billing:v2:video:'.sha1($library.'|'.$guid), 300, function () use ($library, $guid) {
                 return $this->withMissingVideoFallback(
                     function () use ($library, $guid): array {
                         $video = $this->client->streamRequest('GET', 'library/'.$library.'/videos/'.$guid, [
@@ -163,9 +170,11 @@ class BunnyBillingController extends Controller
                             'duration_seconds' => (float) ($video['length'] ?? $video['Length'] ?? 0),
                             'status' => $video['status'] ?? $video['Status'] ?? null,
                             'lifetime_views' => (int) ($video['views'] ?? $video['Views'] ?? 0),
+                            'uploaded_at' => $video['dateUploaded'] ?? $video['DateUploaded'] ?? null,
+                            'details_available' => true,
                         ];
                     },
-                    ['storage_bytes' => 0, 'duration_seconds' => 0.0, 'status' => 'not_found', 'lifetime_views' => 0],
+                    ['storage_bytes' => 0, 'duration_seconds' => 0.0, 'status' => null, 'lifetime_views' => 0, 'uploaded_at' => null, 'details_available' => false],
                     $guid,
                     'details',
                 );
@@ -173,10 +182,13 @@ class BunnyBillingController extends Controller
             $videos[] = [
                 'asset_id' => $asset->id, 'video_id' => $guid,
                 'title' => $asset->title ?: $asset->original_filename ?: $guid,
-                'uploaded_at' => $asset->created_at?->toIso8601String(),
+                'uploaded_at' => $videoData['uploaded_at'] ?? $asset->created_at?->toIso8601String(),
                 'views' => $views, 'watch_time_seconds' => $watchTime,
                 'storage_bytes' => $videoData['storage_bytes'], 'duration_seconds' => $videoData['duration_seconds'],
                 'status' => $videoData['status'], 'lifetime_views' => $videoData['lifetime_views'],
+                'statistics_available' => $statisticsAvailable,
+                'details_available' => $videoData['details_available'] ?? true,
+                'uploaded_at_source' => filled($videoData['uploaded_at'] ?? null) ? 'bunny' : 'platform_record',
                 'delivery_bytes' => (int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0),
                 'delivery_amount_usd' => $delivery['available']
                     ? round(((int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0)) / 1_000_000_000 * (float) $delivery['price_per_gb'], 8)
@@ -188,11 +200,14 @@ class BunnyBillingController extends Controller
 
         return response()->json([
             'tenant' => ['id' => $tenant->id, 'name' => $tenant->name], 'period' => ['from' => $from, 'to' => $to],
+            'generated_at' => now('UTC')->toIso8601String(),
             'summary' => [
+                'scope' => 'current_page',
                 'views' => $sumViews, 'amount' => $delivery['available'] ? round($tenantDeliveryAmount, 8) : null,
                 'delivery_bytes' => $delivery['available'] ? $tenantDeliveryBytes : null,
                 'amount_currency' => 'USD', 'videos_on_page' => count($videos), 'videos_total' => $total,
-                'watch_time_seconds' => array_sum(array_column($videos, 'watch_time_seconds')),
+                'statistics_available_videos' => $statisticsAvailableCount,
+                'watch_time_seconds' => $sumWatchTime,
             ],
             'library_totals' => $libraryUsage,
             'delivery_billing' => [
@@ -344,7 +359,12 @@ class BunnyBillingController extends Controller
                 }
 
                 $monthlyTraffic = max(0, (int) ($library['TrafficUsage'] ?? 0));
-                $tier = (int) ($library['PullZoneType'] ?? 0) === 1 ? 'volume' : 'standard';
+                $pullZoneType = (int) ($library['PullZoneType'] ?? -1);
+                $tier = match ($pullZoneType) {
+                    0 => 'standard',
+                    1 => 'volume',
+                    default => 'unknown',
+                };
                 $pricePerGb = $tier === 'volume'
                     ? ($monthlyTraffic < 500_000_000_000_000 ? 0.005 : ($monthlyTraffic < 1_000_000_000_000_000 ? 0.004 : ($monthlyTraffic < 2_000_000_000_000_000 ? 0.002 : null)))
                     : null;
@@ -356,9 +376,11 @@ class BunnyBillingController extends Controller
             });
 
             if ($result['price_per_gb'] === null) {
-                $empty['reason'] = ($result['tier'] ?? null) === 'standard'
-                    ? 'This library uses Standard delivery. Bunny prices vary by viewer region; regional log pricing is required before a reliable total can be shown.'
-                    : 'The library monthly Volume usage is above the published price tiers. Contact Bunny for the applicable rate.';
+                $empty['reason'] = match ($result['tier'] ?? null) {
+                    'standard' => 'This library uses Standard delivery. Bunny prices vary by viewer region; regional log pricing is required before a reliable total can be shown.',
+                    'volume' => 'The library monthly Volume usage is above the published price tiers. Contact Bunny for the applicable rate.',
+                    default => 'Bunny returned an unrecognized Pull Zone pricing type. No cost estimate was calculated.',
+                };
                 $empty['tier'] = $result['tier'] ?? null;
                 $empty['library_monthly_traffic_bytes'] = $result['library_monthly_traffic_bytes'] ?? null;
                 return $empty;
