@@ -169,13 +169,16 @@ function BunnyControls({
       />
 
       {/* Controls overlay */}
-      {isHovered && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: showControls ? 1 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="absolute inset-0 flex flex-col pointer-events-none"
-        >
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: showControls ? 1 : 0 }}
+        transition={{ duration: 0.2 }}
+        className="absolute inset-0 flex flex-col pointer-events-none"
+        onClick={() => {
+          setShowControls(true);
+          scheduleHide();
+        }}
+      >
           {/* Top bar */}
           <div className="absolute top-0 left-0 right-0 px-3 py-2 flex items-center justify-between pointer-events-auto z-20 bg-black/40 backdrop-blur-sm">
             <div className="flex items-center gap-2">
@@ -294,21 +297,20 @@ function BunnyControls({
                 1.5×
               </button>
 
-              <button
-                type="button"
-                onClick={onFullscreen}
-                className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white hover:bg-white/10 transition-all"
-                aria-label="شاشة كاملة"
-              >
-                <Maximize className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </div>
-  );
-}
+               <button
+                 type="button"
+                 onClick={onFullscreen}
+                 className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white hover:bg-white/10 transition-all"
+                 aria-label="شاشة كاملة"
+               >
+                 <Maximize className="h-4 w-4" />
+               </button>
+             </div>
+           </div>
+         </motion.div>
+     </div>
+   );
+ }
 
 /** ------------------------------------------------------------------ */
 /*  Native HLS video player with custom controls                      */
@@ -440,13 +442,16 @@ function NativeControls({
       />
 
       {/* Controls overlay */}
-      {isHovered && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: showControls ? 1 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="absolute inset-0 flex flex-col pointer-events-none z-20"
-        >
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: showControls ? 1 : 0 }}
+        transition={{ duration: 0.2 }}
+        className="absolute inset-0 flex flex-col pointer-events-none z-20"
+        onClick={() => {
+          setShowControls(true);
+          scheduleHide();
+        }}
+      >
           <div className="absolute top-0 left-0 right-0 px-3 py-2 flex items-center justify-between pointer-events-auto bg-black/40 backdrop-blur-sm">
             <div className="flex items-center gap-2">
               <div
@@ -573,9 +578,8 @@ function NativeControls({
               </button>
             </div>
           </div>
-        </motion.div>
-      )}
-    </div>
+         </motion.div>
+     </div>
   );
 }
 
