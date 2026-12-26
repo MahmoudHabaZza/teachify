@@ -27,6 +27,11 @@ class BunnyService
         ]);
     }
 
+    public function getVideo(TenantBunnySetting $setting, string $videoGuid): BunnyApiResponse
+    {
+        return $this->stream($setting, 'GET', "/library/{$setting->library_id}/videos/".rawurlencode($videoGuid));
+    }
+
     public function videoStorage(TenantBunnySetting $setting, string $videoGuid): BunnyApiResponse
     {
         return $this->stream($setting, 'GET', "/library/{$setting->library_id}/videos/".rawurlencode($videoGuid).'/storage');
