@@ -158,8 +158,21 @@ class BunnyBillingController extends Controller
         $tenantDeliveryBytes = $delivery['available']
             ? ($dedicatedLibrary ? $delivery['total_bytes'] : array_sum(array_intersect_key($delivery['bytes_by_video'], $assetsByGuid->mapWithKeys(fn ($asset, $guid) => [$guid => true])->all())))
             : null;
+        $historicalDelivery = null;
+        if (! $delivery['available']) {
+            $historicalDelivery = $this->historicalPeriodDelivery($tenantBunny, $pullZoneId, $from, $to, $assetsByGuid, (bool) $dedicatedLibrary);
+            if ($historicalDelivery['available']) {
+                $tenantDeliveryBytes = $historicalDelivery['tenant_bytes'];
+                $delivery = [
+                    'available' => true, 'reason' => $historicalDelivery['reason'], 'tier' => $delivery['tier'],
+                    'price_per_gb' => $historicalDelivery['price_per_gb'] ?? $delivery['price_per_gb'], 'measured_from' => $from.'T00:00:00Z',
+                    'measured_to' => $to.'T23:59:59Z', 'library_monthly_traffic_bytes' => $delivery['library_monthly_traffic_bytes'],
+                    'total_bytes' => $historicalDelivery['pull_zone_bytes'], 'bytes_by_video' => $historicalDelivery['bytes_by_video'],
+                ];
+            }
+        }
         $deliveryPricePerGb = $delivery['price_per_gb'];
-        if (! $dedicatedLibrary && $zoneUsage && (float) $zoneUsage->monthlyBandwidthUsedBytes > 0) {
+        if ($zoneUsage && (float) $zoneUsage->monthlyBandwidthUsedBytes > 0 && ($historicalDelivery || ! $dedicatedLibrary)) {
             $deliveryPricePerGb = (float) $zoneUsage->monthlyUsage / (float) $zoneUsage->monthlyBandwidthUsedBytes * 1_000_000_000;
         }
         $tenantDeliveryAmount = $tenantDeliveryBytes === null || $deliveryPricePerGb === null
@@ -237,7 +250,9 @@ class BunnyBillingController extends Controller
                 'amount_basis' => $exactSelectedPeriod
                     ? 'Bunny Billing Summary MonthlyUsage deltas'
                     : ($delivery['available'] && $tenantDeliveryAmount !== null
-                        ? ($dedicatedLibrary ? 'Bunny CDN bytesSent × configured Volume rate' : 'Tenant video CDN bytes × Bunny effective monthly average rate')
+                        ? ($historicalDelivery
+                            ? ($dedicatedLibrary ? 'Bunny historical Pull Zone bandwidth × effective monthly average rate' : 'Historical Pull Zone bytes × tenant video view share × effective monthly average rate')
+                            : ($dedicatedLibrary ? 'Bunny CDN bytesSent × configured Volume rate' : 'Tenant video CDN bytes × Bunny effective monthly average rate'))
                         : null),
                 'delivery_bytes' => $delivery['available'] ? $tenantDeliveryBytes : null,
                 'amount_currency' => 'USD', 'videos_on_page' => count($videos), 'videos_total' => $total,
@@ -253,10 +268,12 @@ class BunnyBillingController extends Controller
                 'measured_from' => $delivery['measured_from'],
                 'measured_to' => $delivery['measured_to'],
                 'library_monthly_traffic_bytes' => $delivery['library_monthly_traffic_bytes'],
-                'source' => 'Bunny CDN request logs (bytesSent)',
+                'source' => $historicalDelivery && $historicalDelivery['available']
+                    ? ($dedicatedLibrary ? 'Bunny Core API Pull Zone TotalBandwidthUsed for the selected period' : 'Bunny Pull Zone bandwidth allocated by tenant video view share')
+                    : 'Bunny CDN request logs (bytesSent)',
             ],
             'videos' => $videos, 'page' => $page, 'per_page' => $perPage, 'pages' => (int) ceil($total / $perPage),
-            'settlement_blocked' => $overlap || ! $delivery['available'], 'settlements' => $settlements,
+            'settlement_blocked' => true, 'settlements' => $settlements,
         ]);
     }
 
@@ -314,6 +331,69 @@ class BunnyBillingController extends Controller
             throw ValidationException::withMessages(['from' => 'Bunny يحتفظ بإحصائيات المشاهدة لمدة سنة فقط؛ اختر تاريخًا ضمن آخر 12 شهرًا.']);
         }
         return [$data['from'], $data['to']];
+    }
+
+    /**
+     * Bunny retains raw CDN logs for three days, but its statistics APIs expose
+     * historical Pull Zone bandwidth and Stream views. The shared-library
+     * tenant figure is explicitly estimated by its share of library views.
+     *
+     * @return array{available:bool,reason:?string,pull_zone_bytes:?int,tenant_bytes:?int,bytes_by_video:array<string,int>,price_per_gb:?float}
+     */
+    private function historicalPeriodDelivery(TenantBunnySetting $setting, int $pullZoneId, string $from, string $to, $assetsByGuid, bool $dedicated): array
+    {
+        $empty = ['available' => false, 'reason' => null, 'pull_zone_bytes' => null, 'tenant_bytes' => null, 'bytes_by_video' => [], 'price_per_gb' => null];
+        try {
+            $fromUtc = Carbon::parse($from, 'UTC')->startOfDay()->toIso8601String();
+            $toUtc = Carbon::parse($to, 'UTC')->endOfDay()->toIso8601String();
+            $zone = $this->bunny->pullZoneStatistics($pullZoneId, $fromUtc, $toUtc);
+            if (! $zone->successful()) return $empty;
+            $pullZoneBytes = (int) ($zone->data['TotalBandwidthUsed'] ?? $this->sumChart($zone->data['BandwidthUsedChart'] ?? [], ['bandwidth', 'value', 'total']));
+            if ($pullZoneBytes < 0) return $empty;
+
+            $libraryDetails = $this->bunny->getLibrary($setting);
+            $libraryDetailsData = $libraryDetails->successful() ? ($libraryDetails->data ?? []) : [];
+            $pricePerGb = (int) ($libraryDetailsData['PullZoneType'] ?? -1) === 1 ? 0.005 : null;
+
+            $library = $this->bunny->libraryStatistics($setting, $fromUtc, $toUtc);
+            if (! $library->successful()) return $empty;
+            $libraryViews = $this->sumViews($library->data['viewsChart'] ?? []);
+            if ($libraryViews <= 0) {
+                return ['available' => true, 'reason' => $dedicated ? 'Historical Pull Zone bandwidth from Bunny Core statistics.' : 'No library views were recorded in this period; tenant bandwidth allocation is zero.', 'pull_zone_bytes' => $pullZoneBytes, 'tenant_bytes' => $dedicated ? $pullZoneBytes : 0, 'bytes_by_video' => [], 'price_per_gb' => $pricePerGb];
+            }
+
+            $videoViews = [];
+            foreach ($assetsByGuid as $guid => $asset) {
+                $guid = strtolower((string) ($asset->bunny_video_id ?: $asset->external_id ?: $guid));
+                if ($guid === '') continue;
+                $views = Cache::remember('bunny-period-video-views:v1:'.sha1($setting->library_id.'|'.$guid.'|'.$from.'|'.$to), 1800, function () use ($setting, $guid, $fromUtc, $toUtc): ?int {
+                    $response = $this->bunny->videoStatistics($setting, $guid, $fromUtc, $toUtc);
+                    return $response->successful() ? $this->sumViews($response->data['viewsChart'] ?? []) : null;
+                });
+                if ($views === null) return $empty;
+                $videoViews[$guid] = $views;
+            }
+
+            $tenantViews = array_sum($videoViews);
+            if ($tenantViews > $libraryViews) return $empty;
+            $tenantBytes = $dedicated ? $pullZoneBytes : (int) floor($pullZoneBytes * $tenantViews / $libraryViews);
+            $bytesByVideo = [];
+            foreach ($videoViews as $guid => $views) {
+                $bytesByVideo[$guid] = (int) floor($pullZoneBytes * $views / $libraryViews);
+            }
+
+            return [
+                'available' => true,
+                'reason' => $dedicated ? 'Historical Pull Zone bandwidth from Bunny Core statistics.' : 'Estimated from this tenant’s share of Bunny Stream video views; shared Pull Zone bandwidth is not directly attributable by tenant.',
+                'pull_zone_bytes' => $pullZoneBytes,
+                'tenant_bytes' => $tenantBytes,
+                'bytes_by_video' => $bytesByVideo,
+                'price_per_gb' => $pricePerGb,
+            ];
+        } catch (\Throwable $exception) {
+            report($exception);
+            return $empty;
+        }
     }
 
     private function exactPeriodAmount(Tenant $tenant, int $pullZoneId, string $from, string $to, ?BunnyPullZoneUsage $liveCurrentMonthUsage): ?string
