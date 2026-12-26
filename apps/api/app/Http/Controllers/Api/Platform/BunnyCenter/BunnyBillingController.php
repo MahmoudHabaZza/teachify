@@ -104,18 +104,42 @@ class BunnyBillingController extends Controller
         $settings = PlatformBunnySetting::active();
         abort_unless($settings && filled($settings->api_key), 503, 'Bunny account API credentials are not configured.');
         $tenantBunny = TenantBunnySetting::withoutGlobalScopes()->where('tenant_id', $tenant->id)->first();
-        abort_unless($tenantBunny && $tenantBunny->enabled && filled($tenantBunny->library_id) && filled($tenantBunny->library_api_key), 404, 'This tenant does not have an active Bunny Stream library.');
+        $dedicatedLibrary = $tenantBunny && $tenantBunny->enabled && filled($tenantBunny->library_id) && filled($tenantBunny->library_api_key);
+        if (! $dedicatedLibrary) {
+            abort_unless($settings->hasStreamCredentials(), 503, 'The tenant has no Bunny library and platform Bunny Stream credentials are incomplete.');
+            $tenantBunny = new TenantBunnySetting([
+                'tenant_id' => $tenant->id,
+                'library_id' => (string) $settings->library_id,
+                'library_api_key' => (string) $settings->stream_api_key,
+                'stream_api_host' => config('billing.bunny.stream_host', 'video.bunnycdn.com'),
+                'enabled' => true,
+            ]);
+        }
         $library = (string) $tenantBunny->library_id;
         $libraryResponse = $this->bunny->getLibrary($tenantBunny);
         abort_unless($libraryResponse->successful(), 502, 'Bunny could not return this tenant library details.');
         $libraryData = $libraryResponse->data ?? [];
         $pullZoneId = (int) ($libraryData['PullZoneId'] ?? 0);
         abort_unless($pullZoneId > 0, 502, 'Bunny did not return the tenant library Pull Zone ID.');
-        $videoListResponse = $this->bunny->listVideos($tenantBunny, $page, $perPage);
-        abort_unless($videoListResponse->successful(), 502, 'Bunny could not return this tenant video list.');
-        $videoList = $videoListResponse->data ?? [];
-        $bunnyVideos = is_array($videoList['items'] ?? null) ? $videoList['items'] : [];
-        $total = (int) ($videoList['totalItems'] ?? count($bunnyVideos));
+        $query = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)->where('tenant_id', $tenant->id)->where('provider', 'bunny')
+            ->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id');
+        $assetsByGuid = (clone $query)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename'])
+            ->keyBy(fn ($asset) => strtolower((string) ($asset->bunny_video_id ?: $asset->external_id)));
+        if ($dedicatedLibrary) {
+            $videoListResponse = $this->bunny->listVideos($tenantBunny, $page, $perPage);
+            abort_unless($videoListResponse->successful(), 502, 'Bunny could not return this tenant video list.');
+            $videoList = $videoListResponse->data ?? [];
+            $bunnyVideos = is_array($videoList['items'] ?? null) ? $videoList['items'] : [];
+            $total = (int) ($videoList['totalItems'] ?? count($bunnyVideos));
+        } else {
+            $assets = (clone $query)->orderByDesc('id')->forPage($page, $perPage)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename']);
+            $total = (clone $query)->count();
+            $bunnyVideos = $assets->map(function ($asset) use ($tenantBunny): array {
+                $guid = (string) ($asset->bunny_video_id ?: $asset->external_id);
+                $response = $this->bunny->getVideo($tenantBunny, $guid);
+                return ($response->data ?? []) + ['guid' => $guid, '_details_available' => $response->successful()];
+            })->all();
+        }
         $billingSummary = null;
         try {
             $response = $this->bunny->billingSummary();
@@ -125,21 +149,25 @@ class BunnyBillingController extends Controller
         }
         $zoneUsage = collect($billingSummary?->billingSummaryRows() ?? [])->first(fn ($row) => $row->pullZoneId === $pullZoneId);
         $libraryUsage = [
-            'videos' => (int) ($libraryData['VideoCount'] ?? 0),
-            'storage_bytes' => (int) ($libraryData['StorageUsage'] ?? 0),
-            'bandwidth_bytes' => $zoneUsage ? (int) $zoneUsage->monthlyBandwidthUsedBytes : null,
+            'videos' => $dedicatedLibrary ? (int) ($libraryData['VideoCount'] ?? 0) : $total,
+            'storage_bytes' => $dedicatedLibrary ? (int) ($libraryData['StorageUsage'] ?? 0) : null,
+            'bandwidth_bytes' => $dedicatedLibrary && $zoneUsage ? (int) $zoneUsage->monthlyBandwidthUsedBytes : null,
             'encoded_bytes' => null,
         ];
-        $query = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)->where('tenant_id', $tenant->id)->where('provider', 'bunny')
-            ->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id');
-        $assetsByGuid = (clone $query)->get(['id', 'external_id', 'bunny_video_id', 'title', 'original_filename'])
-            ->keyBy(fn ($asset) => strtolower((string) ($asset->bunny_video_id ?: $asset->external_id)));
         $delivery = $this->deliveryCosts($settings, $library, $pullZoneId, $from, $to);
-        $tenantDeliveryBytes = $delivery['available'] ? $delivery['total_bytes'] : null;
-        $tenantDeliveryAmount = $tenantDeliveryBytes === null ? null : $tenantDeliveryBytes / 1_000_000_000 * (float) ($delivery['price_per_gb'] ?? 0);
+        $tenantDeliveryBytes = $delivery['available']
+            ? ($dedicatedLibrary ? $delivery['total_bytes'] : array_sum(array_intersect_key($delivery['bytes_by_video'], $assetsByGuid->mapWithKeys(fn ($asset, $guid) => [$guid => true])->all())))
+            : null;
+        $deliveryPricePerGb = $delivery['price_per_gb'];
+        if (! $dedicatedLibrary && $zoneUsage && (float) $zoneUsage->monthlyBandwidthUsedBytes > 0) {
+            $deliveryPricePerGb = (float) $zoneUsage->monthlyUsage / (float) $zoneUsage->monthlyBandwidthUsedBytes * 1_000_000_000;
+        }
+        $tenantDeliveryAmount = $tenantDeliveryBytes === null || $deliveryPricePerGb === null
+            ? null
+            : $tenantDeliveryBytes / 1_000_000_000 * $deliveryPricePerGb;
         $monthStart = now('UTC')->startOfMonth()->toDateString();
         $today = now('UTC')->toDateString();
-        $exactSelectedPeriodAmount = $this->exactPeriodAmount($tenant, $pullZoneId, $from, $to, $zoneUsage);
+        $exactSelectedPeriodAmount = $dedicatedLibrary ? $this->exactPeriodAmount($tenant, $pullZoneId, $from, $to, $zoneUsage) : null;
         $exactSelectedPeriod = $exactSelectedPeriodAmount !== null;
         $selectedPeriodAmount = $exactSelectedPeriodAmount
             ?? ($delivery['available'] && $tenantDeliveryAmount !== null ? number_format($tenantDeliveryAmount, 8, '.', '') : null);
@@ -177,11 +205,11 @@ class BunnyBillingController extends Controller
                 'storage_bytes' => (int) ($video['storageSize'] ?? 0), 'duration_seconds' => (float) ($video['length'] ?? 0),
                 'status' => $video['status'] ?? null, 'lifetime_views' => (int) ($video['views'] ?? 0),
                 'statistics_available' => $statisticsAvailable,
-                'details_available' => true,
-                'uploaded_at_source' => 'bunny',
+                'details_available' => $video['_details_available'] ?? true,
+                'uploaded_at_source' => filled($video['dateUploaded'] ?? null) ? 'bunny' : 'unavailable',
                 'delivery_bytes' => (int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0),
-                'delivery_amount_usd' => $delivery['available']
-                    ? round(((int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0)) / 1_000_000_000 * (float) $delivery['price_per_gb'], 8)
+                'delivery_amount_usd' => $delivery['available'] && $deliveryPricePerGb !== null
+                    ? round(((int) ($delivery['bytes_by_video'][strtolower($guid)] ?? 0)) / 1_000_000_000 * $deliveryPricePerGb, 8)
                     : null,
             ];
         }
@@ -193,17 +221,24 @@ class BunnyBillingController extends Controller
             'generated_at' => now('UTC')->toIso8601String(),
             'billing' => [
                 'pull_zone_id' => $pullZoneId,
-                'month_to_date_amount' => $zoneUsage?->monthlyUsage,
-                'month_to_date_bandwidth_bytes' => $zoneUsage ? $zoneUsage->monthlyBandwidthUsedBytes : null,
+                'month_to_date_amount' => $dedicatedLibrary ? $zoneUsage?->monthlyUsage : null,
+                'month_to_date_bandwidth_bytes' => $dedicatedLibrary && $zoneUsage ? $zoneUsage->monthlyBandwidthUsedBytes : null,
                 'month_from' => $monthStart,
                 'month_to' => $today,
-                'source' => 'Bunny Core API /billing/summary MonthlyUsage for the tenant Pull Zone',
+                'source' => $dedicatedLibrary
+                    ? 'Bunny Core API /billing/summary MonthlyUsage for the tenant Pull Zone'
+                    : 'Shared Bunny Pull Zone; exact charge cannot be assigned to one tenant.',
+                'dedicated_library' => (bool) $dedicatedLibrary,
             ],
             'summary' => [
                 'scope' => 'current_page',
                 'views' => $sumViews, 'amount' => $selectedPeriodAmount,
-                'amount_data_quality' => $exactSelectedPeriod ? 'exact' : ($delivery['available'] ? 'estimated' : null),
-                'amount_basis' => $exactSelectedPeriod ? 'Bunny Billing Summary MonthlyUsage deltas' : ($delivery['available'] ? 'Bunny CDN bytesSent × configured Volume rate' : null),
+                'amount_data_quality' => $exactSelectedPeriod ? 'exact' : ($selectedPeriodAmount !== null ? 'estimated' : null),
+                'amount_basis' => $exactSelectedPeriod
+                    ? 'Bunny Billing Summary MonthlyUsage deltas'
+                    : ($delivery['available'] && $tenantDeliveryAmount !== null
+                        ? ($dedicatedLibrary ? 'Bunny CDN bytesSent × configured Volume rate' : 'Tenant video CDN bytes × Bunny effective monthly average rate')
+                        : null),
                 'delivery_bytes' => $delivery['available'] ? $tenantDeliveryBytes : null,
                 'amount_currency' => 'USD', 'videos_on_page' => count($videos), 'videos_total' => $total,
                 'statistics_available_videos' => $statisticsAvailableCount,
@@ -214,7 +249,7 @@ class BunnyBillingController extends Controller
                 'available' => $delivery['available'],
                 'reason' => $delivery['reason'],
                 'tier' => $delivery['tier'],
-                'price_per_gb' => $delivery['price_per_gb'],
+                'price_per_gb' => $deliveryPricePerGb,
                 'measured_from' => $delivery['measured_from'],
                 'measured_to' => $delivery['measured_to'],
                 'library_monthly_traffic_bytes' => $delivery['library_monthly_traffic_bytes'],
@@ -416,14 +451,17 @@ class BunnyBillingController extends Controller
             });
 
             if ($result['price_per_gb'] === null) {
-                $empty['reason'] = match ($result['tier'] ?? null) {
+                $reason = match ($result['tier'] ?? null) {
                     'standard' => 'This library uses Standard delivery. Bunny prices vary by viewer region; regional log pricing is required before a reliable total can be shown.',
                     'volume' => 'The library monthly Volume usage is above the published price tiers. Contact Bunny for the applicable rate.',
                     default => 'Bunny returned an unrecognized Pull Zone pricing type. No cost estimate was calculated.',
                 };
-                $empty['tier'] = $result['tier'] ?? null;
-                $empty['library_monthly_traffic_bytes'] = $result['library_monthly_traffic_bytes'] ?? null;
-                return $empty;
+                return [
+                    'available' => true, 'reason' => $reason, 'tier' => $result['tier'] ?? null, 'price_per_gb' => null,
+                    'measured_from' => $measuredFrom->toIso8601String(), 'measured_to' => $measuredTo->toIso8601String(),
+                    'library_monthly_traffic_bytes' => $result['library_monthly_traffic_bytes'] ?? null,
+                    'total_bytes' => $result['total_bytes'], 'bytes_by_video' => $result['bytes_by_video'],
+                ];
             }
 
             return [
