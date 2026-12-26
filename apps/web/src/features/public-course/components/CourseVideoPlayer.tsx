@@ -171,7 +171,7 @@ function BunnyControls({
       {/* Controls overlay */}
       <motion.div
         initial={{ opacity: 0 }}
-        animate={{ opacity: showControls ? 1 : 0 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: 0.2 }}
         className="absolute inset-0 flex flex-col pointer-events-none"
         onClick={() => {
@@ -444,7 +444,7 @@ function NativeControls({
       {/* Controls overlay */}
       <motion.div
         initial={{ opacity: 0 }}
-        animate={{ opacity: showControls ? 1 : 0 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: 0.2 }}
         className="absolute inset-0 flex flex-col pointer-events-none z-20"
         onClick={() => {
