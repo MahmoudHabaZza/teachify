@@ -213,10 +213,26 @@ class BunnyBillingController extends Controller
 
         // When only one tenant has active Bunny Stream assets (or the library is dedicated),
         // the entire Bunny account bill belongs to that tenant with exact attribution.
+        // Only videos that still exist in the Bunny library count as active; stale local
+        // records for deleted videos must not dilute exact attribution to the real owner.
+        $liveGuids = [];
+        try {
+            $liveList = $this->bunny->listVideos($tenantBunny, 1, 1000);
+            if ($liveList->successful()) {
+                $liveGuids = array_values(array_filter(array_map(
+                    fn ($item) => strtolower((string) ($item['guid'] ?? '')),
+                    is_array($liveList->data['items'] ?? null) ? $liveList->data['items'] : []
+                )));
+            }
+        } catch (\Throwable) {
+            $liveGuids = [];
+        }
         $activeBunnyTenantIds = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
             ->where('provider', 'bunny')->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id')
-            ->distinct()->pluck('tenant_id')->all();
-        $singleTenantAccount = $dedicatedLibrary || ($activeBunnyTenantIds === [$tenant->id]);
+            ->get(['tenant_id', 'external_id', 'bunny_video_id'])
+            ->filter(fn ($asset) => in_array(strtolower((string) ($asset->bunny_video_id ?: $asset->external_id)), $liveGuids, true))
+            ->pluck('tenant_id')->unique()->values()->all();
+        $singleTenantAccount = $dedicatedLibrary || ($liveGuids !== [] && $activeBunnyTenantIds === [$tenant->id]);
         $tenantAccountShare = $singleTenantAccount ? 1.0 : (
             $historicalDelivery && $historicalDelivery['available'] && $historicalDelivery['pull_zone_bytes'] > 0
                 ? max(0.0, min(1.0, (float) $historicalDelivery['tenant_bytes'] / (float) $historicalDelivery['pull_zone_bytes']))
