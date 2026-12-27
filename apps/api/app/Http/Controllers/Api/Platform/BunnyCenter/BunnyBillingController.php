@@ -253,23 +253,25 @@ class BunnyBillingController extends Controller
                 if ($accountStartDate === null || $date < $accountStartDate) $accountStartDate = $date;
             }
         }
-        if ($accountBillingResponse && $from >= $monthStart && $to <= $today) {
-            if ($accountStartDate !== null && $from >= $accountStartDate && $to === $today) {
-                // Bunny account was funded on this date (LastRechargeBalance = 0),
-                // so the entire month-to-date invoice was incurred inside this range.
+        $exactWindowFrom = $accountStartDate !== null && $accountStartDate > $monthStart ? $accountStartDate : $monthStart;
+        $exactWindowTo = $today;
+        $exactWindow = null;
+        // /billing is month-to-date and Bunny's BillingRecords show when this account
+        // was first funded. Any selected period that covers that entire exact window
+        // (including long periods starting months earlier) contains every Bunny charge
+        // on the account, so the exact invoice applies without using 3-day raw logs.
+        if ($accountBillingResponse && $accountStartDate !== null && $to < $accountStartDate) {
+            $accountPeriodAmount = '0';
+            $accountPeriodExact = true;
+            $accountPeriodBasis = 'No Bunny charges before the account funding date '.$accountStartDate;
+        } elseif ($accountBillingResponse && $to >= $monthStart && $from <= $today) {
+            if ($to === $today && $from <= $exactWindowFrom) {
                 $accountPeriodAmount = $monthCharges * $tenantAccountShare;
                 $accountPeriodExact = $singleTenantAccount;
-                $accountPeriodBasis = 'Exact Bunny Core /billing ThisMonthCharges (traffic + storage + VAT); all account charges occurred on or after '.$accountStartDate;
-            } elseif ($accountStartDate !== null && $to < $accountStartDate) {
-                $accountPeriodAmount = '0';
-                $accountPeriodExact = true;
-                $accountPeriodBasis = 'No Bunny charges before the account funding date '.$accountStartDate;
-            } elseif ($from === $monthStart && $to === $today) {
-                $accountPeriodAmount = $monthCharges * $tenantAccountShare;
-                $accountPeriodExact = $singleTenantAccount;
+                $exactWindow = ['from' => $exactWindowFrom, 'to' => $exactWindowTo];
                 $accountPeriodBasis = $singleTenantAccount
-                    ? 'Exact Bunny Core /billing ThisMonthCharges (traffic + storage + VAT) for the selected month-to-date period'
-                    : 'Exact Bunny Core /billing ThisMonthCharges allocated by tenant view share';
+                    ? 'Exact Bunny Core /billing ThisMonthCharges (traffic + storage + VAT) for '.$exactWindowFrom.' — '.$exactWindowTo.'; all account charges fall inside the selected period'
+                    : 'Exact Bunny Core /billing ThisMonthCharges (traffic + storage + VAT) for '.$exactWindowFrom.' — '.$exactWindowTo.' allocated by tenant view share';
             } else {
                 $daysInMonth = Carbon::parse($monthStart, 'UTC')->daysInMonth;
                 $monthDaysElapsed = Carbon::parse($monthStart, 'UTC')->diffInDays(Carbon::parse($today, 'UTC')) + 1;
@@ -352,6 +354,7 @@ class BunnyBillingController extends Controller
                 'single_tenant_account' => $singleTenantAccount,
                 'month_from' => $monthStart,
                 'month_to' => $today,
+                'exact_window' => $exactWindow,
                 'source' => $accountBillingResponse
                     ? ($singleTenantAccount
                         ? 'Exact Bunny Core API /billing ThisMonthCharges (traffic + storage + VAT); all active Bunny Stream assets belong to this tenant.'
@@ -386,11 +389,13 @@ class BunnyBillingController extends Controller
                     : $delivery['reason'],
                 'tier' => $delivery['tier'],
                 'price_per_gb' => $deliveryPricePerGb,
-                'measured_from' => $delivery['measured_from'],
-                'measured_to' => $delivery['measured_to'],
-                'library_monthly_traffic_bytes' => $delivery['library_monthly_traffic_bytes'],
+                'measured_from' => $delivery['measured_from'] ?? $exactWindow['from'] ?? null,
+                'measured_to' => $delivery['measured_to'] ?? $exactWindow['to'] ?? null,
+                'library_monthly_traffic_bytes' => $delivery['library_monthly_traffic_bytes'] ?? ($exactWindow && $singleTenantAccount ? $billableBandwidthBytes : null),
                 'source' => $singleTenantAccount
-                    ? 'Exact Bunny Core /billing billable bandwidth and $/GB rate for the selected period'
+                    ? ($exactWindow
+                        ? 'Exact Bunny Core /billing billable bandwidth and $/GB rate for '.$exactWindow['from'].' — '.$exactWindow['to']
+                        : 'Exact Bunny Core /billing billable bandwidth and $/GB rate for the selected period')
                     : ($historicalDelivery && $historicalDelivery['available']
                         ? ($dedicatedLibrary ? 'Bunny Core API Pull Zone TotalBandwidthUsed for the selected period' : 'Bunny Pull Zone bandwidth allocated by tenant video view share')
                         : 'Bunny CDN request logs (bytesSent)'),
