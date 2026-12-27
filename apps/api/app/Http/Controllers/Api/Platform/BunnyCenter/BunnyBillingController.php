@@ -182,7 +182,29 @@ class BunnyBillingController extends Controller
         $today = now('UTC')->toDateString();
         $exactSelectedPeriodAmount = $dedicatedLibrary ? $this->exactPeriodAmount($tenant, $pullZoneId, $from, $to, $zoneUsage) : null;
         $exactSelectedPeriod = $exactSelectedPeriodAmount !== null;
+
+        // Bunny Billing Summary reports the exact USD charge for the current month-to-date.
+        // For any selected range inside this month we scale that exact amount by the
+        // actual Pull Zone bandwidth recorded by Bunny for the range, and by the
+        // tenant's share of views only when the library is shared.
+        $billingSummaryPeriodAmount = null;
+        $billingSummaryPeriodExact = false;
+        if ($zoneUsage && bccomp((string) $zoneUsage->monthlyUsage, '0', 8) > 0
+            && (float) $zoneUsage->monthlyBandwidthUsedBytes > 0
+            && $historicalDelivery && ($historicalDelivery['available'] ?? false)
+            && ($historicalDelivery['pull_zone_bytes'] ?? null) !== null
+            && $from >= $monthStart && $to <= $today) {
+            $zonePeriodBytes = (int) $historicalDelivery['pull_zone_bytes'];
+            $share = ! $dedicatedLibrary && $historicalDelivery['tenant_bytes'] !== null && $historicalDelivery['pull_zone_bytes'] > 0
+                ? (float) $historicalDelivery['tenant_bytes'] / (float) $historicalDelivery['pull_zone_bytes']
+                : 1.0;
+            $ratio = min(1.0, $zonePeriodBytes / (float) $zoneUsage->monthlyBandwidthUsedBytes);
+            $billingSummaryPeriodAmount = number_format((float) $zoneUsage->monthlyUsage * $ratio * $share, 8, '.', '');
+            $billingSummaryPeriodExact = $dedicatedLibrary && $from === $monthStart && $to === $today && $share === 1.0;
+        }
+
         $selectedPeriodAmount = $exactSelectedPeriodAmount
+            ?? $billingSummaryPeriodAmount
             ?? ($delivery['available'] && $tenantDeliveryAmount !== null ? number_format($tenantDeliveryAmount, 8, '.', '') : null);
         $videos = [];
         $sumViews = 0;
@@ -234,26 +256,30 @@ class BunnyBillingController extends Controller
             'generated_at' => now('UTC')->toIso8601String(),
             'billing' => [
                 'pull_zone_id' => $pullZoneId,
-                'month_to_date_amount' => $dedicatedLibrary ? $zoneUsage?->monthlyUsage : null,
-                'month_to_date_bandwidth_bytes' => $dedicatedLibrary && $zoneUsage ? $zoneUsage->monthlyBandwidthUsedBytes : null,
+                'month_to_date_amount' => $zoneUsage?->monthlyUsage,
+                'month_to_date_bandwidth_bytes' => $zoneUsage?->monthlyBandwidthUsedBytes,
                 'month_from' => $monthStart,
                 'month_to' => $today,
                 'source' => $dedicatedLibrary
                     ? 'Bunny Core API /billing/summary MonthlyUsage for the tenant Pull Zone'
-                    : 'Shared Bunny Pull Zone; exact charge cannot be assigned to one tenant.',
+                    : 'Bunny Core API /billing/summary MonthlyUsage for the shared Stream Pull Zone (account total; not directly attributable to one tenant).',
                 'dedicated_library' => (bool) $dedicatedLibrary,
             ],
             'summary' => [
                 'scope' => 'current_page',
                 'views' => $sumViews, 'amount' => $selectedPeriodAmount,
-                'amount_data_quality' => $exactSelectedPeriod ? 'exact' : ($selectedPeriodAmount !== null ? 'estimated' : null),
+                'amount_data_quality' => ($exactSelectedPeriod || $billingSummaryPeriodExact) ? 'exact' : ($selectedPeriodAmount !== null ? 'estimated' : null),
                 'amount_basis' => $exactSelectedPeriod
                     ? 'Bunny Billing Summary MonthlyUsage deltas'
-                    : ($delivery['available'] && $tenantDeliveryAmount !== null
-                        ? ($historicalDelivery
-                            ? ($dedicatedLibrary ? 'Bunny historical Pull Zone bandwidth × effective monthly average rate' : 'Historical Pull Zone bytes × tenant video view share × effective monthly average rate')
-                            : ($dedicatedLibrary ? 'Bunny CDN bytesSent × configured Volume rate' : 'Tenant video CDN bytes × Bunny effective monthly average rate'))
-                        : null),
+                    : ($billingSummaryPeriodAmount !== null
+                        ? ($dedicatedLibrary
+                            ? 'Bunny Billing Summary MonthlyUsage scaled by selected-period Pull Zone bandwidth'
+                            : 'Bunny Billing Summary MonthlyUsage scaled by selected-period Pull Zone bandwidth and tenant video view share')
+                        : ($delivery['available'] && $tenantDeliveryAmount !== null
+                            ? ($historicalDelivery
+                                ? ($dedicatedLibrary ? 'Bunny historical Pull Zone bandwidth × effective monthly average rate' : 'Historical Pull Zone bytes × tenant video view share × effective monthly average rate')
+                                : ($dedicatedLibrary ? 'Bunny CDN bytesSent × configured Volume rate' : 'Tenant video CDN bytes × Bunny effective monthly average rate'))
+                            : null)),
                 'delivery_bytes' => $delivery['available'] ? $tenantDeliveryBytes : null,
                 'amount_currency' => 'USD', 'videos_on_page' => count($videos), 'videos_total' => $total,
                 'statistics_available_videos' => $statisticsAvailableCount,
