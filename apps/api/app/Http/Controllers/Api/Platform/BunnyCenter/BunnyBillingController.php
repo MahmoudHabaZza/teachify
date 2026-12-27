@@ -356,35 +356,60 @@ class BunnyBillingController extends Controller
             $pricePerGb = (int) ($libraryDetailsData['PullZoneType'] ?? -1) === 1 ? 0.005 : null;
 
             $library = $this->bunny->libraryStatistics($setting, $fromUtc, $toUtc);
-            if (! $library->successful()) return $empty;
-            $libraryViews = $this->sumViews($library->data['viewsChart'] ?? []);
+            $libraryViews = $library->successful() ? $this->sumViews($library->data['viewsChart'] ?? []) : null;
+
+            if ($dedicated) {
+                $bytesByVideo = [];
+                if (is_int($libraryViews) && $libraryViews > 0) {
+                    foreach ($assetsByGuid as $guid => $asset) {
+                        $guid = strtolower((string) ($asset->bunny_video_id ?: $asset->external_id ?: $guid));
+                        if ($guid === '') continue;
+                        $views = $this->cachedVideoViews($setting, $guid, $from, $to, $fromUtc, $toUtc);
+                        if ($views === null) continue;
+                        $bytesByVideo[$guid] = (int) floor($pullZoneBytes * $views / max(1, $libraryViews));
+                    }
+                }
+                return [
+                    'available' => true,
+                    'reason' => 'Historical Pull Zone bandwidth from Bunny Core statistics for the selected period.',
+                    'pull_zone_bytes' => $pullZoneBytes,
+                    'tenant_bytes' => $pullZoneBytes,
+                    'bytes_by_video' => $bytesByVideo,
+                    'price_per_gb' => $pricePerGb,
+                ];
+            }
+
+            if ($libraryViews === null) {
+                return ['available' => true, 'reason' => 'Historical Pull Zone bandwidth is available, but library view statistics could not be read for per-video allocation in this period.', 'pull_zone_bytes' => $pullZoneBytes, 'tenant_bytes' => null, 'bytes_by_video' => [], 'price_per_gb' => $pricePerGb];
+            }
             if ($libraryViews <= 0) {
-                return ['available' => true, 'reason' => $dedicated ? 'Historical Pull Zone bandwidth from Bunny Core statistics.' : 'No library views were recorded in this period; tenant bandwidth allocation is zero.', 'pull_zone_bytes' => $pullZoneBytes, 'tenant_bytes' => $dedicated ? $pullZoneBytes : 0, 'bytes_by_video' => [], 'price_per_gb' => $pricePerGb];
+                return ['available' => true, 'reason' => 'No library views were recorded in this period; tenant bandwidth allocation is zero.', 'pull_zone_bytes' => $pullZoneBytes, 'tenant_bytes' => 0, 'bytes_by_video' => [], 'price_per_gb' => $pricePerGb];
             }
 
             $videoViews = [];
+            $partial = false;
             foreach ($assetsByGuid as $guid => $asset) {
                 $guid = strtolower((string) ($asset->bunny_video_id ?: $asset->external_id ?: $guid));
                 if ($guid === '') continue;
-                $views = Cache::remember('bunny-period-video-views:v1:'.sha1($setting->library_id.'|'.$guid.'|'.$from.'|'.$to), 1800, function () use ($setting, $guid, $fromUtc, $toUtc): ?int {
-                    $response = $this->bunny->videoStatistics($setting, $guid, $fromUtc, $toUtc);
-                    return $response->successful() ? $this->sumViews($response->data['viewsChart'] ?? []) : null;
-                });
-                if ($views === null) return $empty;
+                $views = $this->cachedVideoViews($setting, $guid, $from, $to, $fromUtc, $toUtc);
+                if ($views === null) { $partial = true; continue; }
                 $videoViews[$guid] = $views;
             }
 
             $tenantViews = array_sum($videoViews);
-            if ($tenantViews > $libraryViews) return $empty;
-            $tenantBytes = $dedicated ? $pullZoneBytes : (int) floor($pullZoneBytes * $tenantViews / $libraryViews);
+            $safeLibraryViews = max(1, $libraryViews);
+            $tenantBytes = (int) floor($pullZoneBytes * min($tenantViews, $safeLibraryViews) / $safeLibraryViews);
             $bytesByVideo = [];
             foreach ($videoViews as $guid => $views) {
-                $bytesByVideo[$guid] = (int) floor($pullZoneBytes * $views / $libraryViews);
+                $bytesByVideo[$guid] = (int) floor($pullZoneBytes * $views / $safeLibraryViews);
             }
+
+            $reason = 'Estimated from this tenant’s share of Bunny Stream video views; shared Pull Zone bandwidth is not directly attributable by tenant.';
+            if ($partial) $reason .= ' Some per-video statistics were unavailable, so the allocation is partial.';
 
             return [
                 'available' => true,
-                'reason' => $dedicated ? 'Historical Pull Zone bandwidth from Bunny Core statistics.' : 'Estimated from this tenant’s share of Bunny Stream video views; shared Pull Zone bandwidth is not directly attributable by tenant.',
+                'reason' => $reason,
                 'pull_zone_bytes' => $pullZoneBytes,
                 'tenant_bytes' => $tenantBytes,
                 'bytes_by_video' => $bytesByVideo,
@@ -459,7 +484,7 @@ class BunnyBillingController extends Controller
         if ($measuredFrom->lt($now->copy()->subHours(71)) || $measuredTo->lte($measuredFrom)
             || $measuredTo->diffInSeconds($measuredFrom) > 71 * 3600
             || $measuredFrom->month !== $measuredTo->copy()->subSecond()->month) {
-            $empty['reason'] = 'Bunny retains raw delivery logs for three days. Choose dates within the current month and the latest 71 hours.';
+            $empty['reason'] = 'Raw CDN logs are only kept for about 3 days by Bunny. Historical totals are loaded from Bunny statistics when available.';
             return $empty;
         }
 
@@ -553,6 +578,19 @@ class BunnyBillingController extends Controller
             report($exception);
             $empty['reason'] = 'Bunny could not provide complete delivery logs for this period. No charge was estimated.';
             return $empty;
+        }
+    }
+
+    private function cachedVideoViews(TenantBunnySetting $setting, string $guid, string $from, string $to, string $fromUtc, string $toUtc): ?int
+    {
+        try {
+            return Cache::remember('bunny-period-video-views:v2:'.sha1($setting->library_id.'|'.$guid.'|'.$from.'|'.$to), 1800, function () use ($setting, $guid, $fromUtc, $toUtc): ?int {
+                $response = $this->bunny->videoStatistics($setting, $guid, $fromUtc, $toUtc);
+                return $response->successful() ? $this->sumViews($response->data['viewsChart'] ?? []) : null;
+            });
+        } catch (\Throwable $exception) {
+            Log::channel('bunny')->warning('Bunny historical video statistics unavailable.', ['video_id' => $guid, 'from' => $from, 'to' => $to, 'error' => $exception->getMessage()]);
+            return null;
         }
     }
 
