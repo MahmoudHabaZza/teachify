@@ -39,10 +39,11 @@ class BunnyService
 
     public function libraryStatistics(TenantBunnySetting $setting, string $fromUtc, string $toUtc): BunnyApiResponse
     {
+        // Bunny Stream statistics expects "hourly" to be "true" or omitted;
+        // PHP's boolean false is serialized as "0" and rejected with HTTP 400.
         return $this->stream($setting, 'GET', "/library/{$setting->library_id}/statistics", [
             'dateFrom' => $fromUtc,
             'dateTo' => $toUtc,
-            'hourly' => false,
         ]);
     }
 
@@ -51,7 +52,6 @@ class BunnyService
         return $this->stream($setting, 'GET', "/library/{$setting->library_id}/statistics", [
             'dateFrom' => $fromUtc,
             'dateTo' => $toUtc,
-            'hourly' => false,
             'videoGuid' => $videoGuid,
         ]);
     }
@@ -63,13 +63,23 @@ class BunnyService
 
     public function pullZoneStatistics(int $pullZoneId, string $fromUtc, string $toUtc): BunnyApiResponse
     {
-        return $this->billingRequest('GET', '/statistics', [
+        $params = [
             'dateFrom' => $fromUtc,
             'dateTo' => $toUtc,
             'pullZone' => $pullZoneId,
             'loadBandwidthUsed' => true,
             'loadGeographicTrafficDistribution' => true,
-        ]);
+        ];
+        // The Billing scoped API key is forbidden from /statistics (403 scopedApiKey.forbidden);
+        // the full-access API key is required for historical bandwidth statistics.
+        $response = $this->coreRequest('GET', '/statistics', $params);
+        if ($response->successful()) return $response;
+        try {
+            $fallback = $this->billingRequest('GET', '/statistics', $params);
+            return $fallback->successful() ? $fallback : $response;
+        } catch (Throwable) {
+            return $response;
+        }
     }
 
     public function storageZoneStatistics(int $storageZoneId, string $fromUtc, string $toUtc): BunnyApiResponse
