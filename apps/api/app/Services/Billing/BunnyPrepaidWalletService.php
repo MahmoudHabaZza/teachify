@@ -144,10 +144,13 @@ class BunnyPrepaidWalletService
                 }
 
                 $wallet = BillingWallet::withoutGlobalScopes()->where('tenant_id', $tenant->id)->first();
-                if ($wallet && $wallet->currency !== 'USD' && (float) $wallet->balance != 0) {
-                    throw ValidationException::withMessages(['amount' => ['This tenant has a non-USD wallet balance; settle it before allocating Bunny USD credit.']]);
+                if (! $wallet) {
+                    $wallet = $this->wallets->wallet($tenant);
                 }
-                if ($wallet && $wallet->currency !== 'USD') {
+                if ($wallet->currency !== 'USD') {
+                    if ((float) $wallet->balance != 0) {
+                        throw ValidationException::withMessages(['amount' => ['This tenant has a non-USD wallet balance; settle it before allocating Bunny USD credit.']]);
+                    }
                     $wallet->update(['currency' => 'USD']);
                 }
 
