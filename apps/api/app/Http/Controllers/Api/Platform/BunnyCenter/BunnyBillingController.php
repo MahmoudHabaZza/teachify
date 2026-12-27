@@ -246,8 +246,25 @@ class BunnyBillingController extends Controller
         $accountPeriodAmount = null;
         $accountPeriodExact = false;
         $accountPeriodBasis = null;
+        $accountStartDate = null;
+        foreach ($accountBilling['BillingRecords'] ?? [] as $record) {
+            if (is_array($record) && ! empty($record['Timestamp'])) {
+                $date = substr((string) $record['Timestamp'], 0, 10);
+                if ($accountStartDate === null || $date < $accountStartDate) $accountStartDate = $date;
+            }
+        }
         if ($accountBillingResponse && $from >= $monthStart && $to <= $today) {
-            if ($from === $monthStart && $to === $today) {
+            if ($accountStartDate !== null && $from >= $accountStartDate && $to === $today) {
+                // Bunny account was funded on this date (LastRechargeBalance = 0),
+                // so the entire month-to-date invoice was incurred inside this range.
+                $accountPeriodAmount = $monthCharges * $tenantAccountShare;
+                $accountPeriodExact = $singleTenantAccount;
+                $accountPeriodBasis = 'Exact Bunny Core /billing ThisMonthCharges (traffic + storage + VAT); all account charges occurred on or after '.$accountStartDate;
+            } elseif ($accountStartDate !== null && $to < $accountStartDate) {
+                $accountPeriodAmount = '0';
+                $accountPeriodExact = true;
+                $accountPeriodBasis = 'No Bunny charges before the account funding date '.$accountStartDate;
+            } elseif ($from === $monthStart && $to === $today) {
                 $accountPeriodAmount = $monthCharges * $tenantAccountShare;
                 $accountPeriodExact = $singleTenantAccount;
                 $accountPeriodBasis = $singleTenantAccount
@@ -364,15 +381,19 @@ class BunnyBillingController extends Controller
             'library_totals' => $libraryUsage,
             'delivery_billing' => [
                 'available' => $delivery['available'],
-                'reason' => $delivery['reason'],
+                'reason' => $singleTenantAccount
+                    ? 'All active Bunny Stream videos belong to this tenant; exact Bunny Core /billing charges and $/GB rate apply.'
+                    : $delivery['reason'],
                 'tier' => $delivery['tier'],
                 'price_per_gb' => $deliveryPricePerGb,
                 'measured_from' => $delivery['measured_from'],
                 'measured_to' => $delivery['measured_to'],
                 'library_monthly_traffic_bytes' => $delivery['library_monthly_traffic_bytes'],
-                'source' => $historicalDelivery && $historicalDelivery['available']
-                    ? ($dedicatedLibrary ? 'Bunny Core API Pull Zone TotalBandwidthUsed for the selected period' : 'Bunny Pull Zone bandwidth allocated by tenant video view share')
-                    : 'Bunny CDN request logs (bytesSent)',
+                'source' => $singleTenantAccount
+                    ? 'Exact Bunny Core /billing billable bandwidth and $/GB rate for the selected period'
+                    : ($historicalDelivery && $historicalDelivery['available']
+                        ? ($dedicatedLibrary ? 'Bunny Core API Pull Zone TotalBandwidthUsed for the selected period' : 'Bunny Pull Zone bandwidth allocated by tenant video view share')
+                        : 'Bunny CDN request logs (bytesSent)'),
             ],
             'videos' => $videos, 'page' => $page, 'per_page' => $perPage, 'pages' => (int) ceil($total / $perPage),
             'settlement_blocked' => true, 'settlements' => $settlements,
