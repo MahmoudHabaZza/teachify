@@ -26,8 +26,9 @@ type Overview = {
   videos: VideoRow[]; page: number; pages: number; per_page: number;
 };
 type WalletLedger = {
-  wallet: { balance: string; currency: string };
-  data: Array<{ id: number; type: string; amount: string; currency: string; reason: string | null; reference: string | null; created_at: string | null }>;
+  bunny_account: { balance_usd: string; this_month_charges_usd: string };
+  totals: { available_to_allocate_usd: string };
+  tenants: Array<{ tenant_id: number; allocated_usd: string; consumed_usd: string; remaining_usd: string }>;
 };
 
 function utcDate(date: Date) {
@@ -77,7 +78,7 @@ const copy = {
     registeredVideos: "فيديو في مكتبة التنانت", pageViews: "مشاهدات فيديوهات الصفحة", pageWatchTime: "وقت المشاهدة في الصفحة", deliveryBytes: "التوصيل المقاس للفترة", estimatedCost: "إجمالي تكلفة الفترة المحددة", monthToDate: "فاتورة Bunny الفعلية هذا الشهر", periodExact: "قيمة Bunny الفعلية للفترة", periodEstimate: "تقدير تكلفة الفترة", monthlyBandwidth: "البيانات القابلة للفوترة منذ أول الشهر", monthlySource: "مصدر الرقم: Bunny Core /billing (ThisMonthCharges) — فاتورة الشهر الفعلية شاملة التوصيل والتخزين والضريبة.", noTenantMonthly: "الـ Pull Zone مشتركة، لذلك لا يمكن نسبة فاتورة Bunny الشهرية لهذا التنانت وحده بدقة.",
     trafficCharge: "رسوم التوصيل", storageCharge: "رسوم التخزين", taxCharge: "الضريبة", bunnyBalance: "رصيد حساب Bunny المتبقي", lastTopup: "آخر شحنة على Bunny", effectiveRate: "سعر Bunny الفعلي للجيجابايت", allocatedToTenant: "نسبة هذا التنانت من الحساب", allVideosBelong: "كل فيديوهات Bunny النشطة تتبع هذا التنانت (إسناد كامل دقيق).",
     registeredHelp: "عدد أصول الفيديو المرتبطة بالتنانت في المنصة.", pageHelp: "إجمالي Bunny للفيديوهات الظاهرة في الصفحة الحالية فقط.", deliveryHelp: "بايتات سجلات CDN المطابقة لمعرفات فيديوهات هذا التنانت.", sharedMonthlySource: "المصدر: Billing Summary من Bunny، إجمالي الـ Pull Zone المشترك تراكمي من أول الشهر لليوم (لا يُنسب لتنانت واحد بدقة).",
-    walletTitle: "رصيد المحفظة وتتبع الشحنات", walletBalance: "الرصيد المتبقي", walletCredited: "إجمالي الشحنات/الإضافات", walletConsumed: "إجمالي الخصومات/الاستهلاك", walletCurrencyNote: "تنبيه: محفظة التنانت بعملة مختلفة عن فوترة Bunny (USD). لمقارنة استهلاك Bunny برصيد التنانت بدقة، سجّل الشحنات بعملة USD أو اعتمد سعر صرف ثابتًا وموثقًا.", walletUsdNote: "رصيد المحفظة بالدولار؛ قارنه بإجمالي استهلاك الفترة أعلاه لمعرفة المتبقي من الشحنة.", walletLink: "إدارة المحفظة وتسجيل شحنة", walletNone: "لا توجد حركات مسجلة لهذا التنانت.",
+    walletTitle: "رصيد العميل المرتبط بـ Bunny (USD)", walletBalance: "الرصيد المتبقي للعميل", walletCredited: "إجمالي المخصّص من Bunny", walletConsumed: "إجمالي المستهلك", walletCurrencyNote: "", walletUsdNote: "رصيد حساب Bunny الفعلي:", availableToAllocate: "المتاح للتخصيص", walletLink: "إدارة الأرصدة وتخصيص USD", walletNone: "لا توجد حركات مسجلة لهذا التنانت.",
     sharedLibrary: "بيانات Bunny المرتبطة بالتنانت", sharedHelp: "تعرض بيانات مكتبة Bunny عند توفرها، وقد تكون المكتبة مشتركة بين أكثر من تنانت.", libraryVideos: "فيديو في المكتبة", libraryStorage: "تخزين المكتبة", libraryBandwidth: "نقل البيانات هذا الشهر", encoded: "حجم الترميزات",
     tableTitle: "تفاصيل الفيديوهات", tableHelp: "الإحصاءات والتخزين من Bunny Stream. بايتات الفترة الأقدم من ٣ أيام تقديرية حسب حصة المشاهدات عند مشاركة المكتبة.", video: "الفيديو", uploaded: "تاريخ الرفع", periodViews: "مشاهدات الفترة", watchTime: "وقت المشاهدة", lifetimeViews: "مشاهدات إجمالية", storage: "التخزين الحالي", duration: "مدة الفيديو", status: "حالة Bunny", delivered: "بايتات التوصيل", estimate: "التكلفة التقديرية", details: "تفاصيل القياس", bunnyId: "معرّف Bunny", statsSource: "مصدر المشاهدات", detailSource: "مصدر التخزين والحالة", deliverySource: "مصدر التوصيل", statsAvailable: "فيديو له إحصاءات متاحة", missingVideo: "الفيديو غير موجود حاليًا في مكتبة Bunny؛ لن نعرض قيمًا صفرية على أنها استخدام حقيقي.", statsUnavailable: "تعذر جلب إحصاءات هذا الفيديو من Bunny.", platformDate: "تاريخ سجل المنصة", bunnyDate: "تاريخ Bunny",
     deliveryAvailable: "قياس التوصيل متاح", deliveryUnavailable: "لا يمكن قياس التوصيل لهذه الفترة", measured: "الفترة المقاسة فعليًا", tier: "نوع التسعير", price: "سعر الحساب المستخدم", source: "المصدر", fetched: "وقت جلب الاستجابة", noTenants: "لا توجد تنانتات مرتبطة بفيديوهات Bunny.", noVideos: "لا توجد فيديوهات في هذه الصفحة.", noMatch: "لا توجد نتائج مطابقة للبحث.", page: "صفحة", of: "من", next: "التالي", previous: "السابق", empty: "غير متاح", notAttributed: "تكلفة Bunny المعروضة هنا تقدير لتوصيل الفيديو فقط وليست إجمالي فاتورة الحساب. التخزين والترميز والخدمات المشتركة لا يمكن نسبتها بدقة لكل تنانت من المكتبة المشتركة.", deliveryWindow: "آخر ٣ أيام تُقاس من سجلات الطلبات الفعلية. للفترات الأقدم، إجمالي بايتات الـ Pull Zone يأتي من إحصاءات Bunny التاريخية؛ وعند مشاركة المكتبة يوزع النظام الإجمالي تقديريًا حسب حصة فيديوهات التنانت من المشاهدات.", selectDates: "اختر التنانت والفترة لعرض بياناته.", failed: "تعذر تحميل بيانات Bunny", noCost: "لا يظهر تقدير تكلفة لأن القياس أو التعرفة غير متاحين.", approximate: "تقديري", actual: "مقاس من Bunny", notLoaded: "لم يتم تحميل تفاصيل Bunny لهذا الفيديو.",
@@ -88,7 +89,7 @@ const copy = {
     registeredVideos: "Videos in tenant library", pageViews: "Views for videos on this page", pageWatchTime: "Watch time on this page", deliveryBytes: "Measured delivery", estimatedCost: "Total for selected period", monthToDate: "Actual Bunny invoice this month", periodExact: "Actual Bunny amount for this period", periodEstimate: "Estimated cost for this period", monthlyBandwidth: "Billable bandwidth since month start", monthlySource: "Source: Bunny Core /billing (ThisMonthCharges) — actual month-to-date invoice including traffic, storage and VAT.",
     trafficCharge: "Traffic charge", storageCharge: "Storage charge", taxCharge: "VAT / Tax", bunnyBalance: "Remaining Bunny account balance", lastTopup: "Last Bunny top-up", effectiveRate: "Actual Bunny rate per GB", allocatedToTenant: "Tenant share of account", allVideosBelong: "All active Bunny Stream videos belong to this tenant (exact full attribution).",
     registeredHelp: "Video assets linked to this tenant in the platform.", pageHelp: "Bunny totals for videos shown on the current page only.", deliveryHelp: "CDN log bytes matched to this tenant’s video IDs.", sharedMonthlySource: "Source: Bunny Billing Summary MonthlyUsage for the shared Pull Zone, cumulative from the first of this month through today (not directly attributable to one tenant).",
-    walletTitle: "Wallet balance & top-up tracking", walletBalance: "Remaining balance", walletCredited: "Total credited", walletConsumed: "Total debited", walletCurrencyNote: "Note: this tenant’s wallet uses a different currency from Bunny billing (USD). To compare Bunny consumption with the tenant balance accurately, record top-ups in USD or apply a documented fixed exchange rate.", walletUsdNote: "Wallet is in USD; compare it with the selected-period total above to see how much of the top-up remains.", walletLink: "Manage wallet & record top-up", walletNone: "No transactions recorded for this tenant.",
+    walletTitle: "Bunny-backed tenant balance (USD)", walletBalance: "Tenant remaining balance", walletCredited: "Total allocated from Bunny", walletConsumed: "Total consumed", walletCurrencyNote: "", walletUsdNote: "Live Bunny account balance:", availableToAllocate: "Available to allocate", walletLink: "Manage balances & allocate USD", walletNone: "No transactions recorded for this tenant.",
     sharedLibrary: "Bunny data linked to tenant", sharedHelp: "Shows Bunny library data when available. The library may be shared across tenants.", libraryVideos: "Library videos", libraryStorage: "Library storage", libraryBandwidth: "Bandwidth this month", encoded: "Encoded size",
     tableTitle: "Video details", tableHelp: "Playback and storage come from Bunny Stream. Per video bytes before the 3 day log window are estimated from view share when a library is shared.", video: "Video", uploaded: "Uploaded", periodViews: "Period views", watchTime: "Watch time", lifetimeViews: "Lifetime views", storage: "Current storage", duration: "Duration", status: "Bunny status", delivered: "Delivery bytes", estimate: "Estimated cost", details: "Measurement details", bunnyId: "Bunny ID", statsSource: "Views source", detailSource: "Storage and status source", deliverySource: "Delivery source", statsAvailable: "videos with available statistics", missingVideo: "This video is no longer in the Bunny library. Zero values are hidden so they are not mistaken for actual usage.", statsUnavailable: "Bunny could not return statistics for this video.", platformDate: "Platform record date", bunnyDate: "Bunny upload date",
     deliveryAvailable: "Delivery measurement available", deliveryUnavailable: "Delivery cannot be measured for this period", measured: "Actual measured period", tier: "Pricing tier", price: "Rate used", source: "Source", fetched: "Response retrieved", noTenants: "No tenants with Bunny videos were found.", noVideos: "No videos on this page.", noMatch: "No matching videos.", page: "Page", of: "of", next: "Next", previous: "Previous", empty: "Unavailable", notAttributed: "The Bunny amount shown here is an estimate for video delivery only, not the full account invoice. Shared storage, encoding, and other services cannot be accurately attributed to each tenant from a shared library.", deliveryWindow: "The latest 3 days use actual request logs. For earlier dates, total Pull Zone bytes come from Bunny historical statistics; when a library is shared, the tenant amount is estimated by its videos’ share of library views.", selectDates: "Select a tenant and period to view usage.", failed: "Could not load Bunny data", noCost: "No cost estimate is shown because the measurement or rate is unavailable.", noTenantMonthly: "The Pull Zone is shared, so Bunny’s monthly charge cannot be assigned exactly to this tenant.", approximate: "Estimate", actual: "Measured by Bunny", notLoaded: "Bunny details were not loaded for this video.",
@@ -143,7 +144,7 @@ export default function BunnyBillingPage() {
   const loadWalletLedger = useCallback(async () => {
     if (!tenantId) { setWalletLedger(null); return; }
     try {
-      const { data } = await platformApi.get<WalletLedger>(`/billing-wallets/${tenantId}/transactions`, { params: { per_page: 100 } });
+      const { data } = await platformApi.get<WalletLedger>('/bunny-prepaid');
       setWalletLedger(data);
     } catch {
       setWalletLedger(null);
@@ -168,11 +169,16 @@ export default function BunnyBillingPage() {
   const dateInvalid = Boolean(from && to && from > to);
   const delivery = overview?.delivery_billing;
   const walletStats = useMemo(() => {
-    const rows = walletLedger?.data ?? [];
-    const credited = rows.filter((row) => Number(row.amount) > 0).reduce((sum, row) => sum + Number(row.amount), 0);
-    const debited = rows.filter((row) => Number(row.amount) < 0).reduce((sum, row) => sum + Math.abs(Number(row.amount)), 0);
-    return { credited, debited, balance: Number(walletLedger?.wallet.balance ?? 0), currency: walletLedger?.wallet.currency ?? "USD", count: rows.length };
-  }, [walletLedger]);
+    const row = walletLedger?.tenants.find((item) => item.tenant_id === Number(tenantId));
+    return {
+      credited: Number(row?.allocated_usd ?? 0),
+      debited: Number(row?.consumed_usd ?? 0),
+      balance: Number(row?.remaining_usd ?? 0),
+      bunnyBalance: Number(walletLedger?.bunny_account.balance_usd ?? 0),
+      available: Number(walletLedger?.totals.available_to_allocate_usd ?? 0),
+      currency: "USD",
+    };
+  }, [walletLedger, tenantId]);
 
   return <SuperAdminGuard><AppPage maxWidth="full">
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="space-y-5">
@@ -214,7 +220,7 @@ export default function BunnyBillingPage() {
             <div className="rounded-xl border border-border bg-muted/30 p-3"><p className="text-[11px] text-muted-foreground">{t.walletCredited}</p><p className="mt-1 text-lg font-semibold tabular-nums text-emerald-600">{formatMoney(walletStats.credited, walletStats.currency, locale)}</p></div>
             <div className="rounded-xl border border-border bg-muted/30 p-3"><p className="text-[11px] text-muted-foreground">{t.walletConsumed}</p><p className="mt-1 text-lg font-semibold tabular-nums text-destructive">{formatMoney(walletStats.debited, walletStats.currency, locale)}</p></div>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">{walletStats.currency === "USD" ? t.walletUsdNote : t.walletCurrencyNote}</p>
+          <p className="mt-3 text-xs text-muted-foreground">{t.walletUsdNote} {formatMoney(walletStats.bunnyBalance, "USD", locale)} · {t.availableToAllocate}: {formatMoney(walletStats.available, "USD", locale)}</p>
         </section>
 
         <section className={`rounded-2xl border p-4 ${delivery?.available ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>

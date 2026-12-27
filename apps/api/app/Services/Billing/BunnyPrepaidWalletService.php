@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Services\Billing;
+
+use App\Models\BillingWallet;
+use App\Models\BillingWalletTransaction;
+use App\Models\MediaAsset;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Bunny\BunnyService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Bunny is a single prepaid USD account shared by tenants. This service ties
+ * tenant wallets (USD) to the live Bunny /billing balance so an admin can only
+ * allocate credit that actually exists on the Bunny account, and exact Bunny
+ * invoices can be charged to tenant wallets once.
+ */
+class BunnyPrepaidWalletService
+{
+    public function __construct(
+        private readonly BunnyService $bunny,
+        private readonly BillingWalletService $wallets,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function snapshot(): array
+    {
+        $billingResponse = $this->bunny->accountBillingDetails();
+        if (! $billingResponse->successful() || ! is_array($billingResponse->data)) {
+            throw new \RuntimeException('Bunny billing could not be read (HTTP '.$billingResponse->status.').', 502);
+        }
+        $data = $billingResponse->data;
+        $balance = floor(((float) ($data['Balance'] ?? 0)) * 100) / 100;
+        $monthCharges = (float) ($data['ThisMonthCharges'] ?? 0);
+        $billableBytes = (int) ($data['MonthlyBandwidthUsed'] ?? 0);
+        $vatRate = (float) ($data['VATRate'] ?? 0);
+        $traffic = 0.0;
+        foreach (['EUTraffic', 'USTraffic', 'ASIATraffic', 'AFTraffic', 'SATraffic'] as $region) {
+            $traffic += (float) ($data['MonthlyCharges'.$region] ?? 0);
+        }
+        $storage = (float) ($data['MonthlyChargesStorage'] ?? 0);
+        $taxes = (float) ($data['MonthlyChargesTaxes'] ?? 0);
+
+        $lastRecharge = null;
+        $firstTimestamp = null;
+        foreach ($data['BillingRecords'] ?? [] as $record) {
+            if (! is_array($record) || empty($record['Timestamp'])) continue;
+            $timestamp = (string) $record['Timestamp'];
+            if ($firstTimestamp === null || $timestamp < $firstTimestamp) $firstTimestamp = $timestamp;
+            if ($lastRecharge === null && (int) ($record['Type'] ?? 0) === 2 && (float) ($record['Amount'] ?? 0) > 0) {
+                $lastRecharge = [
+                    'amount' => (float) $record['Amount'],
+                    'timestamp' => $timestamp,
+                    'payer' => $record['Payer'] ?? null,
+                ];
+            }
+        }
+
+        $wallets = BillingWallet::withoutGlobalScopes()->where('currency', 'USD')->get()->keyBy('tenant_id');
+        $allocatedRows = DB::table('bunny_prepaid_allocations')
+            ->selectRaw('tenant_id, SUM(amount_usd) AS total, COUNT(*) AS count')->groupBy('tenant_id')->get()->keyBy('tenant_id');
+        $usageRows = BillingWalletTransaction::withoutGlobalScopes()
+            ->where('type', 'usage_charge')->where('currency', 'USD')
+            ->selectRaw('tenant_id, SUM(ABS(amount)) AS total')->groupBy('tenant_id')->get()->keyBy('tenant_id');
+
+        $totalAllocated = round((float) $allocatedRows->sum('total'), 2);
+        $totalConsumed = round((float) $usageRows->sum('total'), 2);
+        $totalRemaining = floor(($totalAllocated - $totalConsumed) * 100) / 100;
+        $available = max(0.0, floor(($balance - $totalRemaining) * 100) / 100);
+
+        $attribution = $this->monthAttribution();
+        $tenants = Tenant::withoutGlobalScopes()->orderBy('name')->get(['id', 'name', 'slug']);
+        $rows = [];
+        foreach ($tenants as $tenant) {
+            $allocated = round((float) ($allocatedRows->get($tenant->id)?->total ?? 0), 2);
+            $consumed = round((float) ($usageRows->get($tenant->id)?->total ?? 0), 2);
+            $walletBalance = $wallets->has($tenant->id) ? round((float) $wallets->get($tenant->id)->balance, 2) : 0.0;
+            $monthCharge = $attribution['single_tenant'] && $attribution['tenant_id'] === $tenant->id
+                ? round($monthCharges, 2) : 0.0;
+            if ($allocated === 0.0 && $consumed === 0.0 && $walletBalance === 0.0 && ! $attribution['tenant_ids']) continue;
+            $rows[] = [
+                'tenant_id' => $tenant->id,
+                'name' => $tenant->name,
+                'slug' => $tenant->slug,
+                'allocated_usd' => number_format($allocated, 2, '.', ''),
+                'consumed_usd' => number_format($consumed, 2, '.', ''),
+                'remaining_usd' => number_format($walletBalance, 2, '.', ''),
+                'ledger_remaining_usd' => number_format($allocated - $consumed, 2, '.', ''),
+                'month_charges_usd' => number_format($monthCharge, 2, '.', ''),
+                'is_bunny_owner' => in_array($tenant->id, $attribution['tenant_ids'], true),
+                'currency' => 'USD',
+            ];
+        }
+
+        return [
+            'bunny_account' => [
+                'balance_usd' => number_format($balance, 2, '.', ''),
+                'this_month_charges_usd' => number_format($monthCharges, 8, '.', ''),
+                'traffic_charges_usd' => number_format($traffic, 8, '.', ''),
+                'storage_charges_usd' => number_format($storage, 8, '.', ''),
+                'tax_charges_usd' => number_format($taxes, 8, '.', ''),
+                'vat_rate_percent' => $vatRate,
+                'billable_bandwidth_bytes' => $billableBytes,
+                'last_recharge' => $lastRecharge,
+                'first_record_timestamp' => $firstTimestamp,
+            ],
+            'totals' => [
+                'allocated_usd' => number_format($totalAllocated, 2, '.', ''),
+                'consumed_usd' => number_format($totalConsumed, 2, '.', ''),
+                'remaining_usd' => number_format($totalRemaining, 2, '.', ''),
+                'available_to_allocate_usd' => number_format($available, 2, '.', ''),
+                'currency' => 'USD',
+            ],
+            'attribution' => $attribution,
+            'tenants' => $rows,
+            'generated_at' => now('UTC')->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Allocate Bunny-backed USD credit to a tenant. Never allocates more than the
+     * live Bunny balance minus credit already assigned to other tenants.
+     *
+     * @return array<string, mixed>
+     */
+    public function allocate(Tenant $tenant, User $actor, string $amount, ?string $reference, ?string $note, string $idempotencyKey): array
+    {
+        if (! preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $amount) || (float) $amount <= 0) {
+            throw ValidationException::withMessages(['amount' => ['Enter a positive USD amount with at most 2 decimals.']]);
+        }
+        $amount = number_format((float) $amount, 2, '.', '');
+
+        return Cache::lock('bunny-prepaid-allocation', 15)->block(20, function () use ($tenant, $actor, $amount, $reference, $note, $idempotencyKey): array {
+            return DB::transaction(function () use ($tenant, $actor, $amount, $reference, $note, $idempotencyKey): array {
+                $existing = BillingWalletTransaction::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->id)->where('idempotency_key', $idempotencyKey)->first();
+                if ($existing) {
+                    return ['already_applied' => true, 'transaction' => $existing, 'snapshot' => $this->snapshot()];
+                }
+
+                $wallet = BillingWallet::withoutGlobalScopes()->where('tenant_id', $tenant->id)->first();
+                if ($wallet && $wallet->currency !== 'USD' && (float) $wallet->balance != 0) {
+                    throw ValidationException::withMessages(['amount' => ['This tenant has a non-USD wallet balance; settle it before allocating Bunny USD credit.']]);
+                }
+                if ($wallet && $wallet->currency !== 'USD') {
+                    $wallet->update(['currency' => 'USD']);
+                }
+
+                $snapshot = $this->snapshot();
+                $available = (float) $snapshot['totals']['available_to_allocate_usd'];
+                if ((float) $amount > $available + 0.00001) {
+                    throw ValidationException::withMessages(['amount' => [
+                        'Exceeds available Bunny balance to allocate ($'.number_format($available, 2, '.', '').').',
+                    ]]);
+                }
+
+                $txReference = $reference ?: 'BUNNY-ALLOC-'.strtoupper(substr(sha1($idempotencyKey), 0, 12));
+                $credited = $this->wallets->credit(
+                    $tenant,
+                    $amount,
+                    'USD',
+                    'manual_allocation',
+                    $idempotencyKey,
+                    $txReference,
+                    'Bunny prepaid balance allocation'.($note ? ' — '.$note : ''),
+                    $actor,
+                    [
+                        'source' => 'bunny_prepaid',
+                        'bunny_balance_at_allocation' => $snapshot['bunny_account']['balance_usd'],
+                        'bunny_last_recharge_usd' => $snapshot['bunny_account']['last_recharge']['amount'] ?? null,
+                    ],
+                );
+
+                DB::table('bunny_prepaid_allocations')->insert([
+                    'tenant_id' => $tenant->id,
+                    'amount_usd' => $amount,
+                    'bunny_balance_at_allocation' => $snapshot['bunny_account']['balance_usd'],
+                    'bunny_last_recharge_usd' => $snapshot['bunny_account']['last_recharge']['amount'] ?? null,
+                    'wallet_transaction_id' => $credited['transaction']->id,
+                    'reference' => $txReference,
+                    'note' => $note,
+                    'actor_id' => $actor->id,
+                    'created_at' => now('UTC'),
+                    'updated_at' => now('UTC'),
+                ]);
+
+                return ['already_applied' => false, 'transaction' => $credited['transaction'], 'snapshot' => $this->snapshot()];
+            });
+        });
+    }
+
+    /** Charge the exact Bunny month-to-date invoice to the owning tenant wallet once. */
+    public function syncMonthCharges(?User $actor): array
+    {
+        return Cache::lock('bunny-prepaid-allocation', 15)->block(20, function () use ($actor): array {
+            return DB::transaction(function () use ($actor): array {
+                $snapshot = $this->snapshot();
+                $attribution = $snapshot['attribution'];
+                if (! $attribution['single_tenant']) {
+                    return ['applied' => false, 'reason' => 'Multiple tenants have active Bunny videos; exact auto-charge is disabled.', 'snapshot' => $snapshot];
+                }
+                $tenantId = (int) $attribution['tenant_id'];
+                $amount = round((float) $snapshot['bunny_account']['this_month_charges_usd'], 2);
+                if ($amount <= 0) {
+                    return ['applied' => false, 'reason' => 'No Bunny charges in the current month.', 'snapshot' => $snapshot];
+                }
+                $month = now('UTC')->format('Y-m');
+                $key = 'bunny-month-charge:'.$month.':'.number_format($amount, 2, '.', '');
+                $existing = BillingWalletTransaction::withoutGlobalScopes()
+                    ->where('tenant_id', $tenantId)->where('idempotency_key', $key)->first();
+                if ($existing) {
+                    return ['applied' => false, 'already_applied' => true, 'transaction' => $existing, 'snapshot' => $snapshot];
+                }
+
+                $wallet = BillingWallet::withoutGlobalScopes()->where('tenant_id', $tenantId)->first();
+                if (! $wallet || $wallet->currency !== 'USD') {
+                    return ['applied' => false, 'reason' => 'Tenant has no USD prepaid wallet.', 'snapshot' => $snapshot];
+                }
+                $deduct = min(round((float) $wallet->balance, 2), $amount);
+                $shortfall = round($amount - $deduct, 2);
+                $newBalance = number_format(round((float) $wallet->balance - $deduct, 2), 2, '.', '');
+                $wallet->update(['balance' => $newBalance]);
+
+                $transaction = BillingWalletTransaction::create([
+                    'tenant_id' => $tenantId,
+                    'billing_wallet_id' => $wallet->id,
+                    'type' => 'usage_charge',
+                    'amount' => number_format(-$deduct, 2, '.', ''),
+                    'balance_after' => $newBalance,
+                    'currency' => 'USD',
+                    'reference' => 'BUNNY-'.$month,
+                    'reason' => 'Exact Bunny '.$month.' invoice (traffic + storage + VAT)'.($shortfall > 0 ? '; prepaid balance exhausted, shortfall $'.number_format($shortfall, 2, '.', '') : ''),
+                    'created_by' => $actor?->id,
+                    'source_snapshot_id' => null,
+                    'idempotency_key' => $key,
+                    'meta' => json_encode([
+                        'billing_period' => $month,
+                        'source' => 'bunny_core_billing',
+                        'bunny_month_charges_usd' => $snapshot['bunny_account']['this_month_charges_usd'],
+                        'bunny_balance_usd' => $snapshot['bunny_account']['balance_usd'],
+                        'traffic_charges_usd' => $snapshot['bunny_account']['traffic_charges_usd'],
+                        'storage_charges_usd' => $snapshot['bunny_account']['storage_charges_usd'],
+                        'tax_charges_usd' => $snapshot['bunny_account']['tax_charges_usd'],
+                        'billable_bandwidth_bytes' => $snapshot['bunny_account']['billable_bandwidth_bytes'],
+                        'shortfall_usd' => number_format($shortfall, 2, '.', ''),
+                    ], JSON_THROW_ON_ERROR),
+                ]);
+
+                return ['applied' => $deduct > 0, 'already_applied' => false, 'shortfall_usd' => number_format($shortfall, 2, '.', ''), 'transaction' => $transaction, 'snapshot' => $this->snapshot()];
+            });
+        });
+    }
+
+    /** @return array<string, mixed> */
+    private function monthAttribution(): array
+    {
+        try {
+            $settings = \App\Models\PlatformBunnySetting::active();
+            if (! $settings) return ['single_tenant' => false, 'tenant_id' => null, 'tenant_ids' => []];
+            $platformSetting = new \App\Models\TenantBunnySetting([
+                'tenant_id' => 0,
+                'library_id' => (string) $settings->library_id,
+                'library_api_key' => (string) $settings->stream_api_key,
+                'stream_api_host' => $settings->stream_api_host ?: 'video.bunnycdn.com',
+                'enabled' => true,
+            ]);
+            $list = $this->bunny->listVideos($platformSetting, 1, 1000);
+            if (! $list->successful()) return ['single_tenant' => false, 'tenant_id' => null, 'tenant_ids' => []];
+            $liveGuids = array_values(array_filter(array_map(
+                fn ($item) => strtolower((string) ($item['guid'] ?? '')),
+                is_array($list->data['items'] ?? null) ? $list->data['items'] : []
+            )));
+            if ($liveGuids === []) return ['single_tenant' => false, 'tenant_id' => null, 'tenant_ids' => []];
+            $tenantIds = MediaAsset::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
+                ->where('provider', 'bunny')->where('provider_service', 'stream')->where('type', 'video')->whereNotNull('external_id')
+                ->get(['tenant_id', 'external_id', 'bunny_video_id'])
+                ->filter(fn ($asset) => in_array(strtolower((string) ($asset->bunny_video_id ?: $asset->external_id)), $liveGuids, true))
+                ->pluck('tenant_id')->unique()->values()->all();
+            return [
+                'single_tenant' => count($tenantIds) === 1,
+                'tenant_id' => count($tenantIds) === 1 ? $tenantIds[0] : null,
+                'tenant_ids' => $tenantIds,
+            ];
+        } catch (Throwable) {
+            return ['single_tenant' => false, 'tenant_id' => null, 'tenant_ids' => []];
+        }
+    }
+}

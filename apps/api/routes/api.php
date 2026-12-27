@@ -1175,6 +1175,9 @@ Route::middleware(['auth:sanctum', 'platform.token', 'platform.admin'])
         Route::put('/bunny-usage/storage-pricing-mode', [BunnyUsageAdminController::class, 'setStoragePricingMode']);
         Route::get('/billing-wallets/{tenant}/transactions', [BillingWalletController::class, 'transactions']);
         Route::post('/billing-wallets/{tenant}/allocations', [BillingWalletController::class, 'allocate'])->middleware('throttle:30,1');
+        Route::get('/bunny-prepaid', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'index']);
+        Route::post('/bunny-prepaid/allocate/{tenant}', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'allocate'])->whereNumber('tenant')->middleware('throttle:30,1');
+        Route::post('/bunny-prepaid/sync-charges', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'syncCharges'])->middleware('throttle:10,1');
         Route::get('/tenants', [TenantController::class, 'index']);
         Route::post('/tenants', [TenantController::class, 'store']);
         Route::get('/tenants/{tenant}', [TenantController::class, 'show']);
