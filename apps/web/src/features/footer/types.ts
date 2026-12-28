@@ -1,3 +1,5 @@
+import { adaptGeomaticsCopyDeep } from "@/lib/tenant-copy";
+
 export interface FooterLink {
   label: string;
   href: string;
@@ -97,7 +99,7 @@ function asGroup(value: unknown): FooterLinkGroup | null {
  * Merge a saved (partial) footer payload over rich defaults with per-field
  * sanitization. New fields added later can never break existing saved data.
  */
-export function mergeFooterSettings(saved: unknown): FooterSettings {
+export function mergeFooterSettings(saved: unknown, adaptGeomatics = false): FooterSettings {
   const base = DEFAULT_FOOTER;
   if (!saved || typeof saved !== "object") return base;
 
@@ -106,7 +108,7 @@ export function mergeFooterSettings(saved: unknown): FooterSettings {
   const socials: Partial<FooterSocials> = raw.socials && typeof raw.socials === "object" ? raw.socials as Partial<FooterSocials> : {};
   const groups = Array.isArray(raw.groups) ? raw.groups.map(asGroup).filter((g): g is FooterLinkGroup => g !== null) : [];
 
-  return {
+  const result: FooterSettings = {
     aboutText: asString(raw.aboutText, base.aboutText),
     tagline: asString(raw.tagline, base.tagline),
     contact: {
@@ -123,6 +125,8 @@ export function mergeFooterSettings(saved: unknown): FooterSettings {
     },
     groups: groups.length > 0 ? groups : base.groups,
   };
+
+  return adaptGeomatics ? (adaptGeomaticsCopyDeep(result) as FooterSettings) : result;
 }
 
 /** Convert a phone/whatsapp number to a wa.me link (digits only). */

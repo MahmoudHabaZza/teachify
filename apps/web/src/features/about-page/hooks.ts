@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import { aboutPageService } from "./services";
 import type { AboutPageSettings } from "./types";
+import { useActiveTenant } from "@/hooks/useActiveTenant";
+import { adaptGeomaticsCopyDeep, isGeomaticsTenant } from "@/lib/tenant-copy";
 
 export const aboutPageKeys = {
   public: ["about-page", "public"] as const,
@@ -11,11 +13,17 @@ export const aboutPageKeys = {
 };
 
 export function usePublicAboutPage() {
-  return useQuery({
+  const { data, ...rest } = useQuery({
     queryKey: aboutPageKeys.public,
     queryFn: aboutPageService.getPublicAbout,
     staleTime: 60_000,
   });
+  const { tenant } = useActiveTenant();
+  const adaptGeomatics = tenant ? isGeomaticsTenant(tenant.slug) : false;
+  const adaptedData = data && adaptGeomatics
+    ? adaptGeomaticsCopyDeep(data) as typeof data
+    : data;
+  return { data: adaptedData, ...rest };
 }
 
 export function useAboutPageSettings() {
