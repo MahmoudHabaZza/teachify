@@ -77,6 +77,16 @@ export function CoursePaymentPage({ slug, initialCourse }: CoursePaymentPageProp
     activeProvider === "paypal" ? paypalCurrency : undefined,
   );
 
+  const isAuthError =
+    (directPayment.error instanceof Error && (directPayment.error as { status?: number }).status === 401)
+    || (quote.error instanceof Error && (quote.error as { status?: number }).status === 401);
+
+  // If the visitor authenticates through any login surface, the checkout
+  // login card must close.
+  useEffect(() => {
+    if (isAuthenticated) setLoginDismissed(true);
+  }, [isAuthenticated]);
+
   useEffect(() => {
     if (tenant && (!isRegionalCheckoutEnabled || course?.pricingType === "free")) {
       router.replace(`/courses/${slug}`);
@@ -203,11 +213,13 @@ export function CoursePaymentPage({ slug, initialCourse }: CoursePaymentPageProp
             {(directPayment.error || quote.error) && (
               <div role="alert" className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
                 <p>
-                  {directPayment.error instanceof Error
-                    ? directPayment.error.message
-                    : quote.error instanceof Error
-                      ? quote.error.message
-                      : "تعذر بدء عملية الدفع. حاول مرة أخرى."}
+                  {isAuthError
+                    ? "يرجى تسجيل الدخول أو إنشاء حساب أولاً للمتابعة"
+                    : directPayment.error instanceof Error
+                      ? directPayment.error.message
+                      : quote.error instanceof Error
+                        ? quote.error.message
+                        : "تعذر بدء عملية الدفع. حاول مرة أخرى."}
                 </p>
                 {quote.isError && !directPayment.error && (
                   <button
@@ -329,7 +341,6 @@ export function CoursePaymentPage({ slug, initialCourse }: CoursePaymentPageProp
           router.replace(`/courses/${slug}`);
         }}
         onSuccess={() => setLoginDismissed(true)}
-        notice="الرجاء تسجيل الدخول أو إنشاء حساب أولاً للمتابعة"
       />
     </main>
   );

@@ -70,7 +70,7 @@ function CoursePageSkeleton() {
 
 export function PublicCoursePage({ slug, initialCourse }: Props) {
   const router = useRouter();
-  const { isAuthenticated } = useCurrentUser();
+  const { isAuthenticated, isAuthResolved } = useCurrentUser();
   const { tenant } = useActiveTenant();
   const setAuthTokens = useAuthStore((state) => state.setTokens);
   const setAuthUser = useAuthStore((state) => state.setUser);
@@ -88,7 +88,9 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
   const course = fetchedCourse ?? initialCourse;
   const { data: modules, isLoading: modulesLoading } = usePublicCourseModules(slug);
   const { data: relatedCourses } = useRelatedCourses(slug);
-  const { data: enrollment } = useEnrollmentCheck(slug, isAuthenticated);
+  const enrollmentQuery = useEnrollmentCheck(slug, isAuthResolved && isAuthenticated);
+  const enrollment = enrollmentQuery.data;
+  const enrollmentResolved = isAuthResolved && (!isAuthenticated || enrollmentQuery.isFetched);
 
   const isEnrolled = enrollment?.enrolled ?? false;
 
@@ -115,6 +117,12 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
   const handleLogin = useCallback(() => {
     setLoginOpen(true);
   }, []);
+
+  // If the visitor authenticates through any login surface (navbar, register
+  // card, or another tab), the course page login card must close.
+  useEffect(() => {
+    if (isAuthenticated) setLoginOpen(false);
+  }, [isAuthenticated]);
 
   const handleLoginSuccess = useCallback(() => {
     setLoginOpen(false);
@@ -172,6 +180,10 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
   ) : null;
 
   if ((courseLoading && !initialCourse) || !course) {
+    return <CoursePageSkeleton />;
+  }
+
+  if (!enrollmentResolved) {
     return <CoursePageSkeleton />;
   }
 
@@ -277,7 +289,6 @@ export function PublicCoursePage({ slug, initialCourse }: Props) {
         open={loginOpen}
         onClose={() => setLoginOpen(false)}
         onSuccess={handleLoginSuccess}
-        notice="الرجاء تسجيل الدخول أو إنشاء حساب أولاً للمتابعة"
       />
       <PublicRegisterCard
         open={registerOpen}

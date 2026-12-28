@@ -123,6 +123,7 @@ export function PurchaseCourseModal({ open, onClose, course, onAuthRequired }: P
   }, [purchase, directPayment, isFree, walletEnabled, activeProvider, paypalCurrency]);
 
   const requestError = purchase.error ?? directPayment.error ?? directQuote.error;
+  const isAuthError = (requestError as { status?: number } | null)?.status === 401;
 
   useEffect(() => {
     if ((requestError as Error & { status?: number })?.status === 401) {
@@ -130,9 +131,11 @@ export function PurchaseCourseModal({ open, onClose, course, onAuthRequired }: P
       onClose();
     }
   }, [requestError, onAuthRequired, onClose]);
-  const errorMessage = requestError
-    ? (requestError as { message?: string }).message ?? "حدث خطأ غير متوقع. حاول مرة أخرى."
-    : null;
+  const errorMessage = isAuthError
+    ? "يرجى تسجيل الدخول أو إنشاء حساب أولاً للمتابعة"
+    : requestError
+      ? (requestError as { message?: string }).message ?? "حدث خطأ غير متوقع. حاول مرة أخرى."
+      : null;
   const displayedPrice = !walletEnabled && directQuote.data ? directQuote.data.amount : price;
   const displayedCurrency = !walletEnabled && directQuote.data ? directQuote.data.currency : course.currency ?? "EGP";
 
