@@ -20,6 +20,12 @@ import {
 import { getTenantSeoContext } from "@/lib/seo/tenant-context";
 import { getRequestOrigin, resolveAssetUrl } from "@/lib/seo/url";
 import { buildPwaMetadata } from "@/lib/pwa/metadata";
+import {
+  adaptGeomaticsCopyDeep,
+  adaptGeomaticsText,
+  isGeomaticsTenant,
+  isGeomaticsTenantContext,
+} from "@/lib/tenant-copy";
 import { resolvePlatformThemeColor } from "@/lib/pwa/manifest";
 import {
   getFontCssUrl,
@@ -66,7 +72,12 @@ export async function generateMetadata(): Promise<Metadata> {
     getLocale(),
   ]);
   const siteName = translateUiText(getSiteName(tenant), locale);
-  const description = translateUiText(getSiteDescription(tenant), locale);
+  const description = translateUiText(
+    isGeomaticsTenant(tenant?.slug)
+      ? adaptGeomaticsText(getSiteDescription(tenant))
+      : getSiteDescription(tenant),
+    locale,
+  );
   const logo = resolveAssetUrl(
     tenant?.seo?.ogImage ?? tenant?.branding?.logo ?? null,
     origin,
@@ -141,7 +152,10 @@ export default async function RootLayout({
 
   if (tenantContextRaw) {
     try {
-      tenantContext = JSON.parse(Buffer.from(tenantContextRaw, "base64").toString("utf-8"));
+      const parsed = JSON.parse(Buffer.from(tenantContextRaw, "base64").toString("utf-8"));
+      tenantContext = isGeomaticsTenantContext(parsed)
+        ? adaptGeomaticsCopyDeep(parsed)
+        : parsed;
     } catch (e) {
       console.error("Failed to parse tenant context from header", e);
     }

@@ -13,6 +13,8 @@ import { ActiveExamProvider } from "@/features/exam-session/providers/ActiveExam
 import type { TenantByDomainResponse } from "@/features/tenant-bootstrap/types";
 import { InstallPromptBridge } from "@/components/pwa/InstallPromptBridge";
 import { PwaUpdateBridge } from "@/components/pwa/PwaUpdateBridge";
+import { TenantAudienceCopy } from "@/components/layout/TenantAudienceCopy";
+import { isGeomaticsTenant, isGeomaticsTenantContext } from "@/lib/tenant-copy";
 import {
   tenantSeedPlatformBranding,
   tenantSeedToActiveTenant,
@@ -88,6 +90,9 @@ export function AppProviders({
               <PwaUpdateBridge />
               <TenantFontProvider />
               <BrandThemeProvider />
+              <TenantAudienceCopy
+                enabled={isGeomaticsTenant(initialTenant?.slug) || isGeomaticsTenantContext(tenantContext)}
+              />
               {children}
               <ActiveExamProvider />
               <Toaster />
