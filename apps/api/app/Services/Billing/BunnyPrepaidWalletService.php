@@ -99,8 +99,11 @@ class BunnyPrepaidWalletService
             $walletBalance = $wallets->has($tenant->id) ? round((float) $wallets->get($tenant->id)->balance, 2) : 0.0;
             $monthCharge = $attribution['single_tenant'] && $attribution['tenant_id'] === $tenant->id
                 ? round($monthCharges, 2) : 0.0;
-            if ($allocated === 0.0 && $consumed === 0.0 && $walletBalance === 0.0 && ! $attribution['tenant_ids']) continue;
-            $state = $walletBalance <= 0 ? 'exhausted' : ($walletBalance <= (float) $this->notifications->thresholdUsd($tenant) ? 'low' : 'healthy');
+            $hasBunnyWallet = $wallets->has($tenant->id) || $allocated > 0.0 || $consumed > 0.0;
+            if (! $hasBunnyWallet && ! in_array($tenant->id, $attribution['tenant_ids'], true)) continue;
+            $state = ! $hasBunnyWallet ? 'none'
+                : ($walletBalance <= 0 ? 'exhausted'
+                    : ($walletBalance <= (float) $this->notifications->thresholdUsd($tenant) ? 'low' : 'healthy'));
             $tenantAlert = $activeAlerts->get($tenant->id);
             $rows[] = [
                 'tenant_id' => $tenant->id,
@@ -113,7 +116,7 @@ class BunnyPrepaidWalletService
                 'month_charges_usd' => number_format($monthCharge, 2, '.', ''),
                 'shortfall_usd' => number_format(round((float) ($shortfallByTenant[$tenant->id] ?? 0), 2), 2, '.', ''),
                 'low_balance_threshold_usd' => $this->notifications->thresholdUsd($tenant),
-                'service_state' => $state,
+                'service_state' => $state === 'healthy' ? 'active' : $state,
                 'bunny_paused' => $state === 'exhausted',
                 'active_alert' => $tenantAlert ? $tenantAlert->alert_type : null,
                 'last_sync_at' => $usageRows->get($tenant->id)?->last_sync_at,
@@ -313,7 +316,7 @@ class BunnyPrepaidWalletService
                     'created_by' => $actor?->id,
                     'source_snapshot_id' => null,
                     'idempotency_key' => $key,
-                    'meta' => json_encode([
+                    'meta' => [
                         'billing_period' => $month,
                         'source' => 'bunny_core_billing',
                         'bunny_month_charges_usd' => $snapshot['bunny_account']['this_month_charges_usd'],
@@ -326,7 +329,7 @@ class BunnyPrepaidWalletService
                         'storage_charges_usd' => $snapshot['bunny_account']['storage_charges_usd'],
                         'tax_charges_usd' => $snapshot['bunny_account']['tax_charges_usd'],
                         'billable_bandwidth_bytes' => $snapshot['bunny_account']['billable_bandwidth_bytes'],
-                    ], JSON_THROW_ON_ERROR),
+                    ],
                 ]);
 
                 $notificationState = $this->notifications->syncState(
