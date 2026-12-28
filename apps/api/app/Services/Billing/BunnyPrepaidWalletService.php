@@ -8,7 +8,6 @@ use App\Models\MediaAsset;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Bunny\BunnyService;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,14 +16,19 @@ use Throwable;
 /**
  * Bunny is a single prepaid USD account shared by tenants. This service ties
  * tenant wallets (USD) to the live Bunny /billing balance so an admin can only
- * allocate credit that actually exists on the Bunny account, and exact Bunny
- * invoices can be charged to tenant wallets once.
+ * allocate credit that actually exists on the Bunny account, and only the
+ * incremental Bunny invoice delta is charged to the owning tenant's wallet.
+ *
+ * The Bunny master balance is never debited by this service: tenants consume
+ * their own prepaid allocation only, and Bunny service is paused once their
+ * allocation reaches zero.
  */
 class BunnyPrepaidWalletService
 {
     public function __construct(
         private readonly BunnyService $bunny,
         private readonly BillingWalletService $wallets,
+        private readonly BunnyPrepaidNotificationService $notifications,
     ) {}
 
     /** @return array<string, mixed> */
@@ -64,17 +68,30 @@ class BunnyPrepaidWalletService
         $wallets = BillingWallet::withoutGlobalScopes()->where('currency', 'USD')->get()->keyBy('tenant_id');
         $allocatedRows = DB::table('bunny_prepaid_allocations')
             ->selectRaw('tenant_id, SUM(amount_usd) AS total, COUNT(*) AS count')->groupBy('tenant_id')->get()->keyBy('tenant_id');
-        $usageRows = BillingWalletTransaction::withoutGlobalScopes()
-            ->where('type', 'usage_charge')->where('currency', 'USD')
-            ->selectRaw('tenant_id, SUM(ABS(amount)) AS total')->groupBy('tenant_id')->get()->keyBy('tenant_id');
+        $usageQuery = BillingWalletTransaction::withoutGlobalScopes()
+            ->where('type', 'usage_charge')->where('currency', 'USD')->where('reference', 'like', 'BUNNY-%');
+        $usageRows = (clone $usageQuery)->selectRaw('tenant_id, SUM(ABS(amount)) AS total, MAX(created_at) AS last_sync_at')->groupBy('tenant_id')->get()->keyBy('tenant_id');
+        $lastSyncAt = (clone $usageQuery)->max('created_at');
+        $shortfallRows = (clone $usageQuery)
+            ->where('meta', 'like', '%"shortfall_usd":"%')
+            ->get(['tenant_id', 'meta']);
+        $shortfallByTenant = [];
+        foreach ($shortfallRows as $row) {
+            $meta = json_decode((string) $row->meta, true);
+            $value = (float) ($meta['shortfall_usd'] ?? 0);
+            if ($value > 0) $shortfallByTenant[$row->tenant_id] = ($shortfallByTenant[$row->tenant_id] ?? 0.0) + $value;
+        }
+        $activeAlerts = DB::table('billing_alerts')
+            ->whereIn('alert_type', ['bunny_prepaid_low_balance', 'bunny_prepaid_exhausted'])
+            ->whereNull('resolved_at')->get()->keyBy('tenant_id');
 
         $totalAllocated = round((float) $allocatedRows->sum('total'), 2);
         $totalConsumed = round((float) $usageRows->sum('total'), 2);
-        $totalRemaining = floor(($totalAllocated - $totalConsumed) * 100) / 100;
+        $totalRemaining = max(0.0, floor(($totalAllocated - $totalConsumed) * 100) / 100);
         $available = max(0.0, floor(($balance - $totalRemaining) * 100) / 100);
 
         $attribution = $this->monthAttribution();
-        $tenants = Tenant::withoutGlobalScopes()->orderBy('name')->get(['id', 'name', 'slug']);
+        $tenants = Tenant::withoutGlobalScopes()->orderBy('name')->get(['id', 'name', 'slug', 'settings_json']);
         $rows = [];
         foreach ($tenants as $tenant) {
             $allocated = round((float) ($allocatedRows->get($tenant->id)?->total ?? 0), 2);
@@ -83,6 +100,8 @@ class BunnyPrepaidWalletService
             $monthCharge = $attribution['single_tenant'] && $attribution['tenant_id'] === $tenant->id
                 ? round($monthCharges, 2) : 0.0;
             if ($allocated === 0.0 && $consumed === 0.0 && $walletBalance === 0.0 && ! $attribution['tenant_ids']) continue;
+            $state = $walletBalance <= 0 ? 'exhausted' : ($walletBalance <= (float) $this->notifications->thresholdUsd($tenant) ? 'low' : 'healthy');
+            $tenantAlert = $activeAlerts->get($tenant->id);
             $rows[] = [
                 'tenant_id' => $tenant->id,
                 'name' => $tenant->name,
@@ -90,8 +109,14 @@ class BunnyPrepaidWalletService
                 'allocated_usd' => number_format($allocated, 2, '.', ''),
                 'consumed_usd' => number_format($consumed, 2, '.', ''),
                 'remaining_usd' => number_format($walletBalance, 2, '.', ''),
-                'ledger_remaining_usd' => number_format($allocated - $consumed, 2, '.', ''),
+                'ledger_remaining_usd' => number_format(max(0.0, $allocated - $consumed), 2, '.', ''),
                 'month_charges_usd' => number_format($monthCharge, 2, '.', ''),
+                'shortfall_usd' => number_format(round((float) ($shortfallByTenant[$tenant->id] ?? 0), 2), 2, '.', ''),
+                'low_balance_threshold_usd' => $this->notifications->thresholdUsd($tenant),
+                'service_state' => $state,
+                'bunny_paused' => $state === 'exhausted',
+                'active_alert' => $tenantAlert ? $tenantAlert->alert_type : null,
+                'last_sync_at' => $usageRows->get($tenant->id)?->last_sync_at,
                 'is_bunny_owner' => in_array($tenant->id, $attribution['tenant_ids'], true),
                 'currency' => 'USD',
             ];
@@ -114,7 +139,14 @@ class BunnyPrepaidWalletService
                 'consumed_usd' => number_format($totalConsumed, 2, '.', ''),
                 'remaining_usd' => number_format($totalRemaining, 2, '.', ''),
                 'available_to_allocate_usd' => number_format($available, 2, '.', ''),
+                'shortfall_usd' => number_format(round(array_sum($shortfallByTenant), 2), 2, '.', ''),
+                'last_sync_at' => $lastSyncAt,
                 'currency' => 'USD',
+            ],
+            'settings' => [
+                'low_balance_threshold_usd' => number_format((float) config('billing.bunny_prepaid.low_balance_threshold_usd', '2.00'), 2, '.', ''),
+                'zero_balance_policy' => config('billing.bunny_prepaid.zero_balance_policy', 'block_both'),
+                'sync_interval_minutes' => (int) config('billing.bunny_prepaid.sync_interval_minutes', 30),
             ],
             'attribution' => $attribution,
             'tenants' => $rows,
@@ -192,12 +224,23 @@ class BunnyPrepaidWalletService
                     'updated_at' => now('UTC'),
                 ]);
 
-                return ['already_applied' => false, 'transaction' => $credited['transaction'], 'snapshot' => $this->snapshot()];
+                $wallet->refresh();
+                $notificationState = $this->notifications->syncState($tenant, (string) $wallet->balance, '0.00');
+
+                return ['already_applied' => false, 'transaction' => $credited['transaction'],
+                    'notification_state' => $notificationState,
+                    'snapshot' => $this->snapshot()];
             });
         });
     }
 
-    /** Charge the exact Bunny month-to-date invoice to the owning tenant wallet once. */
+    /**
+     * Sync incremental Bunny usage to the owning tenant's prepaid USD wallet.
+     * Only the positive difference since the previous sync is charged, so an
+     * increasing month-to-date invoice never double-charges the tenant.
+     *
+     * @return array<string, mixed>
+     */
     public function syncMonthCharges(?User $actor): array
     {
         return Cache::lock('bunny-prepaid-allocation', 15)->block(20, function () use ($actor): array {
@@ -208,25 +251,54 @@ class BunnyPrepaidWalletService
                     return ['applied' => false, 'reason' => 'Multiple tenants have active Bunny videos; exact auto-charge is disabled.', 'snapshot' => $snapshot];
                 }
                 $tenantId = (int) $attribution['tenant_id'];
-                $amount = round((float) $snapshot['bunny_account']['this_month_charges_usd'], 2);
-                if ($amount <= 0) {
-                    return ['applied' => false, 'reason' => 'No Bunny charges in the current month.', 'snapshot' => $snapshot];
-                }
+                $tenant = Tenant::withoutGlobalScopes()->findOrFail($tenantId);
                 $month = now('UTC')->format('Y-m');
-                $key = 'bunny-month-charge:'.$month.':'.number_format($amount, 2, '.', '');
+                $cumulative = round((float) $snapshot['bunny_account']['this_month_charges_usd'], 2);
+                $wallet = BillingWallet::withoutGlobalScopes()->where('tenant_id', $tenantId)->first();
+
+                $priorRows = BillingWalletTransaction::withoutGlobalScopes()
+                    ->where('tenant_id', $tenantId)
+                    ->where('type', 'usage_charge')
+                    ->where('currency', 'USD')
+                    ->where('meta->source', 'bunny_core_billing')
+                    ->where('meta->billing_period', $month)
+                    ->orderBy('id')->get(['meta']);
+                $previousSynced = round((float) $priorRows->map(fn (BillingWalletTransaction $tx): float =>
+                    (float) (json_decode((string) $tx->meta, true)['bunny_month_charges_usd'] ?? 0))->max(), 2);
+                $cumulativeShortfall = round((float) $priorRows->sum(fn (BillingWalletTransaction $tx): float =>
+                    (float) (json_decode((string) $tx->meta, true)['shortfall_usd'] ?? 0)), 2);
+
+                $delta = max(0.0, round($cumulative - $previousSynced, 2));
+                $key = 'bunny-month-charge:'.$month.':'.number_format($cumulative, 2, '.', '');
                 $existing = BillingWalletTransaction::withoutGlobalScopes()
                     ->where('tenant_id', $tenantId)->where('idempotency_key', $key)->first();
                 if ($existing) {
-                    return ['applied' => false, 'already_applied' => true, 'transaction' => $existing, 'snapshot' => $snapshot];
+                    $notificationState = $this->syncNotificationState($tenant, $wallet, number_format($cumulativeShortfall, 2, '.', ''));
+                    return ['applied' => false, 'already_applied' => true, 'transaction' => $existing,
+                        'cumulative_usd' => number_format($cumulative, 2, '.', ''),
+                        'billed_usd' => number_format($previousSynced, 2, '.', ''),
+                        'delta_usd' => '0.00',
+                        'notification_state' => $notificationState,
+                        'snapshot' => $this->snapshot()];
                 }
 
-                $wallet = BillingWallet::withoutGlobalScopes()->where('tenant_id', $tenantId)->first();
                 if (! $wallet || $wallet->currency !== 'USD') {
                     return ['applied' => false, 'reason' => 'Tenant has no USD prepaid wallet.', 'snapshot' => $snapshot];
                 }
-                $deduct = min(round((float) $wallet->balance, 2), $amount);
-                $shortfall = round($amount - $deduct, 2);
-                $newBalance = number_format(round((float) $wallet->balance - $deduct, 2), 2, '.', '');
+                if ($delta <= 0) {
+                    $notificationState = $this->syncNotificationState($tenant, $wallet, number_format($cumulativeShortfall, 2, '.', ''));
+                    return ['applied' => false, 'already_applied' => false, 'reason' => 'Bunny invoice has not increased since the last sync.',
+                        'cumulative_usd' => number_format($cumulative, 2, '.', ''),
+                        'billed_usd' => number_format($previousSynced, 2, '.', ''),
+                        'delta_usd' => '0.00',
+                        'notification_state' => $notificationState,
+                        'snapshot' => $this->snapshot()];
+                }
+
+                $availableBalance = round((float) $wallet->balance, 2);
+                $deduct = min($availableBalance, $delta);
+                $shortfall = round($delta - $deduct, 2);
+                $newBalance = number_format(round($availableBalance - $deduct, 2), 2, '.', '');
                 $wallet->update(['balance' => $newBalance]);
 
                 $transaction = BillingWalletTransaction::create([
@@ -236,8 +308,8 @@ class BunnyPrepaidWalletService
                     'amount' => number_format(-$deduct, 2, '.', ''),
                     'balance_after' => $newBalance,
                     'currency' => 'USD',
-                    'reference' => 'BUNNY-'.$month,
-                    'reason' => 'Exact Bunny '.$month.' invoice (traffic + storage + VAT)'.($shortfall > 0 ? '; prepaid balance exhausted, shortfall $'.number_format($shortfall, 2, '.', '') : ''),
+                    'reference' => 'BUNNY-'.$month.'-'.strtoupper(substr(sha1($key), 0, 8)),
+                    'reason' => 'Exact Bunny '.$month.' invoice delta (traffic + storage + VAT)'.($shortfall > 0 ? '; prepaid balance exhausted, shortfall $'.number_format($shortfall, 2, '.', '') : ''),
                     'created_by' => $actor?->id,
                     'source_snapshot_id' => null,
                     'idempotency_key' => $key,
@@ -245,18 +317,47 @@ class BunnyPrepaidWalletService
                         'billing_period' => $month,
                         'source' => 'bunny_core_billing',
                         'bunny_month_charges_usd' => $snapshot['bunny_account']['this_month_charges_usd'],
+                        'bunny_previously_billed_usd' => number_format($previousSynced, 2, '.', ''),
+                        'delta_usd' => number_format($delta, 2, '.', ''),
+                        'deducted_usd' => number_format($deduct, 2, '.', ''),
+                        'shortfall_usd' => number_format($shortfall, 2, '.', ''),
                         'bunny_balance_usd' => $snapshot['bunny_account']['balance_usd'],
                         'traffic_charges_usd' => $snapshot['bunny_account']['traffic_charges_usd'],
                         'storage_charges_usd' => $snapshot['bunny_account']['storage_charges_usd'],
                         'tax_charges_usd' => $snapshot['bunny_account']['tax_charges_usd'],
                         'billable_bandwidth_bytes' => $snapshot['bunny_account']['billable_bandwidth_bytes'],
-                        'shortfall_usd' => number_format($shortfall, 2, '.', ''),
                     ], JSON_THROW_ON_ERROR),
                 ]);
 
-                return ['applied' => $deduct > 0, 'already_applied' => false, 'shortfall_usd' => number_format($shortfall, 2, '.', ''), 'transaction' => $transaction, 'snapshot' => $this->snapshot()];
+                $notificationState = $this->notifications->syncState(
+                    $tenant,
+                    $newBalance,
+                    number_format($cumulativeShortfall + $shortfall, 2, '.', ''),
+                );
+
+                return [
+                    'applied' => true,
+                    'already_applied' => false,
+                    'cumulative_usd' => number_format($cumulative, 2, '.', ''),
+                    'billed_usd' => number_format($previousSynced, 2, '.', ''),
+                    'delta_usd' => number_format($delta, 2, '.', ''),
+                    'deducted_usd' => number_format($deduct, 2, '.', ''),
+                    'shortfall_usd' => number_format($shortfall, 2, '.', ''),
+                    'notification_state' => $notificationState,
+                    'transaction' => $transaction,
+                    'snapshot' => $this->snapshot(),
+                ];
             });
         });
+    }
+
+    private function syncNotificationState(Tenant $tenant, ?BillingWallet $wallet, string $shortfall = '0.00'): array
+    {
+        $hasAllocation = DB::table('bunny_prepaid_allocations')->where('tenant_id', $tenant->id)->exists();
+        if (! $hasAllocation && (float) $shortfall <= 0) {
+            return ['state' => 'unfunded', 'threshold_usd' => $this->notifications->thresholdUsd($tenant), 'notified' => 0];
+        }
+        return $this->notifications->syncState($tenant, $wallet ? (string) $wallet->balance : '0.00', $shortfall);
     }
 
     /** @return array<string, mixed> */

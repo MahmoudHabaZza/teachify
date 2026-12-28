@@ -30,10 +30,40 @@ class TenantBillingWalletController extends Controller
             ->latest('id')
             ->paginate($filters['per_page'] ?? 20);
 
+        $balance = (float) ($wallet?->balance ?? '0.00');
+        $currency = $wallet?->currency ?? ($tenant->currency ?: 'EGP');
+        $threshold = app(\App\Services\Billing\BunnyPrepaidNotificationService::class)->thresholdUsd($tenant);
+        $isBunnyWallet = $currency === 'USD' && (
+            \Illuminate\Support\Facades\DB::table('bunny_prepaid_allocations')->where('tenant_id', $tenant->id)->exists()
+            || \Illuminate\Support\Facades\DB::table('billing_alerts')->where('tenant_id', $tenant->id)
+                ->whereIn('alert_type', ['bunny_prepaid_low_balance', 'bunny_prepaid_exhausted'])->whereNull('resolved_at')->exists()
+        );
+        $serviceState = ! $isBunnyWallet ? 'none' : ($balance <= 0 ? 'paused' : ($balance <= (float) $threshold ? 'low' : 'active'));
+        $lastSyncAt = BillingWalletTransaction::query()
+            ->where('tenant_id', $tenant->id)->where('type', 'usage_charge')->where('currency', 'USD')
+            ->where('reference', 'like', 'BUNNY-%')->max('created_at');
+        $shortfallUsd = number_format((float) BillingWalletTransaction::query()
+            ->where('tenant_id', $tenant->id)->where('type', 'usage_charge')->where('currency', 'USD')
+            ->where('reference', 'like', 'BUNNY-%')->get(['meta'])
+            ->sum(fn (BillingWalletTransaction $tx): float => (float) (json_decode((string) $tx->meta, true)['shortfall_usd'] ?? 0)), 2, '.', '');
+
         return response()->json([
             'wallet' => [
                 'balance' => $wallet?->balance ?? '0.00',
-                'currency' => $wallet?->currency ?? ($tenant->currency ?: 'EGP'),
+                'currency' => $currency,
+            ],
+            'bunny_prepaid' => [
+                'service_state' => $serviceState,
+                'service_paused' => $serviceState === 'paused',
+                'remaining_usd' => number_format($balance, 2, '.', ''),
+                'low_balance_threshold_usd' => $threshold,
+                'shortfall_usd' => $shortfallUsd,
+                'last_charge_sync_at' => $lastSyncAt,
+                'message' => $serviceState === 'paused'
+                    ? __('billing.bunny_prepaid_paused', ['amount' => number_format($balance, 2, '.', '')])
+                    : ($serviceState === 'low'
+                        ? __('billing.bunny_prepaid_low', ['amount' => number_format($balance, 2, '.', ''), 'threshold' => $threshold])
+                        : null),
             ],
             'transactions' => collect($transactions->items())->map(fn (BillingWalletTransaction $transaction): array => [
                 'id' => $transaction->id,

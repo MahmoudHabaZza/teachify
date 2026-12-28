@@ -21,5 +21,10 @@ return [
         'max_attempts' => (int) env('BUNNY_API_MAX_ATTEMPTS', 4),
         'backoff_base_ms' => (int) env('BUNNY_API_BACKOFF_BASE_MS', 250),
     ],
+    'bunny_prepaid' => [
+        'low_balance_threshold_usd' => env('BUNNY_PREPAID_LOW_BALANCE_THRESHOLD_USD', '2.00'),
+        'zero_balance_policy' => env('BUNNY_PREPAID_ZERO_BALANCE_POLICY', 'block_both'),
+        'sync_interval_minutes' => (int) env('BUNNY_PREPAID_SYNC_INTERVAL_MINUTES', 30),
+    ],
     'region_mapping' => [],
 ];

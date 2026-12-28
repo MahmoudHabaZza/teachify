@@ -329,7 +329,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/media-library/upload/resumable/{session}/resume', [MediaLibraryUploadController::class, 'resumableResume']);
         Route::post('/media-library/upload/resumable/{session}/finalize', [MediaLibraryUploadController::class, 'resumableFinalize'])->middleware('billing.restriction:upload');
         Route::get('/media-library/assets/{asset}/status', [MediaLibraryUploadController::class, 'status']);
-        Route::get('/media-library/assets/{asset}/signed-url', [MediaLibraryUploadController::class, 'signedUrl']);
+        Route::get('/media-library/assets/{asset}/signed-url', [MediaLibraryUploadController::class, 'signedUrl'])->middleware('billing.restriction:playback');
 
         Route::get('/courses', [CourseController::class, 'index']);
         Route::post('/courses', [CourseController::class, 'store']);
@@ -767,20 +767,20 @@ Route::prefix('v1')->group(function () {
             Route::get('/storage', [MediaLibraryMetricsController::class, 'storage']);
             Route::get('/recent', [MediaLibraryMetricsController::class, 'recent']);
 
-            Route::post('/upload/intent', [MediaLibraryUploadController::class, 'uploadIntent']);
-            Route::post('/upload/file', [MediaLibraryUploadController::class, 'uploadFile']);
-            Route::put('/upload/local/{session}', [MediaLibraryUploadController::class, 'uploadLocalBytes']);
-            Route::post('/upload/{session}/confirm', [MediaLibraryUploadController::class, 'confirmUpload']);
+            Route::post('/upload/intent', [MediaLibraryUploadController::class, 'uploadIntent'])->middleware('billing.restriction:upload');
+            Route::post('/upload/file', [MediaLibraryUploadController::class, 'uploadFile'])->middleware('billing.restriction:upload');
+            Route::put('/upload/local/{session}', [MediaLibraryUploadController::class, 'uploadLocalBytes'])->middleware('billing.restriction:upload');
+            Route::post('/upload/{session}/confirm', [MediaLibraryUploadController::class, 'confirmUpload'])->middleware('billing.restriction:upload');
             Route::get('/assets/{asset}/status', [MediaLibraryUploadController::class, 'status']);
-            Route::get('/assets/{asset}/signed-url', [MediaLibraryUploadController::class, 'signedUrl']);
+            Route::get('/assets/{asset}/signed-url', [MediaLibraryUploadController::class, 'signedUrl'])->middleware('billing.restriction:playback');
 
             // Resumable multipart upload pipeline (backend transport).
-            Route::post('/upload/resumable/intent', [MediaLibraryUploadController::class, 'resumableIntent']);
+            Route::post('/upload/resumable/intent', [MediaLibraryUploadController::class, 'resumableIntent'])->middleware('billing.restriction:upload');
             Route::put('/upload/resumable/{session}/chunk', [MediaLibraryUploadController::class, 'resumableChunk'])
                 ->withoutMiddleware('throttle:api')
-                ->middleware('throttle:resumable-upload');
-            Route::get('/upload/resumable/{session}/resume', [MediaLibraryUploadController::class, 'resumableResume']);
-            Route::post('/upload/resumable/{session}/finalize', [MediaLibraryUploadController::class, 'resumableFinalize']);
+                ->middleware(['throttle:resumable-upload', 'billing.restriction:upload']);
+            Route::get('/upload/resumable/{session}/resume', [MediaLibraryUploadController::class, 'resumableResume'])->middleware('billing.restriction:upload');
+            Route::post('/upload/resumable/{session}/finalize', [MediaLibraryUploadController::class, 'resumableFinalize'])->middleware('billing.restriction:upload');
         });
 
         Route::get('/modules/metrics', [CourseModuleController::class, 'metrics']);

@@ -55,4 +55,8 @@ Schedule::command(\App\Console\Commands\ProcessOverdueBillingInvoicesCommand::cl
 Schedule::command(\App\Console\Commands\VerifyBillingLedgerIntegrityCommand::class)
     ->dailyAt('05:00')
     ->withoutOverlapping();
+// Incremental exact Bunny invoice sync and low/exhausted balance alerts.
+Schedule::command(\App\Console\Commands\SyncBunnyPrepaidChargesCommand::class)
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(10);
 

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'bunny_prepaid_paused' => 'Your allocated Bunny balance is exhausted ($:amount). Video playback and uploads are paused until the platform admin allocates more credit.',
+    'bunny_prepaid_low' => 'Your allocated Bunny balance is running low ($:amount; alert threshold $:threshold). Please contact the platform admin to top up before service is paused.',
+    'bunny_prepaid_upload_blocked' => 'Your allocated Bunny balance is exhausted. Uploads are paused until the platform admin allocates more USD credit.',
+    'bunny_prepaid_playback_paused' => 'Your allocated Bunny balance is exhausted. Playback is paused until the platform admin allocates more USD credit.',
     'topup_submitted' => 'Your top-up request was submitted for review.',
     'topup_submitted_title' => 'Wallet top-up request submitted',
     'topup_cancelled' => 'The pending top-up request was cancelled.',

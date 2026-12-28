@@ -23,6 +23,7 @@ import { DashboardResources } from "@/features/dashboard/components/DashboardRes
 import { DashboardSummary } from "@/features/dashboard/components/DashboardSummary";
 import { exportTeacherDashboardCsv } from "@/features/dashboard/export";
 import type { DashboardQueryParams } from "@/features/dashboard/types";
+import { BunnyPrepaidStatusBanner } from "@/features/billing/components/BunnyPrepaidStatusBanner";
 
 function formatToday() {
   return new Intl.DateTimeFormat("ar-EG", {
@@ -91,6 +92,8 @@ function DashboardHomePage() {
           }
         />
       </motion.div>
+
+      <BunnyPrepaidStatusBanner/>
 
       <AppSection className="pt-0">
         <DashboardPeriodFilter
