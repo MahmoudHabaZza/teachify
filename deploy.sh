@@ -180,6 +180,10 @@ log "Restarting PM2 processes..."
 cd "$PROJECT"
 pm2 restart all 2>/dev/null && ok "PM2 restarted" || warn "PM2 restart failed (might not be running)"
 
+# ── 6. Cleanup stale build artifacts ─────────
+log "Cleaning stale build artifacts..."
+bash "$PROJECT/scripts/cleanup-stale-builds.sh" "$PROJECT" && ok "stale artifacts cleaned" || warn "cleanup skipped"
+
 # ── Summary ──────────────────────────────────
 END=$(date +%s)
 DURATION=$((END - START))

@@ -76,3 +76,11 @@ tmp_cookies.txt
 *.pem
 *.key
 .opencode/
+
+# --- Local build/deploy scratch artifacts (never the active .next) ---
+apps/web/.next.*/
+apps/web/.next-*/
+apps/web/.theme-deploy-*/
+.deploy-*/
+!.deploy-backup/
+.globals-css-backup-*
