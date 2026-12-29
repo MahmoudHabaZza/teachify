@@ -6,9 +6,15 @@ import { useAuth } from "@/providers/AuthProvider";
  * Convenience accessors for the current user and auth status.
  */
 export function useCurrentUser() {
-  const { user, status } = useAuth();
+  const { user, status, isHydrated, isBootstrapping } = useAuth();
 
-  return { user, status, isAuthenticated: status === "authenticated" };
+  const isAuthenticated = status === "authenticated";
+  const isAuthResolved =
+    isHydrated &&
+    !isBootstrapping &&
+    (status === "authenticated" || status === "unauthenticated");
+
+  return { user, status, isAuthenticated, isAuthResolved };
 }
 
 export function useAuthStatus() {
