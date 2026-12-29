@@ -7,6 +7,11 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  turbopack: {
+    // apps/web is nested in the monorepo root with its own package-lock;
+    // pin the root so Turbopack does not trace the whole workspace.
+    root: __dirname,
+  },
   ...(isDev && {
     allowedDevOrigins: ["academy.test", "*.academy.test"],
   }),
