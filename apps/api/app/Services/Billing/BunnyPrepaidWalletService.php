@@ -31,6 +31,16 @@ class BunnyPrepaidWalletService
         private readonly BunnyPrepaidNotificationService $notifications,
     ) {}
 
+    /**
+     * Live Bunny balance minus tenant allocations that have not been consumed.
+     * Used to prevent voucher/top-up credits from exceeding the actual Bunny
+     * prepaid balance.
+     */
+    public function availableToAllocateUsd(): string
+    {
+        return (string) ($this->snapshot()['totals']['available_to_allocate_usd'] ?? '0.00');
+    }
+
     /** @return array<string, mixed> */
     public function snapshot(): array
     {

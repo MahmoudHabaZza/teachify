@@ -35,6 +35,43 @@ class BillingVoucherService
         }, attempts: 3);
     }
 
+    /**
+     * Validate a code for a tenant without redeeming it. Allows callers (e.g.
+     * Bunny USD vouchers) to enforce extra capacity limits before crediting.
+     */
+    public function inspect(Tenant $tenant, string $rawCode): object
+    {
+        if (! $this->methods->enabled('voucher', $tenant->id)) {
+            throw ValidationException::withMessages(['voucher' => ['Voucher redemption is disabled.']]);
+        }
+        $code = strtoupper(preg_replace('/[^A-Z0-9]/', '', $rawCode) ?? '');
+        if (! $this->validChecksum($code)) {
+            throw ValidationException::withMessages(['voucher' => ['Voucher code is invalid.']]);
+        }
+        $voucher = DB::table('billing_vouchers')->where('code_hash', hash('sha256', $code))->first();
+        if (! $voucher) {
+            throw ValidationException::withMessages(['voucher' => ['Voucher is unavailable or not valid for this tenant.']]);
+        }
+        if ($voucher->redeemed_at) {
+            throw ValidationException::withMessages(['voucher' => ['This voucher has already been redeemed.']]);
+        }
+        if ($voucher->revoked_at || DB::table('billing_voucher_batches')->where('id', $voucher->batch_id)->whereNotNull('revoked_at')->exists()) {
+            throw ValidationException::withMessages(['voucher' => ['This voucher has been revoked.']]);
+        }
+        if ($voucher->expires_at && now()->greaterThan($voucher->expires_at)) {
+            throw ValidationException::withMessages(['voucher' => ['This voucher has expired.']]);
+        }
+        if ($voucher->restricted_tenant_id && (int) $voucher->restricted_tenant_id !== $tenant->id) {
+            throw ValidationException::withMessages(['voucher' => ['This voucher is not valid for this tenant.']]);
+        }
+        $wallet = $this->wallets->wallet($tenant);
+        if ($wallet->currency !== $voucher->currency) {
+            throw ValidationException::withMessages(['voucher' => ['Voucher currency does not match your wallet.']]);
+        }
+
+        return $voucher;
+    }
+
     public function redeem(Tenant $tenant, User $user, string $rawCode, string $ip): array
     {
         if (! $this->methods->enabled('voucher', $tenant->id)) throw ValidationException::withMessages(['voucher' => ['Voucher redemption is disabled.']]);

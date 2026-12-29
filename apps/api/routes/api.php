@@ -566,6 +566,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/teacher/billing/topups/{topup}/cancel', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'cancel'])->whereNumber('topup');
         Route::get('/teacher/billing/topups/receipts/{receipt}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'receipt'])->whereNumber('receipt')->middleware('signed')->name('billing.receipt');
         Route::get('/teacher/billing/topups/invoices/{invoice}', [\App\Http\Controllers\Api\v1\TenantBillingTopupController::class, 'invoice'])->whereNumber('invoice');
+        Route::get('/teacher/billing/bunny', [\App\Http\Controllers\Api\v1\TenantBunnyWalletController::class, 'show']);
+        Route::post('/teacher/billing/bunny/redeem', [\App\Http\Controllers\Api\v1\TenantBunnyWalletController::class, 'redeemVoucher'])->middleware('throttle:10,1');
+        Route::post('/teacher/billing/bunny/manual-topup', [\App\Http\Controllers\Api\v1\TenantBunnyWalletController::class, 'submitManualTopup'])->middleware('throttle:5,1');
 
         Route::post('/blog/manage/upload-image', [BlogController::class, 'uploadImage'])->middleware('throttle:30,1');
         Route::get('/blog/manage', [BlogController::class, 'manageIndex']);
@@ -1178,6 +1181,9 @@ Route::middleware(['auth:sanctum', 'platform.token', 'platform.admin'])
         Route::get('/bunny-prepaid', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'index']);
         Route::post('/bunny-prepaid/allocate/{tenant}', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'allocate'])->whereNumber('tenant')->middleware('throttle:30,1');
         Route::post('/bunny-prepaid/sync-charges', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'syncCharges'])->middleware('throttle:10,1');
+        Route::get('/bunny-prepaid/vouchers', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'vouchers']);
+        Route::post('/bunny-prepaid/vouchers/generate', [\App\Http\Controllers\Api\Platform\BunnyPrepaidController::class, 'generateVouchers'])->middleware('throttle:20,1');
+        Route::post('/billing-topups/vouchers/{batch}/revoke', [\App\Http\Controllers\Api\v1\Platform\BillingTopupAdminController::class, 'revokeBatch'])->whereNumber('batch');
         Route::get('/tenants', [TenantController::class, 'index']);
         Route::post('/tenants', [TenantController::class, 'store']);
         Route::get('/tenants/{tenant}', [TenantController::class, 'show']);

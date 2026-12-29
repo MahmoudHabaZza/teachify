@@ -48,6 +48,7 @@ const platformNav: NavItem[] = [
   { label: "الباقات", href: "/superadmin/dashboard/plans", icon: Package },
   { label: "إدارة النطاقات", href: "/superadmin/dashboard/domains", icon: Globe },
   { label: "إدارة Bunny", href: "/superadmin/dashboard/bunny-usage", icon: Rabbit },
+  { label: "شحن أرصدة Bunny", href: "/superadmin/dashboard/bunny-recharge", icon: CircleDollarSign },
   { label: "الشحن والفواتير", href: "/superadmin/dashboard/billing-topups", icon: CircleDollarSign },
 ];
 
