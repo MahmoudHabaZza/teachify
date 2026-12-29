@@ -119,6 +119,16 @@ if [ -d "$LOGS" ]; then
   find "$LOGS" -maxdepth 1 -type f -user deplo -exec chgrp www-data {} + 2>/dev/null || true
   find "$LOGS" -maxdepth 1 -type f -user deplo -exec chmod 664 {} + 2>/dev/null || true
 fi
+
+# Recursively fix hash subdirectories (e.g. storage/framework/cache/data/42/69)
+# created by CLI commands running as deplo without inheriting www-data as group.
+# The rate limiter uses the file cache store (CACHE_LIMITER_STORE=file), so a
+# single deplo-owned 0775 subdir makes PHP-FPM fail with fopen(...): No such
+# file or directory when writing throttle counters.
+find "$API/storage" -type d -user deplo -exec chgrp www-data {} + 2>/dev/null || true
+find "$API/storage" -type d -user deplo -exec chmod g+rwx,g+s {} + 2>/dev/null || true
+find "$API/storage/framework/cache/data" -type d -exec chmod g+rwx,g+s {} + 2>/dev/null || true
+find "$API/storage/framework/cache/data" -type f -user deplo -exec chmod g+rw {} + 2>/dev/null || true
 ok "storage permissions fixed"
 
 # ── 3. Backend (API) ─────────────────────────
