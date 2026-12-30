@@ -12,6 +12,8 @@ import {
   Pause,
   SkipBack,
   SkipForward,
+  RotateCcw,
+  RotateCw,
   Volume2,
   VolumeX,
   Maximize,
@@ -33,6 +35,15 @@ interface CourseVideoPlayerProps {
 
 const SKIP_SECONDS = 10;
 
+interface WebkitDocument extends Document {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+}
+
+interface WebkitFullscreenElement extends HTMLElement {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+}
+
 function isHlsUrl(url: string): boolean {
   try {
     const path = new URL(url).pathname.toLowerCase();
@@ -46,275 +57,24 @@ function isHlsUrl(url: string): boolean {
 /*  Bunny iframe player via postMessage                               */
 /* ------------------------------------------------------------------ */
 
-function bunnyCommand(iframe: HTMLIFrameElement, method: string, value?: unknown) {
+function bunnyCommand(
+  iframe: HTMLIFrameElement,
+  method: string,
+  value?: unknown,
+  listener?: string,
+) {
   if (!iframe.contentWindow) return;
   iframe.contentWindow.postMessage(
     {
+      context: "player.js",
+      version: "0.0.0.0",
       method,
       value,
-      ...(value !== undefined ? { params: JSON.stringify([value]) } : {}),
+      ...(listener ? { listener } : {}),
     },
     "*",
   );
 }
-
-interface BunnyControlsProps {
-  iframeRef: React.RefObject<HTMLIFrameElement | null>;
-  isPlaying: boolean;
-  duration: number;
-  currentTime: number;
-  onPlayPause: () => void;
-  onSkipBack: () => void;
-  onSkipForward: () => void;
-  onSeek: (seconds: number) => void;
-  onVolume: (volume: number) => void;
-  onMute: () => void;
-  onFullscreen: () => void;
-  onSpeed: (rate: number) => void;
-}
-
-function BunnyControls({
-  iframeRef,
-  isPlaying,
-  duration,
-  currentTime,
-  onPlayPause,
-  onSkipBack,
-  onSkipForward,
-  onSeek,
-  onVolume,
-  onMute,
-  onFullscreen,
-  onSpeed,
-}: BunnyControlsProps) {
-  const isMuted = useRef(false);
-  const volume = useRef(1);
-  const [isHovered, setIsHovered] = useState(false);
-  const [showControls, setShowControls] = useState(true);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const clearHide = useCallback(() => {
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-  }, []);
-
-  const scheduleHide = useCallback(() => {
-    clearHide();
-    hideTimer.current = setTimeout(() => setShowControls(false), 3000);
-  }, [clearHide]);
-
-  useEffect(() => {
-    const onMouseMove = () => {
-      setShowControls(true);
-      scheduleHide();
-    };
-    const onMouseLeave = () => scheduleHide();
-
-    const el = iframeRef.current;
-    if (!el) return;
-    el.addEventListener("mousemove", onMouseMove);
-    el.addEventListener("mouseleave", onMouseLeave);
-    scheduleHide();
-
-    return () => {
-      el.removeEventListener("mousemove", onMouseMove);
-      el.removeEventListener("mouseleave", onMouseLeave);
-      clearHide();
-    };
-  }, [scheduleHide, clearHide]);
-
-  const handleKey = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === " ") {
-        e.preventDefault();
-        onPlayPause();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        onSkipBack();
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        onSkipForward();
-      } else if (e.key === "f" || e.key === "F") {
-        e.preventDefault();
-        onFullscreen();
-      } else if (e.key === "m" || e.key === "M") {
-        e.preventDefault();
-        onMute();
-      }
-    },
-    [onPlayPause, onSkipBack, onSkipForward, onFullscreen, onMute],
-  );
-
-  useEffect(() => {
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [handleKey]);
-
-  const percent = duration > 0 ? (currentTime / duration) * 100 : 0;
-
-  return (
-    <div
-      className="relative aspect-video w-full bg-black overflow-hidden"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Bunny iframe */}
-      <iframe
-        ref={iframeRef}
-        src={""}
-        title="درس فيديو"
-        allow="autoplay; fullscreen; picture-in-picture"
-        allowFullScreen
-        className="h-full w-full border-0"
-        loading="lazy"
-      />
-
-      {/* Controls overlay */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2 }}
-        className="absolute inset-0 flex flex-col pointer-events-none"
-        onClick={() => {
-          setShowControls(true);
-          scheduleHide();
-        }}
-      >
-          {/* Top bar */}
-          <div className="absolute top-0 left-0 right-0 px-3 py-2 flex items-center justify-between pointer-events-auto z-20 bg-black/40 backdrop-blur-sm">
-            <div className="flex items-center gap-2">
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white"
-                style={{ background: "var(--brand-primary)" }}
-              >
-                <MonitorPlay style={{ width: 16, height: 16 }} />
-              </div>
-              <div className="pointer-events-auto min-w-0">
-                <h2 className="line-clamp-1 text-sm font-bold text-white sm:text-base">
-                  {""}
-                </h2>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onFullscreen}
-              className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-black/60 text-white hover:bg-white/10 transition-colors"
-              aria-label="شاشة كاملة"
-            >
-              <Maximize className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Bottom controls */}
-          <div className="absolute bottom-0 left-0 right-0 px-4 py-3 pointer-events-auto z-20 bg-gradient-to-t from-black/80 via-black/40 to-transparent backdrop-blur-sm">
-            {/* Play / Skip row */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onPlayPause}
-                className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white hover:bg-white/10 active:scale-95 transition-all"
-                aria-label="تشغيل / إيقاف"
-              >
-                {isPlaying ? (
-                  <Pause className="h-5 w-5" />
-                ) : (
-                  <Play className="h-5 w-5" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={onSkipBack}
-                className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/50 text-white hover:bg-white/10 active:scale-95 transition-all"
-                aria-label="إرجاع 10 ثواني"
-                title="- 10ث"
-              >
-                <SkipBack className="h-4 w-4" />
-                <span className="sr-only">إرجاع 10 ثواني</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onSkipForward}
-                className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/50 text-white hover:bg-white/10 active:scale-95 transition-all"
-                aria-label="تقديم 10 ثواني"
-                title="+ 10ث"
-              >
-                <SkipForward className="h-4 w-4" />
-                <span className="sr-only">تقديم 10 ثواني</span>
-              </button>
-            </div>
-
-            {/* Progress bar */}
-            <div className="mt-3 flex items-center gap-2 pointer-events-auto">
-              <span className="text-[10px] text-white/70 min-w-[40px] text-right">
-                {formatDuration(currentTime)}
-              </span>
-              <div
-                className="flex-1 h-1.5 bg-white/20 rounded-full cursor-pointer relative group"
-                onMouseDown={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const offsetX = e.clientX - rect.left;
-                  const ratio = Math.max(0, Math.min(1, offsetX / rect.width));
-                  const targetTime = ratio * duration;
-                  onSeek(targetTime);
-                  bunnyCommand(iframeRef.current!, "seek", targetTime);
-                }}
-              >
-                <div
-                  className="absolute left-0 top-0 h-full bg-white/30 rounded-full"
-                  style={{ width: `0%` }}
-                />
-                <div
-                  className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
-                  style={{ left: `${percent}%`, transform: `translate(-50%, -50%)` }}
-                />
-              </div>
-              <span className="text-[10px] text-white/70 min-w-[40px]">
-                {formatDuration(duration)}
-              </span>
-            </div>
-
-            {/* Right side: volume, speed, fullscreen */}
-            <div className="ml-3 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onMute}
-                className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-white hover:bg-white/10 active:scale-95 transition-all"
-                aria-label="كتم الصوت"
-              >
-                {isMuted.current || volume.current === 0 ? (
-                  <VolumeX className="h-4 w-4" />
-                ) : (
-                  <Volume2 className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onSpeed(1.5)}
-                className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-xs font-medium text-white hover:bg-white/10 transition-all"
-              >
-                1.5×
-              </button>
-
-               <button
-                 type="button"
-                 onClick={onFullscreen}
-                 className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white hover:bg-white/10 transition-all"
-                 aria-label="شاشة كاملة"
-               >
-                 <Maximize className="h-4 w-4" />
-               </button>
-             </div>
-           </div>
-         </motion.div>
-     </div>
-   );
- }
-
-/** ------------------------------------------------------------------ */
-/*  Native HLS video player with custom controls                      */
-/* ------------------------------------------------------------------ */
 
 interface NativeControlsProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -613,12 +373,42 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
   const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [seekHint, setSeekHint] = useState<{ dir: "back" | "forward"; key: number } | null>(null);
 
   // Refs
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const playerFrameRef = useRef<HTMLDivElement>(null);
   const bunnyReadyRef = useRef(false);
+  const currentTimeRef = useRef(0);
+  const durationRef = useRef(0);
+  const pendingSeekRef = useRef<{ delta: number; listener: string } | null>(null);
+  const seekHintTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => { if (seekHintTimer.current) clearTimeout(seekHintTimer.current); }, []);
+
+  /**
+   * Seek relative to the player's real current time (queried live from Bunny
+   * via player.js when available), with an accurate duration clamp and a
+   * short visual confirmation. Never relies on stale React render state.
+   */
+  const applySeek = useCallback((base: number, delta: number) => {
+    const max = durationRef.current > 0 ? durationRef.current : Infinity;
+    const target = Math.min(max, Math.max(0, base + delta));
+    const v = videoRef.current;
+    if (v) {
+      const nativeMax = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : Infinity;
+      v.currentTime = Math.min(nativeMax, target);
+    } else if (iframeRef.current && bunnyReadyRef.current) {
+      bunnyCommand(iframeRef.current, "setCurrentTime", target);
+    }
+    currentTimeRef.current = target;
+    setCurrentTime(target);
+    setSeekHint({ dir: delta < 0 ? "back" : "forward", key: Date.now() });
+    if (seekHintTimer.current) clearTimeout(seekHintTimer.current);
+    seekHintTimer.current = setTimeout(() => setSeekHint(null), 650);
+  }, []);
 
   // HLS setup / teardown
   useEffect(() => {
@@ -661,14 +451,40 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
     const onMessage = (event: MessageEvent) => {
       if (!iframeRef.current || event.source !== iframeRef.current.contentWindow)
         return;
-      const { event: ev, data } = event.data ?? {};
+      const message = typeof event.data === "string"
+        ? (() => { try { return JSON.parse(event.data); } catch { return null; } })()
+        : event.data;
+      if (!message || (message.context && message.context !== "player.js")) return;
+      const ev = message.event;
+      const data = message.value ?? message.data ?? {};
       if (ev === "ready") {
         bunnyReadyRef.current = true;
+        bunnyCommand(iframeRef.current, "addEventListener", "timeupdate", "lesson-timeupdate");
+        bunnyCommand(iframeRef.current, "addEventListener", "play", "lesson-play");
+        bunnyCommand(iframeRef.current, "addEventListener", "pause", "lesson-pause");
+        bunnyCommand(iframeRef.current, "addEventListener", "ended", "lesson-ended");
         bunnyCommand(iframeRef.current, "play");
         setIsPlaying(true);
+      } else if (ev === "getCurrentTime") {
+        const pending = pendingSeekRef.current;
+        if (
+          pending &&
+          (!message.listener || message.listener === pending.listener) &&
+          typeof message.value === "number"
+        ) {
+          pendingSeekRef.current = null;
+          applySeek(message.value, pending.delta);
+        }
       } else if (ev === "timeupdate") {
-        setCurrentTime(data?.currentTime ?? 0);
-        if (data?.duration) setDuration(data.duration);
+        const seconds = data?.seconds ?? data?.currentTime;
+        if (typeof seconds === "number") {
+          currentTimeRef.current = seconds;
+          setCurrentTime(seconds);
+        }
+        if (typeof data?.duration === "number" && data.duration > 0) {
+          durationRef.current = data.duration;
+          setDuration(data.duration);
+        }
       } else if (ev === "play") {
         setIsPlaying(true);
       } else if (ev === "pause") {
@@ -679,7 +495,7 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [applySeek]);
 
   // Play / pause
   const onPlayPause = useCallback(() => {
@@ -697,28 +513,32 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
     }
   }, [isPlaying]);
 
-  // Skip
-  const onSkipBack = useCallback(() => {
+  // Skip ±10s — always anchored to the player's real position
+  const seekBy = useCallback((delta: number) => {
     const v = videoRef.current;
     if (v) {
-      v.currentTime = Math.max(0, v.currentTime - SKIP_SECONDS);
-      setCurrentTime(Math.max(0, currentTime - SKIP_SECONDS));
-    } else if (iframeRef.current && bunnyReadyRef.current) {
-      bunnyCommand(iframeRef.current, "seek", Math.max(0, currentTime - SKIP_SECONDS));
-      setCurrentTime(Math.max(0, currentTime - SKIP_SECONDS));
+      applySeek(v.currentTime, delta);
+      return;
     }
-  }, [currentTime]);
+    const iframe = iframeRef.current;
+    if (!iframe || !bunnyReadyRef.current) {
+      applySeek(currentTimeRef.current, delta);
+      return;
+    }
+    const listener = `lesson-seek-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    pendingSeekRef.current = { delta, listener };
+    bunnyCommand(iframe, "getCurrentTime", undefined, listener);
+    // If the iframe does not answer in time, fall back to the last known position.
+    setTimeout(() => {
+      if (pendingSeekRef.current?.listener === listener) {
+        pendingSeekRef.current = null;
+        applySeek(currentTimeRef.current, delta);
+      }
+    }, 180);
+  }, [applySeek]);
 
-  const onSkipForward = useCallback(() => {
-    const v = videoRef.current;
-    if (v) {
-      v.currentTime = Math.min(duration, v.currentTime + SKIP_SECONDS);
-      setCurrentTime(Math.min(duration, currentTime + SKIP_SECONDS));
-    } else if (iframeRef.current && bunnyReadyRef.current) {
-      bunnyCommand(iframeRef.current, "seek", Math.min(duration, currentTime + SKIP_SECONDS));
-      setCurrentTime(Math.min(duration, currentTime + SKIP_SECONDS));
-    }
-  }, [currentTime, duration]);
+  const onSkipBack = useCallback(() => seekBy(-SKIP_SECONDS), [seekBy]);
+  const onSkipForward = useCallback(() => seekBy(SKIP_SECONDS), [seekBy]);
 
   // Seek
   const onSeek = useCallback((seconds: number) => {
@@ -743,20 +563,46 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
     }
   }, []);
 
-  // Fullscreen
+  // Fullscreen — works with Bunny's own control bar, native iOS and desktop
   const onFullscreen = useCallback(() => {
-    const el = videoRef.current ?? iframeRef.current;
-    if (!el) return;
-    if (!isFullscreen) {
-      if (el.requestFullscreen) el.requestFullscreen();
-      else if ((el as any).webkitRequestFullscreen) (el as any).webkitRequestFullscreen();
-      setIsFullscreen(true);
-    } else {
-      if (document.exitFullscreen) document.exitFullscreen();
-      else if ((document as any).webkitExitFullscreen) (document as any).webkitExitFullscreen();
-      setIsFullscreen(false);
+    const container = playerFrameRef.current;
+    const iframe = iframeRef.current;
+    if (!container) return;
+    const doc = document as WebkitDocument;
+    const active = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    if (active === container || active === iframe || active) {
+      if (document.exitFullscreen) void document.exitFullscreen().catch(() => {});
+      else if (doc.webkitExitFullscreen) void doc.webkitExitFullscreen();
+      return;
     }
-  }, [isFullscreen]);
+
+    const enter = (el: HTMLElement): Promise<void> => {
+      const node = el as WebkitFullscreenElement;
+      if (node.requestFullscreen) {
+        return Promise.resolve(node.requestFullscreen({ navigationUI: "hide" }) as unknown as Promise<void>);
+      }
+      if (node.webkitRequestFullscreen) return Promise.resolve(node.webkitRequestFullscreen());
+      return Promise.reject(new Error("Fullscreen API unavailable"));
+    };
+
+    // Fullscreen the Bunny iframe itself first so its native controls stay
+    // usable; fall back to the player container if the browser refuses.
+    void (iframe ? enter(iframe).catch(() => enter(container)) : enter(container)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const doc = document as WebkitDocument;
+    const syncFullscreen = () => {
+      const active = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+      setIsFullscreen(active === playerFrameRef.current || active === iframeRef.current || !!active);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("webkitfullscreenchange", syncFullscreen);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreen);
+    };
+  }, []);
 
   // Speed
   const onSpeed = useCallback((rate: number) => {
@@ -769,15 +615,22 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
   const onTimeUpdate = useCallback(() => {
     const v = videoRef.current;
     if (v) {
+      currentTimeRef.current = v.currentTime;
       setCurrentTime(v.currentTime);
-      if (v.duration) setDuration(v.duration);
+      if (v.duration) {
+        durationRef.current = v.duration;
+        setDuration(v.duration);
+      }
       setIsPlaying(!v.paused);
     }
   }, []);
 
   const onLoadedMetadata = useCallback(() => {
     const v = videoRef.current;
-    if (v?.duration) setDuration(v.duration);
+    if (v?.duration) {
+      durationRef.current = v.duration;
+      setDuration(v.duration);
+    }
   }, []);
 
   const onPlay = useCallback(() => setIsPlaying(true), []);
@@ -820,6 +673,17 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
           </div>
         </div>
 
+
+        <button
+          type="button"
+          onClick={onFullscreen}
+          aria-label={isFullscreen ? "تصغير الفيديو" : "ملء الشاشة"}
+          title={isFullscreen ? "تصغير الفيديو" : "ملء الشاشة"}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-background/60 text-muted-foreground transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+        >
+          {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+        </button>
+
         <button
           type="button"
           onClick={onClose}
@@ -857,33 +721,73 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0"
+              ref={playerFrameRef}
+              className="absolute inset-0 isolate bg-black"
             >
               {embedUrl ? (
                 <>
                   <iframe
                     ref={iframeRef}
-                    src={embedUrl}
+                    src={`${embedUrl}${embedUrl.includes("?") ? "&" : "?"}playsinline=true`}
                     title={lesson.title}
-                    allow="autoplay; fullscreen; picture-in-picture"
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                     allowFullScreen
                     className="h-full w-full border-0"
                     loading="lazy"
                   />
-                  <BunnyControls
-                    iframeRef={iframeRef}
-                    isPlaying={isPlaying}
-                    duration={duration}
-                    currentTime={currentTime}
-                    onPlayPause={onPlayPause}
-                    onSkipBack={onSkipBack}
-                    onSkipForward={onSkipForward}
-                    onSeek={onSeek}
-                    onVolume={onVolume}
-                    onMute={onMute}
-                    onFullscreen={onFullscreen}
-                    onSpeed={onSpeed}
-                  />
+                  {/* Compact ±10s controls near the edges: never cover Bunny's
+                      native fullscreen/control bar, and visible on mobile
+                      (iOS iframes need their own compositing layer). */}
+                  <div
+                    dir="ltr"
+                    className="pointer-events-none absolute inset-0 z-30 flex items-center justify-between px-2.5 sm:px-5"
+                    style={{ transform: "translateZ(0)" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={onSkipBack}
+                      aria-label="رجوع 10 ثواني"
+                      title="رجوع 10 ثواني"
+                      className="pointer-events-auto relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white/85 opacity-80 shadow-sm backdrop-blur-sm transition duration-200 hover:scale-105 hover:border-white/40 hover:bg-black/65 hover:opacity-100 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 touch-manipulation sm:h-10 sm:w-10 sm:opacity-60"
+                    >
+                      <RotateCcw className="h-[18px] w-[18px]" />
+                      <span className="absolute -bottom-0.5 text-[9px] font-bold leading-none">10</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onSkipForward}
+                      aria-label="تقديم 10 ثواني"
+                      title="تقديم 10 ثواني"
+                      className="pointer-events-auto relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white/85 opacity-80 shadow-sm backdrop-blur-sm transition duration-200 hover:scale-105 hover:border-white/40 hover:bg-black/65 hover:opacity-100 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 touch-manipulation sm:h-10 sm:w-10 sm:opacity-60"
+                    >
+                      <RotateCw className="h-[18px] w-[18px]" />
+                      <span className="absolute -bottom-0.5 text-[9px] font-bold leading-none">10</span>
+                    </button>
+                  </div>
+                  <div
+                    className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"
+                    style={{ transform: "translateZ(0)" }}
+                  >
+                    <AnimatePresence>
+                      {seekHint && (
+                        <motion.div
+                          key={seekHint.key}
+                          initial={{ opacity: 0, scale: 0.92 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          transition={{ duration: 0.16 }}
+                          className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3.5 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md"
+                        >
+                          {seekHint.dir === "back" ? (
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          ) : (
+                            <RotateCw className="h-3.5 w-3.5" />
+                          )}
+                          <span>{seekHint.dir === "back" ? "-10s" : "+10s"}</span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </>
               ) : playbackUrl ? (
                 <NativeControls
