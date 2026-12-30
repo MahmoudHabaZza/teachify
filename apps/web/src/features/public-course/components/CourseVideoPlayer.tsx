@@ -597,11 +597,6 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
       const iframe = iframeRef.current;
       const active = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
       setIsFullscreen(active === container || active === iframe);
-      // If Bunny's own fullscreen control put the iframe in the top layer,
-      // switch immediately to the container so the ±10s buttons stay visible.
-      if (active === iframe && container) {
-        void requestContainerFullscreen(container).catch(() => {});
-      }
     };
     document.addEventListener("fullscreenchange", syncFullscreen);
     document.addEventListener("webkitfullscreenchange", syncFullscreen);
@@ -609,7 +604,21 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
       document.removeEventListener("fullscreenchange", syncFullscreen);
       document.removeEventListener("webkitfullscreenchange", syncFullscreen);
     };
-  }, [requestContainerFullscreen]);
+  }, []);
+
+  // Bunny's "F" shortcut cannot reach the parent through a cross-origin
+  // iframe, so keep fullscreen-toggle-by-F available at the page level.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "f" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable) return;
+      e.preventDefault();
+      onFullscreen();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onFullscreen]);
 
   // Speed
   const onSpeed = useCallback((rate: number) => {
@@ -737,10 +746,23 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
                     ref={iframeRef}
                     src={`${embedUrl}${embedUrl.includes("?") ? "&" : "?"}playsinline=true`}
                     title={lesson.title}
-                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                    allowFullScreen
+                    // Fullscreen is intentionally not delegated to the iframe:
+                    // an iframe-owned fullscreen puts the iframe in the
+                    // browser's top layer and hides all parent overlays.
+                    allow="autoplay; encrypted-media; picture-in-picture"
                     className="h-full w-full border-0"
                     loading="lazy"
+                  />
+                  {/* Bunny's fullscreen button sits in the bottom-right corner.
+                      Cover it so clicking it fullscreens the whole player
+                      container — keeping the ±10s shortcuts visible — instead
+                      of putting the iframe alone in the top layer. */}
+                  <button
+                    type="button"
+                    onClick={onFullscreen}
+                    aria-label={isFullscreen ? "تصغير الفيديو" : "ملء الشاشة"}
+                    title={isFullscreen ? "تصغير الفيديو (Esc)" : "ملء الشاشة"}
+                    className="absolute bottom-1 right-1 z-40 inline-flex h-11 w-11 items-center justify-center rounded-lg bg-transparent text-transparent transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 touch-manipulation"
                   />
                   {isFullscreen && (
                     <button
