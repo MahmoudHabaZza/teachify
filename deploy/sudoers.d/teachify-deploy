@@ -1,0 +1,3 @@
+# Least-privilege passwordless sudo for zero-downtime deploy + watchdog.
+# Install to /etc/sudoers.d/teachify-deploy (root:root 0440).
+deplo ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /usr/bin/systemctl reload nginx, /usr/bin/systemctl restart nginx, /usr/sbin/php-fpm8.4 -t, /usr/bin/systemctl reload php8.4-fpm, /usr/bin/systemctl restart php8.4-fpm

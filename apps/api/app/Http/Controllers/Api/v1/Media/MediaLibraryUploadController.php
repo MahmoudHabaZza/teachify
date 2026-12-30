@@ -13,6 +13,7 @@ use App\Services\Media\LocalUploadService;
 use App\Services\Media\MediaLibraryAssetService;
 use App\Services\Media\MediaLibraryRouting;
 use App\Services\Media\ResumableUploadService;
+use App\Services\Media\UploadFaultGuard;
 use App\Services\UploadGuard\UploadGuardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class MediaLibraryUploadController extends Controller
         private readonly BunnyIntegrationService $bunny,
         private readonly LocalUploadService $local,
         private readonly ResumableUploadService $resumable,
+        private readonly UploadFaultGuard $faultGuard,
         private readonly UploadGuardService $guard,
         private readonly MediaLibraryAssetService $assets,
         private readonly EnforcePostpaidRestriction $billingRestriction,
@@ -241,12 +243,16 @@ class MediaLibraryUploadController extends Controller
         $size = $request->header('Content-Length');
         $size = is_numeric($size) ? (int) $size : null;
 
-        $result = $this->local->storeBytes(
-            currentTenant(),
-            $session,
-            $request->getContent(),
-            $size,
-        );
+        $result = $this->faultGuard->runProtected('local-bytes', $session, function () use ($request, $session, $size) {
+            $this->faultGuard->acquireChunkSlots($session);
+
+            return $this->local->storeBytes(
+                currentTenant(),
+                $session,
+                $request->getContent(),
+                $size,
+            );
+        });
 
         return response()->json([
             'data' => [
@@ -263,9 +269,13 @@ class MediaLibraryUploadController extends Controller
     {
         Gate::authorize('upload', MediaAsset::class);
 
-        $result = $this->resumable->receiveChunk($request, $session);
+        return response()->json([
+            'data' => $this->faultGuard->runProtected('chunk', $session, function () use ($request, $session) {
+                $this->faultGuard->acquireChunkSlots($session);
 
-        return response()->json(['data' => $result]);
+                return $this->resumable->receiveChunk($request, $session);
+            }),
+        ]);
     }
 
     /**
@@ -289,34 +299,14 @@ class MediaLibraryUploadController extends Controller
 
         set_time_limit(0);
 
-        try {
-            $result = $this->resumable->finalize($request, $session);
-        } catch (ValidationException|UploadSessionCancelledException|\App\Exceptions\UploadSessionGoneException $e) {
-            // Let Laravel render validation failures (422) and explicit session
-            // cancellation / expiry (410) with their machine-readable codes.
-            throw $e;
-        } catch (\Throwable $e) {
-            // Surface the real cause instead of an opaque "Server Error" and keep
-            // the session + chunk artifacts intact so the upload can be retried.
-            Log::error('media: resumable finalize failed', [
-                'session_id' => $session->id,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
+        // One finalize at a time for this session; unexpected errors are
+        // contained by the guard into a safe, retryable 503 without leaking
+        // internal exception details or affecting other tenants.
+        $result = $this->faultGuard->runProtected('finalize', $session, function () use ($request, $session) {
+            $this->faultGuard->acquireFinalizeLock($session);
 
-            // Guaranteed file log so the error is capturable even if the Monolog
-            // channel is misconfigured or unwritable.
-            try {
-                $detail = '['.date('c').'] session='.$session->id
-                    .' | error='.$e->getMessage()."\n".$e->getTraceAsString()."\n";
-                file_put_contents(storage_path('logs/finalize-debug.log'), $detail, FILE_APPEND);
-            } catch (\Throwable) {
-            }
-
-            return response()->json([
-                'message' => 'Finalize failed: '.get_class($e).': '.$e->getMessage(),
-            ], 500);
-        }
+            return $this->resumable->finalize($request, $session);
+        });
 
         return response()->json([
             'data' => [

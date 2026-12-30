@@ -42,4 +42,19 @@ return [
     /** Per-attempt timeout for the server -> Bunny Stream upload (seconds). */
     'resumable_bunny_push_timeout_seconds' => env('MEDIA_BUNNY_PUSH_TIMEOUT_SECONDS', 1800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Upload fault isolation budgets
+    |--------------------------------------------------------------------------
+    |
+    | Bounded per-session and per-tenant parallel chunk slots stop a single
+    | upload (or one tenant's retry storm) from saturating the dedicated
+    | upload PHP-FPM pool. Excess requests receive a retryable HTTP 429; the
+    | browser chunk engine retries the same chunk with backoff.
+    |
+    */
+    'upload_max_parallel_chunks_per_session' => env('MEDIA_UPLOAD_SESSION_SLOTS', 6),
+    'upload_max_parallel_chunks_per_tenant' => env('MEDIA_UPLOAD_TENANT_SLOTS', 12),
+    'upload_slot_ttl_seconds' => env('MEDIA_UPLOAD_SLOT_TTL', 90),
+
 ];

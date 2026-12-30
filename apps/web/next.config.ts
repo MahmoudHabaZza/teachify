@@ -7,6 +7,10 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Allow atomic deploys: build into NEXT_DIST_DIR (.next-build) then swap the
+  // symlink/dir before reloading PM2 so the running server never reads a
+  // half-written build.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   turbopack: {
     // apps/web is nested in the monorepo root with its own package-lock;
     // pin the root so Turbopack does not trace the whole workspace.
