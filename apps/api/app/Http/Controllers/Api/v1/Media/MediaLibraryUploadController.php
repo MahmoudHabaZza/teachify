@@ -291,8 +291,9 @@ class MediaLibraryUploadController extends Controller
 
         try {
             $result = $this->resumable->finalize($request, $session);
-        } catch (ValidationException $e) {
-            // Let Laravel render validation failures as 422 as usual.
+        } catch (ValidationException|UploadSessionCancelledException|\App\Exceptions\UploadSessionGoneException $e) {
+            // Let Laravel render validation failures (422) and explicit session
+            // cancellation / expiry (410) with their machine-readable codes.
             throw $e;
         } catch (\Throwable $e) {
             // Surface the real cause instead of an opaque "Server Error" and keep
