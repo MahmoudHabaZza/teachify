@@ -318,6 +318,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/media-library/metrics', [MediaLibraryMetricsController::class, 'index']);
         Route::get('/media-library/storage', [MediaLibraryMetricsController::class, 'storage']);
         Route::get('/media-library/recent', [MediaLibraryMetricsController::class, 'recent']);
+        Route::get('/media-library/upload/balance', [MediaLibraryUploadController::class, 'uploadBalance']);
         Route::post('/media-library/upload/intent', [MediaLibraryUploadController::class, 'uploadIntent'])->middleware('billing.restriction:upload');
         Route::post('/media-library/upload/{session}/confirm', [MediaLibraryUploadController::class, 'confirmUpload'])->middleware('billing.restriction:upload');
         Route::post('/media-library/upload/file', [MediaLibraryUploadController::class, 'uploadFile'])->middleware('billing.restriction:upload');
@@ -328,6 +329,7 @@ Route::prefix('v1')->group(function () {
             ->middleware(['throttle:resumable-upload','billing.restriction:upload']);
         Route::get('/media-library/upload/resumable/{session}/resume', [MediaLibraryUploadController::class, 'resumableResume']);
         Route::post('/media-library/upload/resumable/{session}/finalize', [MediaLibraryUploadController::class, 'resumableFinalize'])->middleware('billing.restriction:upload');
+        Route::post('/media-library/upload/{session}/cancel', [MediaLibraryUploadController::class, 'cancelSession']);
         Route::get('/media-library/assets/{asset}/status', [MediaLibraryUploadController::class, 'status']);
         Route::get('/media-library/assets/{asset}/signed-url', [MediaLibraryUploadController::class, 'signedUrl'])->middleware('billing.restriction:playback');
 
@@ -770,6 +772,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/storage', [MediaLibraryMetricsController::class, 'storage']);
             Route::get('/recent', [MediaLibraryMetricsController::class, 'recent']);
 
+            Route::get('/upload/balance', [MediaLibraryUploadController::class, 'uploadBalance']);
             Route::post('/upload/intent', [MediaLibraryUploadController::class, 'uploadIntent'])->middleware('billing.restriction:upload');
             Route::post('/upload/file', [MediaLibraryUploadController::class, 'uploadFile'])->middleware('billing.restriction:upload');
             Route::put('/upload/local/{session}', [MediaLibraryUploadController::class, 'uploadLocalBytes'])->middleware('billing.restriction:upload');
@@ -784,6 +787,7 @@ Route::prefix('v1')->group(function () {
                 ->middleware(['throttle:resumable-upload', 'billing.restriction:upload']);
             Route::get('/upload/resumable/{session}/resume', [MediaLibraryUploadController::class, 'resumableResume'])->middleware('billing.restriction:upload');
             Route::post('/upload/resumable/{session}/finalize', [MediaLibraryUploadController::class, 'resumableFinalize'])->middleware('billing.restriction:upload');
+            Route::post('/upload/{session}/cancel', [MediaLibraryUploadController::class, 'cancelSession']);
         });
 
         Route::get('/modules/metrics', [CourseModuleController::class, 'metrics']);

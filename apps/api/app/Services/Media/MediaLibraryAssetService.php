@@ -144,6 +144,11 @@ class MediaLibraryAssetService
     {
         $providerService = $this->resolveProviderService($asset);
 
+        // Cancel any in-flight upload sessions BEFORE touching Bunny so that
+        // parallel chunk writes / queued finalize requests cannot resurrect the
+        // upload or recreate the Bunny video after it has been deleted.
+        $this->cancelUploadSessions($asset);
+
         event(new MediaDeleting(
             $asset,
             $tenant->id,
@@ -449,13 +454,16 @@ class MediaLibraryAssetService
         }
         $totalBytes = $query->sum('size_bytes');
 
-        $maxBytes = $tenant->config['storage_limit_bytes'] ?? 5_368_709_120;
+        // Media library storage is unlimited. Keep the quota response numeric
+        // for existing clients while avoiding a tenant-configured byte cap.
+        $maxBytes = PHP_INT_MAX;
 
         return [
             'used' => (int) $totalBytes,
             'remaining' => max(0, (int) $maxBytes - (int) $totalBytes),
             'total' => (int) $maxBytes,
             'usage_percent' => $maxBytes > 0 ? round(($totalBytes / $maxBytes) * 100, 2) : 0,
+            'unlimited' => true,
         ];
     }
 
@@ -524,6 +532,35 @@ class MediaLibraryAssetService
     }
 
     /**
+     * Mark all upload sessions of the asset as cancelled and remove their
+     * staged chunks. Sessions are kept (rather than deleted) so an in-flight
+     * browser upload receives the explicit UPLOAD_SESSION_CANCELLED response
+     * and never auto-restarts into a brand-new asset.
+     */
+    private function cancelUploadSessions(MediaAsset $asset): void
+    {
+        $sessions = MediaUploadSession::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
+            ->where('media_asset_id', $asset->id)
+            ->where('completed', false)
+            ->get();
+
+        if ($sessions->isEmpty()) {
+            return;
+        }
+
+        $ids = $sessions->pluck('id')->all();
+        MediaUploadChunk::whereIn('media_upload_session_id', $ids)->delete();
+
+        MediaUploadSession::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
+            ->whereIn('id', $ids)
+            ->update([
+                'status' => 'cancelled',
+                'completed' => false,
+                'expires_at' => now(),
+            ]);
+    }
+
+    /**
      * Clean up all related database records within a transaction.
      */
     private function cleanupRelatedRecords(MediaAsset $asset): void
@@ -532,12 +569,12 @@ class MediaLibraryAssetService
         MediaAssetCaption::where('media_asset_id', $asset->id)->delete();
         MediaAssetUsage::where('media_asset_id', $asset->id)->delete();
 
-        $sessionIds = MediaUploadSession::where('media_asset_id', $asset->id)
+        $sessionIds = MediaUploadSession::withoutGlobalScope(\App\Models\Scopes\TenantScope::class)
+            ->where('media_asset_id', $asset->id)
             ->pluck('id');
 
         if ($sessionIds->isNotEmpty()) {
             MediaUploadChunk::whereIn('media_upload_session_id', $sessionIds)->delete();
-            MediaUploadSession::where('media_asset_id', $asset->id)->delete();
         }
     }
 

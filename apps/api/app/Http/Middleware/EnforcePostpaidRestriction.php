@@ -28,11 +28,11 @@ class EnforcePostpaidRestriction
             app(\App\Services\Billing\BillingAlertService::class)->resolve($tenant->id, 'wallet_low_balance', null);
         }
 
-        // Bunny prepaid allocations must never allow playback or uploads past zero:
-        // the master Bunny balance belongs to the platform, not the tenant.
+        // A tenant with no wallet balance cannot upload new videos. The master
+        // Bunny balance belongs to the platform, never to an individual tenant.
         $zeroPolicy = $isBunnyPrepaid
             ? (string) config('billing.bunny_prepaid.zero_balance_policy', 'block_both')
-            : (string) ($billing['zero_balance_policy'] ?? 'warn_only');
+            : (string) ($billing['zero_balance_policy'] ?? config('billing.zero_balance_policy', 'block_uploads'));
         $zeroRestriction = null;
         $blockingPolicies = ['block_uploads', 'pause_playback', 'block_both', 'pause_bunny'];
         if (bccomp((string) $balance, '0', 2) <= 0 && in_array($zeroPolicy, $blockingPolicies, true)) {
@@ -80,6 +80,20 @@ class EnforcePostpaidRestriction
         }
 
         return $next($request);
+    }
+
+    /**
+     * Shared pre-flight upload check for the API endpoint so the UI can reject
+     * an upload with the exact same authoritative reason as the middleware.
+     */
+    public function uploadBlockMessage(\App\Models\Tenant $tenant): ?string
+    {
+        $request = request();
+        $response = $this->handle($request, fn () => response()->json(['ok' => true]), 'upload');
+
+        return $response->getStatusCode() === 402
+            ? (string) ($response->getData(true)['message'] ?? '')
+            : null;
     }
 
     private function bunnyHostingHasNoBalance(): bool

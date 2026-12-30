@@ -22,7 +22,7 @@ return [
     'manual_disabled' => 'Manual top-ups are currently disabled.',
     'overdue_upload_blocked' => 'Uploads are temporarily restricted due to an overdue invoice.',
     'overdue_playback_paused' => 'Playback is temporarily paused due to an overdue invoice.',
-    'zero_balance_upload_blocked' => 'Uploads are restricted by the tenant zero-balance policy.',
+    'zero_balance_upload_blocked' => 'Your wallet has no available balance, so the upload was rejected. Please top up your balance or contact your academy administrator and try again.',
     'zero_balance_playback_paused' => 'Playback is paused by the tenant zero-balance policy.',
     'bunny_hosting_no_balance' => 'Video hosting (Bunny) currently has no available balance, so uploads are temporarily paused. No amount will be deducted from your wallet; please try again after the platform admin tops up the hosting account.',
 ];

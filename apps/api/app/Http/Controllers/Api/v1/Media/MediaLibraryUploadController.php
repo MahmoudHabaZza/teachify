@@ -6,13 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\MediaLibraryAssetResource;
 use App\Models\MediaAsset;
 use App\Models\MediaUploadSession;
+use App\Exceptions\UploadSessionCancelledException;
+use App\Http\Middleware\EnforcePostpaidRestriction;
 use App\Services\Media\BunnyIntegrationService;
 use App\Services\Media\LocalUploadService;
+use App\Services\Media\MediaLibraryAssetService;
 use App\Services\Media\MediaLibraryRouting;
 use App\Services\Media\ResumableUploadService;
 use App\Services\UploadGuard\UploadGuardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +28,60 @@ class MediaLibraryUploadController extends Controller
         private readonly LocalUploadService $local,
         private readonly ResumableUploadService $resumable,
         private readonly UploadGuardService $guard,
+        private readonly MediaLibraryAssetService $assets,
+        private readonly EnforcePostpaidRestriction $billingRestriction,
     ) {
+    }
+
+    /**
+     * Authoritative pre-flight balance check for the upload manager UI.
+     */
+    public function uploadBalance(): JsonResponse
+    {
+        Gate::authorize('upload', MediaAsset::class);
+
+        $tenant = currentTenant();
+        $wallet = DB::table('billing_wallets')->where('tenant_id', $tenant->id)->first(['balance', 'currency']);
+        $balance = $wallet?->balance ?? '0.00';
+        $currency = $wallet?->currency ?? ($tenant->currency ?: 'EGP');
+        $reason = $this->billingRestriction->uploadBlockMessage($tenant);
+
+        return response()->json([
+            'data' => [
+                'balance' => (float) $balance,
+                'currency' => $currency,
+                'can_upload' => $reason === null,
+                'message' => $reason,
+            ],
+        ]);
+    }
+
+    /**
+     * Cancel an in-flight upload: abort server-side chunks and delete the
+     * pending asset (including its reserved Bunny video) so a refresh or a
+     * stray finalize request can never bring it back.
+     */
+    public function cancelSession(Request $request, MediaUploadSession $session): JsonResponse
+    {
+        Gate::authorize('upload', MediaAsset::class);
+
+        abort_if($session->tenant_id !== currentTenant()->id, 404);
+
+        $asset = $session->asset;
+        $this->resumable->cancelSession($session);
+
+        if ($asset && ! $asset->trashed()) {
+            try {
+                $this->assets->softDelete(currentTenant(), $asset);
+            } catch (UploadSessionCancelledException) {
+                // Already cancelled by the client, nothing left to remove.
+            }
+        }
+
+        return response()->json([
+            'message' => 'تم إلغاء الرفع وحذف الملف نهائياً.',
+            'data' => ['session_id' => $session->id],
+        ]);
     }
 
     /**

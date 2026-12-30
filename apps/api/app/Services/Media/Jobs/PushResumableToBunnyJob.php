@@ -59,6 +59,22 @@ class PushResumableToBunnyJob implements ShouldQueue
             return;
         }
 
+        // The user deleted the video while it was uploading. Never recreate the
+        // Bunny video or push bytes for a cancelled/soft-deleted asset.
+        $assetTrashed = $session->asset
+            ? $session->asset->trashed()
+            : ($session->media_asset_id !== null
+                && ! \App\Models\MediaAsset::withoutGlobalScope(TenantScope::class)
+                    ->withTrashed()->whereKey($session->media_asset_id)->exists());
+        if ($session->status === 'cancelled' || $assetTrashed) {
+            try {
+                $service->purgeTemporaryArtifacts($session, $service->getAssembledPath($session));
+            } catch (Throwable) {
+                // GC will reclaim any remaining staged bytes.
+            }
+            return;
+        }
+
         if ($this->tenantId) {
             $tenant = Tenant::find($this->tenantId);
             if ($tenant) {
@@ -100,6 +116,27 @@ class PushResumableToBunnyJob implements ShouldQueue
             ])->save();
 
             throw $e;
+        }
+
+        // The asset may have been deleted while the bytes were being pushed.
+        // In that case remove the Bunny video that pushToBunny() just created
+        // and never mark the cancelled session as completed.
+        $session->refresh();
+        $currentAsset = $session->asset?->fresh();
+        if ($session->status === 'cancelled' || ! $currentAsset || $currentAsset->trashed()) {
+            $videoId = $currentAsset?->bunny_video_id ?: $currentAsset?->external_id;
+            if ($videoId) {
+                try {
+                    app(\App\Services\Bunny\Contracts\BunnyStreamInterface::class)->deleteVideo((string) $videoId);
+                } catch (Throwable) {
+                    // Best effort; the session is still cancelled.
+                }
+            }
+            try {
+                $service->purgeTemporaryArtifacts($session, $assembledAbs);
+            } catch (Throwable) {
+            }
+            return;
         }
 
         // Best-effort cleanup. The queue worker runs as a different user

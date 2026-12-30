@@ -374,7 +374,7 @@ export const mediaLibraryService = {
     return data.data;
   },
 
-  async getStorage(): Promise<{ used: number; remaining: number; total: number; usage_percent: number }> {
+  async getStorage(): Promise<{ used: number; remaining: number; total: number; usage_percent: number; unlimited?: boolean }> {
     const { data } = await api.get("/media-library/storage");
     return data.data;
   },
@@ -387,6 +387,29 @@ export const mediaLibraryService = {
       },
     });
     return (data.data ?? []).map(formatAsset);
+  },
+
+  async getUploadBalance(): Promise<{
+    balance: number;
+    currency: string;
+    can_upload: boolean;
+    message: string | null;
+  }> {
+    const { data } = await api.get("/media-library/upload/balance");
+    return data.data;
+  },
+
+  async cancelUploadSession(sessionId: string): Promise<void> {
+    try {
+      await api.post(`/media-library/upload/${encodeURIComponent(sessionId)}/cancel`);
+    } catch (error: unknown) {
+      // If the session/asset was already cancelled or deleted, treat it as done.
+      const response = (error as { response?: { status?: number; headers?: { get?: (name: string) => string | null }; data?: { code?: string } } })?.response;
+      const cancelled =
+        response?.headers?.get?.("X-Upload-Session-Error") === "cancelled"
+        || response?.data?.code === "UPLOAD_SESSION_CANCELLED";
+      if (!cancelled) throw error;
+    }
   },
 
   async createUploadIntent(payload: {

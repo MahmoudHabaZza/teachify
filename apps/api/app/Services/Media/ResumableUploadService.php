@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Exceptions\UploadSessionCancelledException;
 use App\Exceptions\UploadSessionGoneException;
 use App\Models\MediaAsset;
 use App\Models\MediaUploadChunk;
@@ -658,6 +659,8 @@ class ResumableUploadService
      */
     public function pushToBunny(MediaUploadSession $session, string $assembledAbs): ?MediaAsset
     {
+        $this->assertNotCancelled($session);
+
         $provider = $this->manager->providerFor($session->provider, $session->provider_service);
 
         // Bunny Stream requires the video object to exist in the library before
@@ -810,6 +813,8 @@ class ResumableUploadService
      */
     private function ensureStreamVideoExists(MediaUploadSession $session): void
     {
+        $this->assertNotCancelled($session);
+
         $asset = $session->asset;
         if (! $asset) {
             return;
@@ -855,6 +860,34 @@ class ResumableUploadService
         }
     }
 
+    /**
+     * Permanently cancel an in-flight upload session so no further chunks,
+     * finalize calls, or queued Bunny pushes can resurrect it.
+     */
+    public function cancelSession(MediaUploadSession $session): void
+    {
+        $this->assertOwnership($session);
+
+        DB::transaction(function () use ($session): void {
+            $locked = MediaUploadSession::withoutGlobalScope(TenantScope::class)
+                ->whereKey($session->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $locked || $locked->completed) {
+                return;
+            }
+
+            $this->purgeTemporaryArtifacts($locked);
+
+            $locked->forceFill([
+                'status' => 'cancelled',
+                'completed' => false,
+                'expires_at' => now(),
+            ])->save();
+        });
+    }
+
     /* ------------------------------------------------------------------ *
      * Garbage collection
      * ------------------------------------------------------------------ */
@@ -873,7 +906,7 @@ class ResumableUploadService
         $expired = MediaUploadSession::query()
             ->withoutGlobalScope(TenantScope::class)
             ->where('completed', false)
-            ->whereIn('status', ['draft', 'active', 'paused', 'failed'])
+            ->whereIn('status', ['draft', 'active', 'paused', 'failed', 'cancelled'])
             ->where(function ($q) use ($sessionGraceMinutes) {
                 $q->where('expires_at', '<', now())
                     ->orWhere('updated_at', '<', now()->subMinutes($sessionGraceMinutes));
@@ -893,7 +926,7 @@ class ResumableUploadService
         $stuck = MediaUploadSession::query()
             ->withoutGlobalScope(TenantScope::class)
             ->where('completed', false)
-            ->whereIn('status', ['draft', 'active', 'paused', 'failed'])
+            ->whereIn('status', ['draft', 'active', 'paused', 'failed', 'cancelled'])
             ->where('updated_at', '<', now()->subMinutes($stuckChunkMinutes))
             ->whereDoesntHave('chunks', function ($q) use ($stuckChunkMinutes) {
                 $q->where('updated_at', '>=', now()->subMinutes($stuckChunkMinutes));
@@ -1014,6 +1047,31 @@ class ResumableUploadService
         if ($user && $session->created_by_tenant_user_id !== null
             && $session->created_by_tenant_user_id !== $user->id) {
             abort(403, 'You do not own this upload session.');
+        }
+
+        $this->assertNotCancelled($session);
+    }
+
+    /**
+     * A cancelled session (or one whose asset was deleted) must never receive
+     * another chunk, be resumed, or be finalized — and must never spawn a new
+     * upload session on the client.
+     */
+    public function assertNotCancelled(MediaUploadSession $session): void
+    {
+        if ($session->status === 'cancelled') {
+            throw new UploadSessionCancelledException();
+        }
+
+        if ($session->media_asset_id !== null) {
+            $asset = MediaAsset::withoutGlobalScope(TenantScope::class)
+                ->withTrashed()
+                ->whereKey($session->media_asset_id)
+                ->first(['id', 'deleted_at']);
+
+            if (! $asset || $asset->trashed()) {
+                throw new UploadSessionCancelledException();
+            }
         }
     }
 

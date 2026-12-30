@@ -4,7 +4,12 @@ import { useUploadManagerStore } from "../store";
 import { uploadGuard } from "./uploadGuard";
 import { hashPool } from "./hashPool";
 import { networkMonitor } from "./networkMonitor";
-import { isSessionGoneError, responseSaysSessionGone } from "./uploadSessionErrors";
+import {
+  isSessionCancelledError,
+  isSessionGoneError,
+  responseSaysSessionCancelled,
+  responseSaysSessionGone,
+} from "./uploadSessionErrors";
 import { sessionStore } from "../persistence/sessionStore";
 import { buildUploadItem } from "../utils/files";
 import {
@@ -101,6 +106,7 @@ class UploadExecutorError extends Error {
       | "offline"
       | "checksum"
       | "session"
+      | "cancelled"
       | "unknown",
     public status?: number,
     message?: string,
@@ -219,7 +225,7 @@ class UploadEngine {
   }
 
   /** Broadcast to other tabs that an upload completed or failed. */
-  private broadcast(event: "upload-completed" | "upload-failed"): void {
+  private broadcast(event: "upload-completed" | "upload-failed" | "upload-cancelled"): void {
     try {
       this.channel?.postMessage({ type: event, tabId: this.tabId });
     } catch {
@@ -277,6 +283,13 @@ class UploadEngine {
     }
 
     if (files.length === 0) return;
+
+    const wallet = await uploadGuard.checkWalletBalance();
+    if (!wallet.ok && wallet.error) {
+      uploadGuard.invalidateBalance();
+      toast.error("تم رفض الرفع لعدم توفر الرصيد", { description: wallet.error.message });
+      return;
+    }
 
     let storageRemaining = Number.POSITIVE_INFINITY;
     try {
@@ -487,6 +500,9 @@ class UploadEngine {
           if (err instanceof DOMException && err.name === "AbortError") {
             return; // cancelled during processing — already cleaned up
           }
+          if (isSessionCancelledError(err)) {
+            throw new UploadExecutorError("cancelled", 410);
+          }
           if (isSessionGoneError(err)) {
             // All chunks were delivered but the session died before finalize.
             // Restart it and re-upload rather than reporting a false failure.
@@ -562,6 +578,9 @@ class UploadEngine {
       this.applyIntent(id, runtime, intent);
       return intent;
     } catch (err) {
+      if (isSessionCancelledError(err)) {
+        throw new UploadExecutorError("cancelled", 410);
+      }
       if (!isSessionGoneError(err)) {
         // Transient failure (offline, 5xx): keep local progress and let the
         // chunks themselves renew/revalidate the session when they are sent.
@@ -669,6 +688,33 @@ class UploadEngine {
     this.setItem(id, { uploadedChunks: session.completedChunks });
   }
 
+  /** Stop local uploads and remove the persisted session so recovery cannot resurrect it. */
+  private abortRuntime(id: string, runtime: ItemRuntime | undefined): void {
+    if (runtime) {
+      for (const handle of runtime.items.values()) {
+        handle.abortReason = "cancel";
+        handle.xhr.abort();
+      }
+      for (const timer of runtime.retryTimers.values()) clearTimeout(timer);
+      runtime.retryTimers.clear();
+      if (runtime.finalizeAbort) {
+        runtime.finalizeAbort.abort();
+        runtime.finalizeAbort = null;
+      }
+    }
+    sessionStore.remove(id).catch(() => {});
+    this.runtimes.delete(id);
+  }
+
+  /** The server confirmed cancellation/deletion: never restart this upload. */
+  private markServerCancelled(id: string, runtime: ItemRuntime | undefined): void {
+    this.abortRuntime(id, runtime);
+    useUploadManagerStore.getState().cancelItem(id);
+    this.emitSettled();
+    this.broadcast("upload-cancelled");
+    toast.info("تم حذف الملف وإلغاء الرفع نهائياً");
+  }
+
   private completeItem(id: string, runtime: ItemRuntime, assetId: number | null, cdnUrl: string | null): void {
     const session = runtime.session;
     session.status = "completed";
@@ -689,6 +735,7 @@ class UploadEngine {
       checksumVerified: session.fileHash !== null,
     });
     uploadGuard.invalidateStorage();
+    uploadGuard.invalidateBalance();
     this.emitSettled();
     this.registerBackgroundSync();
     this.broadcast("upload-completed");
@@ -879,6 +926,13 @@ class UploadEngine {
           reject(new UploadExecutorError("network"));
         } else if (xhr.status === 413) {
           reject(new UploadExecutorError("server", xhr.status, "Chunk too large"));
+        } else if (
+          responseSaysSessionCancelled(
+            xhr.responseText,
+            getResponseHeader(xhr, "X-Upload-Session-Error"),
+          )
+        ) {
+          reject(new UploadExecutorError("cancelled", xhr.status));
         } else if (
           xhr.status === 404 ||
           xhr.status === 410 ||
@@ -1104,7 +1158,17 @@ class UploadEngine {
     });
   }
 
-  private handleError(id: string, err: UploadExecutorError): void {
+  private handleError(id: string, raw: UploadExecutorError): void {
+    const apiResponse = (raw as unknown as {
+      response?: { status?: number; data?: { message?: string; code?: string } };
+    })?.response;
+    const err = raw instanceof UploadExecutorError
+      ? raw
+      : new UploadExecutorError(
+          "server",
+          apiResponse?.status,
+          apiResponse?.data?.message,
+        );
     const runtime = this.runtimes.get(id);
     if (runtime) {
       for (const handle of runtime.items.values()) {
@@ -1133,6 +1197,11 @@ class UploadEngine {
       return;
     }
 
+    if (err.kind === "cancelled" || isSessionCancelledError(err)) {
+      this.markServerCancelled(id, runtime);
+      return;
+    }
+
     if (err.kind === "session") {
       // Replace the dead session once and requeue; never fail a large upload
       // just because its server-side session crossed an expiry/GC boundary.
@@ -1154,6 +1223,25 @@ class UploadEngine {
         this.emitSettled();
         this.broadcast("upload-failed");
       }
+      return;
+    }
+
+    // 402 means the tenant wallet / Bunny hosting has no balance: surface the
+    // authoritative Arabic message immediately instead of retrying 4 times.
+    if (err.status === 402) {
+      const message = err.message && err.message !== "server"
+        ? err.message
+        : "رصيد محفظتك لا يكفي لرفع فيديوهات جديدة، يرجى شحن الرصيد ثم إعادة المحاولة.";
+      this.setItem(id, {
+        status: "failed",
+        error: { type: "quota", message, retryable: false, code: 402 },
+        speed: 0,
+        eta: null,
+        finishedAt: Date.now(),
+      });
+      this.emitSettled();
+      this.broadcast("upload-failed");
+      toast.error("تم رفض الرفع لعدم توفر الرصيد", { description: message });
       return;
     }
 
@@ -1258,21 +1346,11 @@ class UploadEngine {
 
   cancel(id: string): void {
     const runtime = this.runtimes.get(id);
-    if (runtime) {
-      for (const handle of runtime.items.values()) {
-        handle.abortReason = "cancel";
-        handle.xhr.abort();
-      }
-      for (const timer of runtime.retryTimers.values()) clearTimeout(timer);
-      runtime.retryTimers.clear();
-      if (runtime.finalizeAbort) {
-        runtime.finalizeAbort.abort();
-        runtime.finalizeAbort = null;
-      }
-    }
-    sessionStore.remove(id).catch(() => {});
-    this.runtimes.delete(id);
+    this.abortRuntime(id, runtime);
     useUploadManagerStore.getState().cancelItem(id);
+    if (runtime?.session.remoteSessionId) {
+      mediaLibraryService.cancelUploadSession(String(runtime.session.remoteSessionId)).catch(() => {});
+    }
   }
 
   retry(id: string): void {
@@ -1301,20 +1379,11 @@ class UploadEngine {
 
   remove(id: string): void {
     const runtime = this.runtimes.get(id);
-    if (runtime) {
-      for (const handle of runtime.items.values()) {
-        handle.abortReason = "cancel";
-        handle.xhr.abort();
-      }
-      for (const timer of runtime.retryTimers.values()) clearTimeout(timer);
-      if (runtime.finalizeAbort) {
-        runtime.finalizeAbort.abort();
-        runtime.finalizeAbort = null;
-      }
-    }
-    sessionStore.remove(id).catch(() => {});
-    this.runtimes.delete(id);
+    this.abortRuntime(id, runtime);
     useUploadManagerStore.getState().removeItem(id);
+    if (runtime?.session.remoteSessionId) {
+      mediaLibraryService.cancelUploadSession(String(runtime.session.remoteSessionId)).catch(() => {});
+    }
   }
 
   pauseAll(): void {

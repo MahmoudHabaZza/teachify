@@ -44,7 +44,42 @@ export function responseSaysSessionGone(body: unknown, header?: string | null): 
   }
 }
 
+const CANCELLED_CODE = "UPLOAD_SESSION_CANCELLED";
+
+export function responseSaysSessionCancelled(body: unknown, header?: string | null): boolean {
+  if (header === "cancelled") return true;
+  if (typeof body === "string") {
+    try {
+      const parsed = JSON.parse(body) as { code?: unknown };
+      return parsed?.code === CANCELLED_CODE;
+    } catch {
+      return body.includes(CANCELLED_CODE);
+    }
+  }
+  if (body && typeof body === "object" && "code" in body) {
+    return (body as { code?: unknown }).code === CANCELLED_CODE;
+  }
+  return false;
+}
+
+/**
+ * Cancellation is distinct from expiration: the user deleted the file and its
+ * Bunny video, so the engine must stop rather than start a fresh session.
+ */
+export function isSessionCancelledError(error: unknown): boolean {
+  const apiError = asApiError(error);
+  if (!apiError) return false;
+  const header = apiError.headers?.get?.(GONE_HEADER);
+  if (header === "cancelled") return true;
+  if (apiError.status === 410 || apiError.status === 404) {
+    return responseSaysSessionCancelled(apiError.data, header);
+  }
+  return false;
+}
+
 export function isSessionGoneError(error: unknown): boolean {
+  if (isSessionCancelledError(error)) return false;
+
   const apiError = asApiError(error);
   if (!apiError) return false;
 

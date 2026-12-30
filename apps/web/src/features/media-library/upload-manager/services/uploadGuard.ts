@@ -23,6 +23,8 @@ export interface StorageSnapshot {
 class UploadGuardService {
   private storageCache: StorageSnapshot | null = null;
   private storageFetchedAt = 0;
+  private balanceCache: { ok: boolean; message?: string } | null = null;
+  private balanceFetchedAt = 0;
   private readonly cacheTtl = 15_000;
 
   validateFile(file: File, library: MediaLibrary = "media"): GuardResult {
@@ -123,6 +125,40 @@ class UploadGuardService {
     } catch {
       // If we can't reach the storage endpoint, allow the upload to proceed
       // and let the backend guard reject it if necessary.
+      return { ok: true };
+    }
+  }
+
+  invalidateBalance(): void {
+    this.balanceCache = null;
+    this.balanceFetchedAt = 0;
+  }
+
+  /** Authoritative tenant wallet / Bunny hosting balance pre-check. */
+  async checkWalletBalance(): Promise<GuardResult> {
+    const now = Date.now();
+    if (this.balanceCache && now - this.balanceFetchedAt < this.cacheTtl) {
+      return this.balanceCache.ok
+        ? { ok: true }
+        : { ok: false, error: { type: "quota", message: this.balanceCache.message!, retryable: false } };
+    }
+
+    try {
+      const balance = await mediaLibraryService.getUploadBalance();
+      this.balanceCache = { ok: balance.can_upload, message: balance.message ?? undefined };
+      this.balanceFetchedAt = now;
+      return balance.can_upload
+        ? { ok: true }
+        : {
+            ok: false,
+            error: {
+              type: "quota",
+              message: balance.message || "رصيد محفظتك لا يكفي لرفع فيديوهات جديدة.",
+              retryable: false,
+            },
+          };
+    } catch {
+      // Backend middleware is authoritative; let the intent request decide.
       return { ok: true };
     }
   }
