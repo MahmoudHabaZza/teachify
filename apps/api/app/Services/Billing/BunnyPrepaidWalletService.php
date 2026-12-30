@@ -227,6 +227,7 @@ class BunnyPrepaidWalletService
                 DB::table('bunny_prepaid_allocations')->insert([
                     'tenant_id' => $tenant->id,
                     'amount_usd' => $amount,
+                    'consumed_usd' => '0.00',
                     'bunny_balance_at_allocation' => $snapshot['bunny_account']['balance_usd'],
                     'bunny_last_recharge_usd' => $snapshot['bunny_account']['last_recharge']['amount'] ?? null,
                     'wallet_transaction_id' => $credited['transaction']->id,
@@ -313,6 +314,7 @@ class BunnyPrepaidWalletService
                 $shortfall = round($delta - $deduct, 2);
                 $newBalance = number_format(round($availableBalance - $deduct, 2), 2, '.', '');
                 $wallet->update(['balance' => $newBalance]);
+                $this->attributeConsumption($tenantId, $deduct);
 
                 $transaction = BillingWalletTransaction::create([
                     'tenant_id' => $tenantId,
@@ -362,6 +364,38 @@ class BunnyPrepaidWalletService
                 ];
             });
         });
+    }
+
+    /**
+     * Attribute deducted usage to the tenant's prepaid allocations in
+     * chronological order so the ledger's consumed_usd stays exact.
+     */
+    private function attributeConsumption(int $tenantId, float $deduct): void
+    {
+        $remaining = round($deduct, 2);
+        if ($remaining <= 0) return;
+
+        $allocations = DB::table('bunny_prepaid_allocations')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id', 'amount_usd', 'consumed_usd']);
+
+        foreach ($allocations as $allocation) {
+            if ($remaining <= 0) break;
+            $alreadyConsumed = round((float) ($allocation->consumed_usd ?? 0), 2);
+            $capacity = max(0.0, round((float) $allocation->amount_usd - $alreadyConsumed, 2));
+            $apply = min($capacity, $remaining);
+            if ($apply <= 0) continue;
+
+            DB::table('bunny_prepaid_allocations')
+                ->where('id', $allocation->id)
+                ->update([
+                    'consumed_usd' => number_format(round($alreadyConsumed + $apply, 2), 2, '.', ''),
+                    'updated_at' => now('UTC'),
+                ]);
+            $remaining = round($remaining - $apply, 2);
+        }
     }
 
     private function syncNotificationState(Tenant $tenant, ?BillingWallet $wallet, string $shortfall = '0.00'): array

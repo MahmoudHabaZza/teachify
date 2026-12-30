@@ -144,6 +144,7 @@ class TenantBunnyWalletController extends Controller
                 DB::table('bunny_prepaid_allocations')->insert([
                     'tenant_id' => $tenant->id,
                     'amount_usd' => (string) $voucher->value,
+                    'consumed_usd' => '0.00',
                     'bunny_balance_at_allocation' => (string) ($this->prepaid->availableToAllocateUsd() ?: '0.00'),
                     'bunny_last_recharge_usd' => null,
                     'wallet_transaction_id' => $redeemed['transaction']->id,
