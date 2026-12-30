@@ -563,38 +563,45 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
     }
   }, []);
 
-  // Fullscreen — works with Bunny's own control bar, native iOS and desktop
+  // Fullscreen — always fullscreen the container (not the iframe) so the ±10s
+  // overlay stays in the browser's top layer alongside Bunny's native controls.
+  const requestContainerFullscreen = useCallback((el: HTMLElement): Promise<void> => {
+    const node = el as WebkitFullscreenElement;
+    if (node.requestFullscreen) {
+      return Promise.resolve(node.requestFullscreen({ navigationUI: "hide" }) as unknown as Promise<void>);
+    }
+    if (node.webkitRequestFullscreen) return Promise.resolve(node.webkitRequestFullscreen());
+    return Promise.reject(new Error("Fullscreen API unavailable"));
+  }, []);
+
   const onFullscreen = useCallback(() => {
     const container = playerFrameRef.current;
     const iframe = iframeRef.current;
     if (!container) return;
     const doc = document as WebkitDocument;
     const active = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
-    if (active === container || active === iframe || active) {
+    if (active) {
       if (document.exitFullscreen) void document.exitFullscreen().catch(() => {});
       else if (doc.webkitExitFullscreen) void doc.webkitExitFullscreen();
       return;
     }
-
-    const enter = (el: HTMLElement): Promise<void> => {
-      const node = el as WebkitFullscreenElement;
-      if (node.requestFullscreen) {
-        return Promise.resolve(node.requestFullscreen({ navigationUI: "hide" }) as unknown as Promise<void>);
-      }
-      if (node.webkitRequestFullscreen) return Promise.resolve(node.webkitRequestFullscreen());
-      return Promise.reject(new Error("Fullscreen API unavailable"));
-    };
-
-    // Fullscreen the Bunny iframe itself first so its native controls stay
-    // usable; fall back to the player container if the browser refuses.
-    void (iframe ? enter(iframe).catch(() => enter(container)) : enter(container)).catch(() => {});
-  }, []);
+    void requestContainerFullscreen(container)
+      .catch(() => (iframe ? requestContainerFullscreen(iframe) : Promise.reject()))
+      .catch(() => {});
+  }, [requestContainerFullscreen]);
 
   useEffect(() => {
     const doc = document as WebkitDocument;
     const syncFullscreen = () => {
+      const container = playerFrameRef.current;
+      const iframe = iframeRef.current;
       const active = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
-      setIsFullscreen(active === playerFrameRef.current || active === iframeRef.current || !!active);
+      setIsFullscreen(active === container || active === iframe);
+      // If Bunny's own fullscreen control put the iframe in the top layer,
+      // switch immediately to the container so the ±10s buttons stay visible.
+      if (active === iframe && container) {
+        void requestContainerFullscreen(container).catch(() => {});
+      }
     };
     document.addEventListener("fullscreenchange", syncFullscreen);
     document.addEventListener("webkitfullscreenchange", syncFullscreen);
@@ -602,7 +609,7 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
       document.removeEventListener("fullscreenchange", syncFullscreen);
       document.removeEventListener("webkitfullscreenchange", syncFullscreen);
     };
-  }, []);
+  }, [requestContainerFullscreen]);
 
   // Speed
   const onSpeed = useCallback((rate: number) => {
@@ -735,6 +742,17 @@ function CourseVideoPlayerInner({ slug, lesson, onClose }: CourseVideoPlayerProp
                     className="h-full w-full border-0"
                     loading="lazy"
                   />
+                  {isFullscreen && (
+                    <button
+                      type="button"
+                      onClick={onFullscreen}
+                      aria-label="تصغير الفيديو"
+                      title="تصغير الفيديو (Esc)"
+                      className="absolute left-3 top-3 z-40 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 backdrop-blur-sm transition hover:bg-black/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 touch-manipulation"
+                    >
+                      <Minimize className="h-4 w-4" />
+                    </button>
+                  )}
                   {/* Compact ±10s controls near the edges: never cover Bunny's
                       native fullscreen/control bar, and visible on mobile
                       (iOS iframes need their own compositing layer). */}
