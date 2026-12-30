@@ -43,23 +43,18 @@ class TenantBunnyWalletController extends Controller
         $consumedUsd = (string) ($allocations->sum('consumed_usd') ?: '0.00');
         $lastSyncAt = $allocations->max('updated_at');
 
-        $bunnyAccount = null;
-        $availableUsd = '0.00';
-        $monthChargesUsd = '0.00';
-        $bunnyError = null;
-        try {
-            $snapshot = $this->prepaid->snapshot();
-            $bunnyAccount = $snapshot['bunny_account'];
-            $availableUsd = (string) ($snapshot['totals']['available_to_allocate_usd'] ?? '0.00');
-            $monthChargesUsd = (string) ($bunnyAccount['this_month_charges_usd'] ?? '0.00');
-            $own = collect($snapshot['tenants'] ?? [])->firstWhere('tenant_id', $tenant->id);
-            if ($own) {
-                $allocatedUsd = (string) ($own['allocated_usd'] ?? $allocatedUsd);
-                $consumedUsd = (string) ($own['consumed_usd'] ?? $consumedUsd);
-            }
-        } catch (Throwable $exception) {
-            $bunnyError = 'Live Bunny billing is temporarily unavailable.';
-        }
+        // Tenant-own charges only: sum this month's exact usage deductions
+        // recorded against this tenant's wallet. Never expose the platform's
+        // shared Bunny master billing to tenant dashboards.
+        $monthChargesUsd = number_format(
+            max(0.0, (float) DB::table('billing_wallet_transactions')
+                ->where('tenant_id', $tenant->id)
+                ->where('currency', 'USD')
+                ->where('type', 'usage_charge')
+                ->where('created_at', '>=', now('UTC')->startOfMonth())
+                ->sum(DB::raw('-amount'))),
+            2, '.', ''
+        );
 
         $transactions = DB::table('billing_wallet_transactions')
             ->where('tenant_id', $tenant->id)
@@ -103,13 +98,9 @@ class TenantBunnyWalletController extends Controller
                 'allocated_usd' => $allocatedUsd,
                 'consumed_usd' => $consumedUsd,
                 'remaining_usd' => $balance,
-                'available_to_allocate_usd' => $availableUsd,
                 'bunny_month_charges_usd' => $monthChargesUsd,
                 'last_sync_at' => $lastSyncAt ? \Illuminate\Support\Carbon::parse($lastSyncAt)->toIso8601String() : null,
-                'live_available' => $bunnyError === null,
             ],
-            'bunny_account' => $bunnyAccount,
-            'bunny_error' => $bunnyError,
             'transactions' => $transactions,
             'methods' => [
                 'voucher' => $this->methods->enabled('voucher', $tenant->id),

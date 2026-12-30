@@ -2,10 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Bunny\BunnyService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class EnforcePostpaidRestriction
 {
@@ -68,6 +71,37 @@ class EnforcePostpaidRestriction
         $overdueBlocksPlayback = in_array($restriction, ['pause_playback', 'block_both', 'pause_bunny'], true);
         if ($overdueBlocksUpload && $action === 'upload') return response()->json(['message' => __('billing.overdue_upload_blocked')], 402);
         if ($overdueBlocksPlayback && $action === 'playback') return response()->json(['message' => __('billing.overdue_playback_paused')], 402);
+
+        // Uploads to Bunny require live hosting funds on the platform's master
+        // account. Never let a tenant start an upload that Bunny would reject,
+        // and never deduct a tenant wallet for a failed upload.
+        if ($action === 'upload' && $this->bunnyHostingHasNoBalance()) {
+            return response()->json(['message' => __('billing.bunny_hosting_no_balance')], 402);
+        }
+
         return $next($request);
+    }
+
+    private function bunnyHostingHasNoBalance(): bool
+    {
+        $fetch = function (): float {
+            $response = app(BunnyService::class)->accountBillingDetails();
+            if (! $response->successful() || ! is_array($response->data)) {
+                return -1.0;
+            }
+            return (float) ($response->data['Balance'] ?? 0);
+        };
+
+        try {
+            $balance = Cache::remember('bunny.master_balance_usd', 30, $fetch);
+        } catch (Throwable) {
+            try {
+                $balance = $fetch();
+            } catch (Throwable) {
+                return true;
+            }
+        }
+
+        return $balance <= 0;
     }
 }

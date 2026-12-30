@@ -24,4 +24,5 @@ return [
     'overdue_playback_paused' => 'Playback is temporarily paused due to an overdue invoice.',
     'zero_balance_upload_blocked' => 'Uploads are restricted by the tenant zero-balance policy.',
     'zero_balance_playback_paused' => 'Playback is paused by the tenant zero-balance policy.',
+    'bunny_hosting_no_balance' => 'Video hosting (Bunny) currently has no available balance, so uploads are temporarily paused. No amount will be deducted from your wallet; please try again after the platform admin tops up the hosting account.',
 ];

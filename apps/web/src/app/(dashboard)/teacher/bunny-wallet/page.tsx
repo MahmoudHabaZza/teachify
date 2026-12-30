@@ -11,7 +11,6 @@ import {
   CreditCard,
   Database,
   Loader2,
-  Radio,
   RefreshCw,
   Send,
   TicketCheck,
@@ -68,20 +67,9 @@ type Data = {
     allocated_usd: string;
     consumed_usd: string;
     remaining_usd: string;
-    available_to_allocate_usd: string;
     bunny_month_charges_usd: string;
     last_sync_at: string | null;
-    live_available: boolean;
   };
-  bunny_account: {
-    balance_usd: string;
-    this_month_charges_usd: string;
-    traffic_charges_usd: string;
-    storage_charges_usd: string;
-    tax_charges_usd: string;
-    billable_bandwidth_bytes: number;
-  } | null;
-  bunny_error: string | null;
   transactions: Transaction[];
   methods: { voucher: boolean; manual: boolean };
   transfer_details: TransferDetail[];
@@ -104,13 +92,6 @@ const dateOf = (value: string | null | undefined) => {
   } catch {
     return value;
   }
-};
-
-const bytesOf = (bytes: number | undefined) => {
-  if (!bytes) return "0 GB";
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
-  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  return `${bytes} B`;
 };
 
 const typeLabel: Record<string, string> = {
@@ -301,26 +282,6 @@ export default function TenantBunnyWalletPage() {
             </AppCardContent>
           </AppCard>
 
-          <AppCard>
-            <AppCardContent className="space-y-3 p-6">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Radio className="h-4 w-4 text-primary" />
-                حالة حساب Bunny المباشر
-              </div>
-              {prepaid.live_available && data.bunny_account ? (
-                <>
-                  <StatRow label="رصيد Bunny الفعلي" value={usd(data.bunny_account.balance_usd)} />
-                  <StatRow label="فاتورة الشهر الحالي" value={usd(data.bunny_account.this_month_charges_usd)} />
-                  <StatRow label="البيانات المستهلكة" value={bytesOf(data.bunny_account.billable_bandwidth_bytes)} />
-                  <StatRow label="متاح للتخصيص للعملاء" value={usd(prepaid.available_to_allocate_usd)} accent />
-                </>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  {data.bunny_error ?? "بيانات Bunny غير متاحة حالياً."}
-                </p>
-              )}
-            </AppCardContent>
-          </AppCard>
         </div>
       )}
 
@@ -329,7 +290,7 @@ export default function TenantBunnyWalletPage() {
           <MetricCard icon={<Wallet className="h-4 w-4" />} label="إجمالي الرصيد المخصّص" value={usd(prepaid.allocated_usd)} />
           <MetricCard icon={<Database className="h-4 w-4" />} label="الاستهلاك المخصوم" value={usd(prepaid.consumed_usd)} />
           <MetricCard icon={<CreditCard className="h-4 w-4" />} label="الرصيد المتبقي" value={usd(prepaid.remaining_usd)} />
-          <MetricCard icon={<Clock3 className="h-4 w-4" />} label="رسوم Bunny هذا الشهر" value={usd(prepaid.bunny_month_charges_usd)} />
+          <MetricCard icon={<Clock3 className="h-4 w-4" />} label="رسوم فيديوهاتك هذا الشهر" value={usd(prepaid.bunny_month_charges_usd)} />
         </div>
       )}
 
@@ -520,15 +481,6 @@ function StatusBadge({ status }: { status: "active" | "low" | "paused" }) {
     return <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700">رصيد منخفض</span>;
   }
   return <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700">الخدمة نشطة</span>;
-}
-
-function StatRow({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-2 text-xs">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={`font-semibold ${accent ? "text-primary" : ""}`} dir="ltr">{value}</span>
-    </div>
-  );
 }
 
 function MetricCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
