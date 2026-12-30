@@ -89,7 +89,7 @@ class BunnyPrepaidController extends Controller
                     'restricted_tenant_id' => $batch->restricted_tenant_id,
                     'restricted_tenant_name' => $tenant?->name,
                     'redeemed_count' => (clone $vouchers)->whereNotNull('redeemed_at')->count(),
-                    'created_at' => $batch->created_at?->toIso8601String(),
+                    'created_at' => $batch->created_at ? \Illuminate\Support\Carbon::parse($batch->created_at)->toIso8601String() : null,
                 ];
             });
 

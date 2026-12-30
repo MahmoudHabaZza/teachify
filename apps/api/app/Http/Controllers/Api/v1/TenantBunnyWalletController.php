@@ -105,7 +105,7 @@ class TenantBunnyWalletController extends Controller
                 'remaining_usd' => $balance,
                 'available_to_allocate_usd' => $availableUsd,
                 'bunny_month_charges_usd' => $monthChargesUsd,
-                'last_sync_at' => $lastSyncAt?->toIso8601String(),
+                'last_sync_at' => $lastSyncAt ? \Illuminate\Support\Carbon::parse($lastSyncAt)->toIso8601String() : null,
                 'live_available' => $bunnyError === null,
             ],
             'bunny_account' => $bunnyAccount,
