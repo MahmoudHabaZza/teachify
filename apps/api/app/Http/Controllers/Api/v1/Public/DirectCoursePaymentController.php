@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\v1\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\WalletPayment;
 use App\Services\Commerce\CourseRegionalPricing;
+use App\Services\Commerce\DirectCoursePaymentService;
 use App\Services\Commerce\TenantCommerceFeatures;
 use App\Services\Payments\Exceptions\PaymentGatewayException;
 use App\Services\Payments\FawaterkService;
@@ -29,6 +31,7 @@ class DirectCoursePaymentController extends Controller
         private readonly PayPalService $paypalService,
         private readonly CourseRegionalPricing $regionalPricing,
         private readonly TenantPaymentUrl $paymentUrl,
+        private readonly DirectCoursePaymentService $directCoursePaymentService,
     ) {}
 
     public function quote(Request $request, string $slug): JsonResponse
@@ -354,6 +357,16 @@ class DirectCoursePaymentController extends Controller
             ->where('payment_type', 'course_purchase')
             ->firstOrFail();
 
+        // The webhook is the primary fulfillment path. Reconcile against the
+        // gateway's authoritative transaction when a callback is delayed or
+        // missed, so a paid student is never left waiting indefinitely.
+        if ($payment->status === WalletPayment::STATUS_PENDING
+            && $payment->provider === 'fawaterk'
+            && $payment->provider_invoice_key !== null) {
+            $this->reconcileFawaterkPayment($tenant, $payment);
+            $payment->refresh();
+        }
+
         return response()->json([
             'data' => [
                 'reference' => $payment->reference,
@@ -365,6 +378,65 @@ class DirectCoursePaymentController extends Controller
                 'course_slug' => $payment->metadata['course_slug'] ?? null,
             ],
         ]);
+    }
+
+    /**
+     * Verify a pending Fawaterk v3 transaction against authoritative gateway
+     * data and complete the enrollment only when the amount, currency and
+     * reference all match and Fawaterk reports the transaction as paid.
+     */
+    private function reconcileFawaterkPayment(Tenant $tenant, WalletPayment $payment): void
+    {
+        try {
+            $config = $this->gatewayService->requireConfig($tenant, 'fawaterk');
+            $data = $this->fawaterkService->invoiceData($config, $payment->provider_invoice_key);
+        } catch (\Throwable) {
+            // Transient gateway failure: keep waiting for the webhook.
+            return;
+        }
+
+        $amount = $data['total'] ?? $data['paidAmount'] ?? $data['amount'] ?? $data['invoice_amount'] ?? null;
+        $currency = strtoupper(trim((string) ($data['currency'] ?? $data['paidCurrency'] ?? '')));
+        if ($currency === 'SR') {
+            $currency = 'SAR';
+        }
+        $expectedCurrency = strtoupper(trim((string) $payment->currency));
+        if ($expectedCurrency === 'SR') {
+            $expectedCurrency = 'SAR';
+        }
+
+        $rawPayload = $data['pay_load'] ?? null;
+        $embeddedReference = null;
+        if (is_string($rawPayload) && $rawPayload !== '') {
+            $decoded = json_decode($rawPayload, true);
+            if (is_array($decoded)) {
+                $embeddedReference = $decoded['reference'] ?? $decoded['merchant_reference'] ?? $decoded['merchantReference'] ?? null;
+            }
+        } elseif (is_array($rawPayload)) {
+            $embeddedReference = $rawPayload['reference'] ?? $rawPayload['merchant_reference'] ?? $rawPayload['merchantReference'] ?? null;
+        }
+
+        if (! is_numeric($amount)
+            || abs((float) $amount - (float) $payment->amount) > 0.01
+            || $currency === ''
+            || $currency !== $expectedCurrency
+            || (is_string($embeddedReference) && $embeddedReference !== '' && $embeddedReference !== $payment->reference)) {
+            return;
+        }
+
+        if (array_key_exists('paid', $data) && filter_var($data['paid'], FILTER_VALIDATE_BOOLEAN)) {
+            $this->directCoursePaymentService->complete($tenant, $payment);
+
+            return;
+        }
+
+        $statusText = strtolower((string) ($data['status_text'] ?? $data['status'] ?? ''));
+        if (in_array($statusText, ['failed', 'cancelled', 'expired', 'declined'], true)) {
+            $payment->update([
+                'status' => WalletPayment::STATUS_FAILED,
+                'failure_reason' => 'تم رفض الدفع أو انتهت صلاحيته.',
+            ]);
+        }
     }
 
     /**
