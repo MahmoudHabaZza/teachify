@@ -179,6 +179,9 @@ if $API_CHANGED; then
 fi
 
 if $WEB_READY; then
+  [ -f "$SLOT_STATE" ] || echo "blue" > "$SLOT_STATE"
+  [ -f "$PROJECT/.deploy-last-good-blue" ] || echo ".next" > "$PROJECT/.deploy-last-good-blue"
+  [ -f "$PROJECT/.deploy-last-good-green" ] || echo ".next" > "$PROJECT/.deploy-last-good-green"
   CURRENT_SLOT="$(cat "$SLOT_STATE" 2>/dev/null || echo blue)"
   if [ "$CURRENT_SLOT" = "blue" ]; then NEXT_SLOT="green"; else NEXT_SLOT="blue"; fi
   LAST_GOOD="$(cat "$PROJECT/.deploy-last-good-${NEXT_SLOT}" 2>/dev/null || echo .next)"
