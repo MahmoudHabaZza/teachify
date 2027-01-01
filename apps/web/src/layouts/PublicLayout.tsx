@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { PublicFooter } from "@/components/home/PublicFooter";
+import { footerServerService } from "@/features/footer/server-services";
 import { WhatsAppFloatButton } from "@/components/home/WhatsAppFloatButton";
 import { InstallAppBannerMount } from "@/components/pwa/InstallAppBannerMount";
 import { PublicNewsTicker } from "@/components/home/PublicNewsTicker";
@@ -20,7 +21,9 @@ const MobileSecondaryNav = dynamic(
  * Public shell for tenant storefronts. The footer carries the tenant brand
  * alongside the platform developer credit, keeping the shell light and focused.
  */
-function PublicLayout({ children }: { children: React.ReactNode }) {
+async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const initialFooter = await footerServerService.getPublicFooter();
+
   return (
     <div className="community-theme flex min-h-screen flex-col bg-background">
       <Suspense fallback={<NewsTickerLoading />}>
@@ -32,7 +35,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
 
       <main className="flex-1">{children}</main>
 
-      <PublicFooter />
+      <PublicFooter initialFooter={initialFooter} />
       <WhatsAppFloatButton />
     </div>
   );

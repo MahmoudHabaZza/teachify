@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { routes } from "@/constants/routes";
 import { toWhatsAppUrl, type FooterSettings } from "@/features/footer/types";
@@ -25,6 +25,72 @@ function isDirectLink(href: string): boolean {
   return isHttpUrl(href) || href.startsWith("mailto:") || href.startsWith("tel:");
 }
 
+interface SocialItem {
+  key: "facebook" | "youtube" | "instagram" | "whatsapp";
+  label: string;
+  href: string;
+  icon: ReactNode;
+}
+
+/** Only render safe http(s) links configured by the tenant. */
+function resolveSocialLinks(socials: FooterSettings["socials"]): SocialItem[] {
+  const candidates: Array<Omit<SocialItem, "href"> & { raw: string }> = [
+    {
+      key: "facebook",
+      label: "فيسبوك",
+      raw: socials?.facebook ?? "",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5H16.8V3.6c-.3-.04-1.3-.13-2.47-.13-2.45 0-4.13 1.5-4.13 4.25v2.18H7.5V13h2.7v8h3.3z" />
+        </svg>
+      ),
+    },
+    {
+      key: "youtube",
+      label: "يوتيوب",
+      raw: socials?.youtube ?? "",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M21.6 7.2c-.23-.87-.92-1.55-1.79-1.78C18.2 5 12 5 12 5s-6.2 0-7.81.42c-.87.23-1.56.91-1.79 1.78C2 8.82 2 12 2 12s0 3.18.4 4.8c.23.87.92 1.55 1.79 1.78C5.8 19 12 19 12 19s6.2 0 7.81-.42c.87-.23 1.56-.91 1.79-1.78.4-1.62.4-4.8.4-4.8s0-3.18-.4-4.8zM10 15.2V8.8L15.4 12 10 15.2z" />
+        </svg>
+      ),
+    },
+    {
+      key: "instagram",
+      label: "انستغرام",
+      raw: socials?.instagram ?? "",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      ),
+    },
+    {
+      key: "whatsapp",
+      label: "واتساب",
+      raw: socials?.whatsapp ?? "",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2a9.96 9.96 0 0 0-8.53 15.06L2 22l5.06-1.33A9.96 9.96 0 1 0 12.04 2zm0 18.06a8.13 8.13 0 0 1-4.15-1.14l-.3-.18-2.7.71.72-2.64-.2-.31a8.14 8.14 0 1 1 6.63 3.56zm4.47-6.09c-.24-.12-1.44-.71-1.66-.79-.22-.08-.38-.12-.54.12-.16.24-.62.79-.76.95-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.92-1.18-.71-.63-1.19-1.41-1.33-1.65-.14-.24-.02-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.41-.54-.42h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.46-.28z" />
+        </svg>
+      ),
+    },
+  ];
+
+  return candidates
+    .map(({ raw, ...item }) => {
+      const trimmed = raw.trim();
+      const href =
+        item.key === "whatsapp" && trimmed && !isHttpUrl(trimmed)
+          ? toWhatsAppUrl(trimmed)
+          : trimmed;
+      return { ...item, href };
+    })
+    .filter((item): item is SocialItem => isHttpUrl(item.href));
+}
+
 export function FooterContent({
   settings,
   tenantName,
@@ -47,6 +113,7 @@ export function FooterContent({
   const email = settings.contact.email.trim();
   const phone = settings.contact.phone.trim();
   const hours = settings.contact.hours.trim();
+  const socialLinks = resolveSocialLinks(settings.socials);
 
   const scrollToTop = () => {
     if (preview || typeof window === "undefined") return;
@@ -89,6 +156,25 @@ export function FooterContent({
             </Link>
 
             <p className="brand-description">{settings.aboutText}</p>
+
+            {socialLinks.length > 0 && (
+              <div className="footer-socials" aria-label="روابط التواصل الاجتماعي">
+                {socialLinks.map((item) => (
+                  <a
+                    key={item.key}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={item.label}
+                    title={item.label}
+                    className="footer-social-link"
+                    onClick={guard}
+                  >
+                    {item.icon}
+                  </a>
+                ))}
+              </div>
+            )}
 
             <Link href={primaryAction} className="brand-cta" onClick={guard}>
               <span>اكتشف عالمنا وتواصل معنا</span>
@@ -437,10 +523,44 @@ export function FooterContent({
 
         .brand-description {
           max-width: 520px;
-          margin: 12px 0 20px;
+          margin: 12px 0 16px;
           color: var(--muted);
           font-size: 14.5px;
           line-height: 1.95;
+        }
+
+        .footer-socials {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin: 0 0 20px;
+        }
+
+        .footer-social-link {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 38px;
+          height: 38px;
+          border: 1px solid var(--hairline);
+          border-radius: 10px;
+          background: rgba(255,255,255,.06);
+          color: var(--white);
+          text-decoration: none;
+          transition: transform .2s, background .2s, border-color .2s, box-shadow .2s;
+        }
+
+        .footer-social-link svg {
+          width: 18px;
+          height: 18px;
+        }
+
+        .footer-social-link:hover {
+          transform: translateY(-2px);
+          background: var(--brand-a);
+          border-color: color-mix(in srgb, var(--brand-b) 45%, transparent);
+          box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--brand-a) 90%, transparent);
         }
 
         .footer-brand :global(.brand-cta) {

@@ -12,11 +12,11 @@ import { useMergedPublicFooter } from "@/features/footer/hooks";
  * never drift apart. Brand colors and the tenant font come from the global
  * theme variables.
  */
-export function PublicFooter() {
+export function PublicFooter({ initialFooter }: { initialFooter?: unknown } = {}) {
   const theme = useUiStore((s) => s.theme);
   const { tenant } = useActiveTenant();
   const platformBranding = usePlatformBranding();
-  const { data: footer } = useMergedPublicFooter();
+  const { data: footer } = useMergedPublicFooter(initialFooter);
 
   const brandLogo = platformBranding?.logo ?? tenant?.branding?.logo ?? null;
   const logo =
